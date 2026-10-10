@@ -5,6 +5,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -23,6 +24,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -81,14 +83,14 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
         BlockPos frontPos = pos.relative(state.getValue(FACING));
         level.setBlock(frontPos, state.setValue(PART, BedPart.HEAD), Block.UPDATE_ALL);
-        if (!level.isClientSide && (level.hasNeighborSignal(pos) || level.hasNeighborSignal(frontPos))) {
+        if (!level.isClientSide && (hasIgnitionSource(level, pos) || hasIgnitionSource(level, frontPos))) {
             ignite(level, pos, state);
         }
     }
 
     @Override
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos, boolean isMoving) {
-        if (!level.isClientSide && state.getValue(FUSE) == 0 && level.hasNeighborSignal(pos)) {
+        if (!level.isClientSide && state.getValue(FUSE) == 0 && hasIgnitionSource(level, pos)) {
             ignite(level, pos, state);
         }
     }
@@ -120,7 +122,26 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
 
-    private void ignite(Level level, BlockPos pos, BlockState state) {
+    @Override
+    public void onCaughtFire(BlockState state, Level level, BlockPos pos, @Nullable Direction face, @Nullable LivingEntity igniter) {
+        ignite(level, pos, state);
+    }
+
+    private boolean hasIgnitionSource(Level level, BlockPos pos) {
+        if (level.hasNeighborSignal(pos)) {
+            return true;
+        }
+        for (Direction direction : Direction.values()) {
+            BlockPos neighbor = pos.relative(direction);
+            if (level.getBlockState(neighbor).getBlock() instanceof BaseFireBlock
+                || level.getFluidState(neighbor).is(FluidTags.LAVA)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    void ignite(Level level, BlockPos pos, BlockState state) {
         if (level.isClientSide) {
             return;
         }
@@ -192,7 +213,7 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
 
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide) {
+        /*  */if (!level.isClientSide) {
             boolean front = state.getValue(PART) == BedPart.HEAD;
             BlockPos partnerPos = pos.relative(front ? state.getValue(FACING).getOpposite() : state.getValue(FACING));
             BlockState partnerState = level.getBlockState(partnerPos);

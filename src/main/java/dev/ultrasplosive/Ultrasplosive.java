@@ -2,8 +2,10 @@ package dev.ultrasplosive;
 
 import com.mojang.logging.LogUtils;
 import dev.ultrasplosive.block.ModBlocks;
+import dev.ultrasplosive.block.TntIgnition;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 
 @Mod(Ultrasplosive.MOD_ID)
@@ -13,6 +15,7 @@ public final class Ultrasplosive {
 
     public Ultrasplosive(IEventBus modEventBus) {
         ModBlocks.register(modEventBus);
+        NeoForge.EVENT_BUS.addListener(TntIgnition::onDetonate);
         LOGGER.info("Ultrasplosive loaded");
     }
 }

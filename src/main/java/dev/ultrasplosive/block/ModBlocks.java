@@ -22,7 +22,7 @@ public final class ModBlocks {
         NukeBlock::new,
         BlockBehaviour.Properties.of()
             .mapColor(MapColor.COLOR_YELLOW)
-            .strength(4.0F, 12.0F)
+            .strength(4.0F, 1200.0F)
             .sound(SoundType.METAL)
             .noOcclusion()
     );

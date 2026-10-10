@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
 const root = resolve("src/main/resources/assets/ultrasplosive/models/block");
@@ -13,34 +13,43 @@ const faces = texture => Object.fromEntries(
 );
 const element = (from, to, texture, shade = true) => ({ from, to, shade, faces: faces(texture) });
 
-function letterElements(text, startZ) {
-  const glyphs = {
-    F: ["111", "100", "110", "100", "100"],
-    A: ["010", "101", "111", "101", "101"],
-    T: ["111", "010", "010", "010", "010"],
-    M: ["10001", "11011", "10101", "10001", "10001"],
-    N: ["1001", "1101", "1011", "1001", "1001"],
-  };
-  const widths = [...text].map(char => glyphs[char][0].length);
+const glyphs = {
+  F: ["111", "100", "110", "100", "100"],
+  A: ["010", "101", "111", "101", "101"],
+  T: ["111", "010", "010", "010", "010"],
+  M: ["10001", "11011", "10101", "10001", "10001"],
+  N: ["1001", "1101", "1011", "1001", "1001"],
+};
+
+function letterElements(text, side) {
   const scale = 0.62;
   const gap = 0.62;
-  const total = widths.reduce((sum, width) => sum + width * scale, 0) + (text.length - 1) * gap;
-  let z = startZ + (14 - total) / 2;
+  const total = [...text].reduce((sum, char) => sum + glyphs[char][0].length * scale, 0) + (text.length - 1) * gap;
+  let z = 1 + (14 - total) / 2;
   const output = [];
   for (const char of text) {
     const glyph = glyphs[char];
     for (let row = 0; row < glyph.length; row++) {
       for (let col = 0; col < glyph[row].length; col++) {
         if (glyph[row][col] !== "1") continue;
-        const y1 = 11.8 - row * scale;
-        const z1 = z + col * scale;
-        output.push(element([2.72, y1, z1], [3.02, y1 + scale, z1 + scale], "#label", false));
-        output.push(element([12.98, y1, z1], [13.28, y1 + scale, z1 + scale], "#label", false));
+        const y1 = 10.1 - row * scale;
+        const z1 = side === "west" ? z + col * scale : 16 - z - (col + 1) * scale;
+        const fromX = side === "west" ? 1.56 : 14.19;
+        output.push(element([fromX, y1, z1], [fromX + 0.25, y1 + scale, z1 + scale], "#label", false));
       }
     }
     z += glyph[0].length * scale + gap;
   }
   return output;
+}
+
+function lettering(westText, eastText) {
+  return [
+    element([1.8, 7.2, 1], [2, 11.2, 15], "#body"),
+    element([14, 7.2, 1], [14.2, 11.2, 15], "#body"),
+    ...letterElements(westText, "west"),
+    ...letterElements(eastText, "east"),
+  ];
 }
 
 const commonBody = [
@@ -56,9 +65,9 @@ const back = {
     ...commonBody,
     element([2, 4, 1], [14, 12, 3], "#metal"),
     element([6, 6, 13], [10, 10, 16], "#metal"),
-    element([0, 7, 12], [16, 9, 16], "#metal"),
-    element([7, 0, 12], [9, 16, 16], "#metal"),
-    ...letterElements("MAN", 0),
+    element([0, 7, 13.5], [16, 9, 16], "#metal"),
+    element([7, 0, 13.5], [9, 16, 16], "#metal"),
+    ...lettering("MAN", "FAT"),
   ],
 };
 const front = {
@@ -70,7 +79,7 @@ const front = {
     element([3.5, 3.5, 0], [12.5, 12.5, 3], "#body"),
     element([5, 5, 0], [11, 11, 1], "#metal"),
     element([2, 4, 13], [14, 12, 15], "#metal"),
-    ...letterElements("FAT", 0),
+    ...lettering("FAT", "MAN"),
   ],
 };
 const inventory = {
@@ -134,6 +143,7 @@ const bbmodel = {
   outliner: bbElements.map(part => part.uuid),
   textures: textureNames.map((name, index) => ({
     path: `../src/main/resources/assets/ultrasplosive/textures/block/nuke_${name}.png`,
+    source: `data:image/png;base64,${readFileSync(resolve(`src/main/resources/assets/ultrasplosive/textures/block/nuke_${name}.png`)).toString("base64")}`,
     name: `nuke_${name}.png`,
     folder: "",
     namespace: "ultrasplosive",
