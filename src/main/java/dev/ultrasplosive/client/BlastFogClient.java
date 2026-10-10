@@ -48,8 +48,9 @@ public final class BlastFogClient {
         if (strength <= 0) {
             return;
         }
+        float upward = upwardVisibility(event.getCamera().getLookVector().y());
         event.setNearPlaneDistance(0);
-        event.setFarPlaneDistance(Math.min(event.getFarPlaneDistance(), 48 - strength * 36));
+        event.setFarPlaneDistance(Math.min(event.getFarPlaneDistance(), 48 - strength * 36 + upward * strength * 120));
         event.setFogShape(FogShape.SPHERE);
         event.setCanceled(true);
     }
@@ -58,13 +59,18 @@ public final class BlastFogClient {
         if (event.getCamera().getFluidInCamera() != FogType.NONE) {
             return;
         }
-        float strength = strength(event.getCamera().getPosition());
+        float strength = strength(event.getCamera().getPosition())
+            * (1 - 0.8F * upwardVisibility(event.getCamera().getLookVector().y()));
         if (strength <= 0) {
             return;
         }
         event.setRed(event.getRed() * (1 - strength) + 0.31F * strength);
         event.setGreen(event.getGreen() * (1 - strength) + 0.29F * strength);
         event.setBlue(event.getBlue() * (1 - strength) + 0.26F * strength);
+    }
+
+    private static float upwardVisibility(float lookY) {
+        return Math.max(0, Math.min(1, lookY * 2));
     }
 
     private static float strength(Vec3 camera) {

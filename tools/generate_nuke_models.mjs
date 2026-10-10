@@ -1,6 +1,7 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 
+// Run from the project root: node tools/generate_nuke_models.mjs
 const root = resolve("src/main/resources/assets/ultrasplosive/models/block");
 const textures = {
   body: "ultrasplosive:block/nuke_body",
@@ -123,6 +124,48 @@ const front = {
     ...lettering("FAT", "MAN"),
   ],
 };
+const fullBody = [
+  ...back.elements,
+  ...front.elements.map(part => ({
+    ...part,
+    from: [part.from[0], part.from[1], part.from[2] - 16],
+    to: [part.to[0], part.to[1], part.to[2] - 16],
+  })),
+];
+
+// Rear edge stays at z=16; the nose reaches z=-48. Width becomes x=0..32.
+const enlarge = part => ({
+  ...part,
+  from: [part.from[0] * 2, part.from[1], part.from[2] * 2 - 16],
+  to: [part.to[0] * 2, part.to[1], part.to[2] * 2 - 16],
+});
+const fullSize = fullBody.map(enlarge);
+
+// Clip geometry to a single block's x/z footprint before shifting to local coordinates.
+// Cut faces are internal to the original cube and must not be drawn at tile seams.
+function tileElements(parts, segment, right) {
+  const xMin = right ? 16 : 0;
+  const zMin = -16 * segment;
+  return parts.flatMap(part => {
+    const x0 = Math.max(part.from[0], xMin);
+    const x1 = Math.min(part.to[0], xMin + 16);
+    const z0 = Math.max(part.from[2], zMin);
+    const z1 = Math.min(part.to[2], zMin + 16);
+    if (x0 >= x1 || z0 >= z1) return [];
+    const clippedFaces = { ...part.faces };
+    if (x0 > part.from[0]) delete clippedFaces.west;
+    if (x1 < part.to[0]) delete clippedFaces.east;
+    if (z0 > part.from[2]) delete clippedFaces.north;
+    if (z1 < part.to[2]) delete clippedFaces.south;
+    return [{
+      ...part,
+      from: [x0 - xMin, part.from[1], z0 - zMin],
+      to: [x1 - xMin, part.to[1], z1 - zMin],
+      faces: clippedFaces,
+    }];
+  });
+}
+
 const inventory = {
   parent: "minecraft:block/block",
   ambientocclusion: false,
@@ -134,50 +177,69 @@ const inventory = {
     firstperson_righthand: { rotation: [0, 225, 0], translation: [0, 2, 0], scale: [0.4, 0.4, 0.4] },
     thirdperson_righthand: { rotation: [75, 225, 0], translation: [0, 2, 0], scale: [0.35, 0.35, 0.35] },
   },
-  elements: [
-    ...back.elements,
-    ...front.elements.map(part => ({ ...part, from: [part.from[0], part.from[1], part.from[2] - 16], to: [part.to[0], part.to[1], part.to[2] - 16] })),
-  ],
+  // Uniformly shrink the full 2x4 shape into legal inventory-model coordinates.
+  elements: fullSize.map(part => ({
+    ...part,
+    from: [8 + (part.from[0] - 16) * 0.4, 8 + (part.from[1] - 8) * 0.4, 8 + (part.from[2] + 16) * 0.4],
+    to: [8 + (part.to[0] - 16) * 0.4, 8 + (part.to[1] - 8) * 0.4, 8 + (part.to[2] + 16) * 0.4],
+  })),
 };
 
 mkdirSync(root, { recursive: true });
-for (const [name, model] of Object.entries({ nuke_back: back, nuke_front: front, nuke_inventory: inventory })) {
-  const path = resolve(root, `${name}.json`);
-  mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, `${JSON.stringify(model, null, 2)}\n`);
-}
+const writeModel = (name, elements, display) => writeFileSync(resolve(root, `${name}.json`), `${JSON.stringify({
+  parent: "minecraft:block/block",
+  ambientocclusion: false,
+  textures,
+  ...(display ? { display } : {}),
+  elements,
+}, null, 2)}\n`);
+writeModel("nuke_inventory", inventory.elements, inventory.display);
 
+for (let segment = 0; segment < 4; segment++) {
+  for (const right of [false, true]) {
+    writeModel(`nuke_segment_${segment}_${right ? "right" : "left"}`, tileElements(fullSize, segment, right));
+  }
+}
 for (let seconds = 1; seconds <= 10; seconds++) {
-  writeFileSync(resolve(root, `nuke_countdown_${seconds}.json`), `${JSON.stringify({
-    parent: "minecraft:block/block",
-    ambientocclusion: false,
-    textures,
-    elements: countdownElements(seconds),
-  }, null, 2)}\n`);
+  // Only the two exterior rear tiles carry the lit countdown.
+  const digits = countdownElements(seconds).map(enlarge);
+  for (const right of [false, true]) {
+    writeModel(`nuke_countdown_${seconds}_${right ? "right" : "left"}`, tileElements(digits, 0, right));
+  }
 }
 
 const directions = { north: 0, east: 90, south: 180, west: 270 };
 const multipart = [];
 for (const [facing, rotation] of Object.entries(directions)) {
-  for (const [part, model] of [["foot", "nuke_back"], ["head", "nuke_front"]]) {
-    multipart.push({
-      when: { facing, part },
-      apply: { model: `ultrasplosive:block/${model}`, ...(rotation ? { y: rotation } : {}) },
-    });
-  }
-  for (let seconds = 1; seconds <= 10; seconds++) {
-    const name = `nuke_countdown_${seconds}`;
-    multipart.push({
-      when: { facing, part: "foot", fuse: String(seconds) },
-      apply: { model: `ultrasplosive:block/${name}`, ...(rotation ? { y: rotation } : {}) },
-    });
+  for (let segment = 0; segment < 4; segment++) {
+    for (const right of [false, true]) {
+      const side = right ? "right" : "left";
+      const apply = model => ({ model: `ultrasplosive:block/${model}`, ...(rotation ? { y: rotation } : {}) });
+      multipart.push({
+        when: { facing, segment: String(segment), right: String(right) },
+        apply: apply(`nuke_segment_${segment}_${side}`),
+      });
+      if (segment !== 0) continue;
+      for (let seconds = 1; seconds <= 10; seconds++) {
+        multipart.push({
+          when: { facing, segment: "0", right: String(right), fuse: String(seconds) },
+          apply: apply(`nuke_countdown_${seconds}_${side}`),
+        });
+      }
+    }
   }
 }
 writeFileSync(resolve("src/main/resources/assets/ultrasplosive/blockstates/nuke.json"), `${JSON.stringify({ multipart }, null, 2)}\n`);
 
+// Delete only the obsolete 1x2 generator outputs, after their replacements exist.
+for (const name of ["nuke_back", "nuke_front", ...Array.from({ length: 10 }, (_, i) => `nuke_countdown_${i + 1}`)]) {
+  const obsolete = resolve(root, `${name}.json`);
+  if (existsSync(obsolete)) unlinkSync(obsolete);
+}
+
 const textureNames = ["body", "shadow", "metal", "label", "display", "led"];
 const textureIndex = Object.fromEntries(textureNames.map((name, index) => [`#${name}`, index]));
-const bbElements = [...inventory.elements, ...countdownElements(10)].map((part, index) => ({
+const bbElements = [...fullSize, ...countdownElements(10).map(enlarge)].map((part, index) => ({
   name: `part_${index + 1}`,
   box_uv: false,
   rescale: false,
@@ -189,7 +251,7 @@ const bbElements = [...inventory.elements, ...countdownElements(10)].map((part, 
   to: part.to,
   autouv: 0,
   color: 0,
-  origin: [8, 8, 8],
+  origin: [16, 8, -16],
   faces: Object.fromEntries(Object.entries(part.faces).map(([side, face]) => [side, {
     uv: [0, 0, 16, 16],
     rotation: 0,
@@ -202,7 +264,7 @@ const bbmodel = {
   meta: { format_version: "4.10", model_format: "free", box_uv: false },
   name: "Fat Man",
   model_identifier: "ultrasplosive:fat_man",
-  visible_box: [2, 1, 2],
+  visible_box: [2, 1, 4],
   variable_placeholders: "",
   variable_placeholder_buttons: [],
   timeline_setups: [],

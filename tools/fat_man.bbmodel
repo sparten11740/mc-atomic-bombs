@@ -9,7 +9,7 @@
   "visible_box": [
     2,
     1,
-    2
+    4
   ],
   "variable_placeholders": "",
   "variable_placeholder_buttons": [],
@@ -29,21 +29,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
+        6,
         3,
-        3,
-        0
+        -16
       ],
       "to": [
-        13,
+        26,
         13,
         16
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -119,21 +119,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        2,
+        4,
         5,
-        0
+        -16
       ],
       "to": [
-        14,
+        28,
         11,
         16
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -209,21 +209,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        5,
+        10,
         2,
-        0
+        -16
       ],
       "to": [
-        11,
+        22,
         14,
         16
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -299,21 +299,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        2,
         4,
-        1
+        4,
+        -14
       ],
       "to": [
-        14,
+        28,
         12,
-        3
+        -10
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -389,21 +389,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
+        12,
         6,
-        6,
-        13
+        10
       ],
       "to": [
-        10,
+        20,
         10,
         16
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -481,19 +481,19 @@
       "from": [
         0,
         7,
-        13.5
+        11
       ],
       "to": [
-        16,
+        32,
         9,
         16
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -569,21 +569,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        7,
+        14,
         0,
-        13.5
+        11
       ],
       "to": [
-        9,
+        18,
         16,
         16
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -659,21 +659,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.35,
+        2.7,
         11.15,
-        12.35
+        8.7
       ],
       "to": [
-        3.1,
+        6.2,
         14.1,
-        15.8
+        15.600000000000001
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -749,21 +749,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        12.9,
+        25.8,
         11.15,
-        12.35
+        8.7
       ],
       "to": [
-        14.65,
+        29.3,
         14.1,
-        15.8
+        15.600000000000001
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -839,21 +839,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.8,
+        3.6,
         7.2,
-        1
+        -14
       ],
       "to": [
-        2,
+        4,
         11.2,
-        15
+        14
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -929,21 +929,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14,
+        28,
         7.2,
-        1
+        -14
       ],
       "to": [
-        14.2,
+        28.4,
         11.2,
-        15
+        14
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -1019,21 +1019,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         10.1,
-        3.66
+        -8.68
       ],
       "to": [
-        1.81,
+        3.62,
         10.719999999999999,
-        4.28
+        -7.4399999999999995
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -1109,21 +1109,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         10.1,
-        6.140000000000001
+        -3.719999999999999
       ],
       "to": [
-        1.81,
+        3.62,
         10.719999999999999,
-        6.760000000000001
+        -2.4799999999999986
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -1199,21 +1199,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         9.48,
-        3.66
+        -8.68
       ],
       "to": [
-        1.81,
+        3.62,
         10.1,
-        4.28
+        -7.4399999999999995
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -1289,21 +1289,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         9.48,
-        4.28
+        -7.4399999999999995
       ],
       "to": [
-        1.81,
+        3.62,
         10.1,
-        4.9
+        -6.199999999999999
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -1379,21 +1379,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         9.48,
-        5.52
+        -4.960000000000001
       ],
       "to": [
-        1.81,
+        3.62,
         10.1,
-        6.14
+        -3.7200000000000006
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -1469,21 +1469,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         9.48,
-        6.140000000000001
+        -3.719999999999999
       ],
       "to": [
-        1.81,
+        3.62,
         10.1,
-        6.760000000000001
+        -2.4799999999999986
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -1559,21 +1559,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         8.86,
-        3.66
+        -8.68
       ],
       "to": [
-        1.81,
+        3.62,
         9.479999999999999,
-        4.28
+        -7.4399999999999995
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -1649,21 +1649,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         8.86,
-        4.9
+        -6.199999999999999
       ],
       "to": [
-        1.81,
+        3.62,
         9.479999999999999,
-        5.5200000000000005
+        -4.959999999999999
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -1739,21 +1739,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         8.86,
-        6.140000000000001
+        -3.719999999999999
       ],
       "to": [
-        1.81,
+        3.62,
         9.479999999999999,
-        6.760000000000001
+        -2.4799999999999986
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -1829,21 +1829,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         8.24,
-        3.66
+        -8.68
       ],
       "to": [
-        1.81,
+        3.62,
         8.86,
-        4.28
+        -7.4399999999999995
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -1919,21 +1919,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         8.24,
-        6.140000000000001
+        -3.719999999999999
       ],
       "to": [
-        1.81,
+        3.62,
         8.86,
-        6.760000000000001
+        -2.4799999999999986
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -2009,21 +2009,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         7.619999999999999,
-        3.66
+        -8.68
       ],
       "to": [
-        1.81,
+        3.62,
         8.239999999999998,
-        4.28
+        -7.4399999999999995
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -2099,21 +2099,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         7.619999999999999,
-        6.140000000000001
+        -3.719999999999999
       ],
       "to": [
-        1.81,
+        3.62,
         8.239999999999998,
-        6.760000000000001
+        -2.4799999999999986
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -2189,21 +2189,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         10.1,
-        8
+        0
       ],
       "to": [
-        1.81,
+        3.62,
         10.719999999999999,
-        8.62
+        1.2399999999999984
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -2279,21 +2279,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         9.48,
-        7.380000000000001
+        -1.2399999999999984
       ],
       "to": [
-        1.81,
+        3.62,
         10.1,
-        8
+        0
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -2369,21 +2369,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         9.48,
-        8.620000000000001
+        1.240000000000002
       ],
       "to": [
-        1.81,
+        3.62,
         10.1,
-        9.24
+        2.4800000000000004
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -2459,21 +2459,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         8.86,
-        7.380000000000001
+        -1.2399999999999984
       ],
       "to": [
-        1.81,
+        3.62,
         9.479999999999999,
-        8
+        0
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -2549,21 +2549,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         8.86,
-        8
+        0
       ],
       "to": [
-        1.81,
+        3.62,
         9.479999999999999,
-        8.62
+        1.2399999999999984
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -2639,21 +2639,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         8.86,
-        8.620000000000001
+        1.240000000000002
       ],
       "to": [
-        1.81,
+        3.62,
         9.479999999999999,
-        9.24
+        2.4800000000000004
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -2729,21 +2729,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         8.24,
-        7.380000000000001
+        -1.2399999999999984
       ],
       "to": [
-        1.81,
+        3.62,
         8.86,
-        8
+        0
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -2819,21 +2819,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         8.24,
-        8.620000000000001
+        1.240000000000002
       ],
       "to": [
-        1.81,
+        3.62,
         8.86,
-        9.24
+        2.4800000000000004
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -2909,21 +2909,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         7.619999999999999,
-        7.380000000000001
+        -1.2399999999999984
       ],
       "to": [
-        1.81,
+        3.62,
         8.239999999999998,
-        8
+        0
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -2999,21 +2999,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         7.619999999999999,
-        8.620000000000001
+        1.240000000000002
       ],
       "to": [
-        1.81,
+        3.62,
         8.239999999999998,
-        9.24
+        2.4800000000000004
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -3089,21 +3089,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         10.1,
-        9.860000000000001
+        3.7200000000000024
       ],
       "to": [
-        1.81,
+        3.62,
         10.719999999999999,
-        10.48
+        4.960000000000001
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -3179,21 +3179,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         10.1,
-        11.72
+        7.440000000000001
       ],
       "to": [
-        1.81,
+        3.62,
         10.719999999999999,
-        12.34
+        8.68
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -3269,21 +3269,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         9.48,
-        9.860000000000001
+        3.7200000000000024
       ],
       "to": [
-        1.81,
+        3.62,
         10.1,
-        10.48
+        4.960000000000001
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -3359,21 +3359,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         9.48,
-        10.48
+        4.960000000000001
       ],
       "to": [
-        1.81,
+        3.62,
         10.1,
-        11.1
+        6.199999999999999
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -3449,21 +3449,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         9.48,
-        11.72
+        7.440000000000001
       ],
       "to": [
-        1.81,
+        3.62,
         10.1,
-        12.34
+        8.68
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -3539,21 +3539,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         8.86,
-        9.860000000000001
+        3.7200000000000024
       ],
       "to": [
-        1.81,
+        3.62,
         9.479999999999999,
-        10.48
+        4.960000000000001
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -3629,21 +3629,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         8.86,
-        11.100000000000001
+        6.200000000000003
       ],
       "to": [
-        1.81,
+        3.62,
         9.479999999999999,
-        11.72
+        7.440000000000001
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -3719,21 +3719,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         8.86,
-        11.72
+        7.440000000000001
       ],
       "to": [
-        1.81,
+        3.62,
         9.479999999999999,
-        12.34
+        8.68
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -3809,21 +3809,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         8.24,
-        9.860000000000001
+        3.7200000000000024
       ],
       "to": [
-        1.81,
+        3.62,
         8.86,
-        10.48
+        4.960000000000001
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -3899,21 +3899,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         8.24,
-        11.72
+        7.440000000000001
       ],
       "to": [
-        1.81,
+        3.62,
         8.86,
-        12.34
+        8.68
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -3989,21 +3989,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         7.619999999999999,
-        9.860000000000001
+        3.7200000000000024
       ],
       "to": [
-        1.81,
+        3.62,
         8.239999999999998,
-        10.48
+        4.960000000000001
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -4079,21 +4079,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         7.619999999999999,
-        11.72
+        7.440000000000001
       ],
       "to": [
-        1.81,
+        3.62,
         8.239999999999998,
-        12.34
+        8.68
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -4169,21 +4169,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         10.1,
-        10.790000000000001
+        5.580000000000002
       ],
       "to": [
-        14.44,
+        28.88,
         10.719999999999999,
-        11.41
+        6.82
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -4259,21 +4259,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         10.1,
-        10.17
+        4.34
       ],
       "to": [
-        14.44,
+        28.88,
         10.719999999999999,
-        10.79
+        5.579999999999998
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -4349,21 +4349,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         10.1,
-        9.55
+        3.1000000000000014
       ],
       "to": [
-        14.44,
+        28.88,
         10.719999999999999,
-        10.17
+        4.34
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -4439,21 +4439,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         9.48,
-        10.790000000000001
+        5.580000000000002
       ],
       "to": [
-        14.44,
+        28.88,
         10.1,
-        11.41
+        6.82
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -4529,21 +4529,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         8.86,
-        10.790000000000001
+        5.580000000000002
       ],
       "to": [
-        14.44,
+        28.88,
         9.479999999999999,
-        11.41
+        6.82
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -4619,21 +4619,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         8.86,
-        10.17
+        4.34
       ],
       "to": [
-        14.44,
+        28.88,
         9.479999999999999,
-        10.79
+        5.579999999999998
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -4709,21 +4709,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         8.24,
-        10.790000000000001
+        5.580000000000002
       ],
       "to": [
-        14.44,
+        28.88,
         8.86,
-        11.41
+        6.82
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -4799,21 +4799,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         7.619999999999999,
-        10.790000000000001
+        5.580000000000002
       ],
       "to": [
-        14.44,
+        28.88,
         8.239999999999998,
-        11.41
+        6.82
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -4889,21 +4889,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         10.1,
-        7.6899999999999995
+        -0.620000000000001
       ],
       "to": [
-        14.44,
+        28.88,
         10.719999999999999,
-        8.309999999999999
+        0.6199999999999974
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -4979,21 +4979,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         9.48,
-        8.31
+        0.620000000000001
       ],
       "to": [
-        14.44,
+        28.88,
         10.1,
-        8.93
+        1.8599999999999994
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -5069,21 +5069,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         9.48,
-        7.07
+        -1.8599999999999994
       ],
       "to": [
-        14.44,
+        28.88,
         10.1,
-        7.69
+        -0.6199999999999992
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -5159,21 +5159,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         8.86,
-        8.31
+        0.620000000000001
       ],
       "to": [
-        14.44,
+        28.88,
         9.479999999999999,
-        8.93
+        1.8599999999999994
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -5249,21 +5249,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         8.86,
-        7.6899999999999995
+        -0.620000000000001
       ],
       "to": [
-        14.44,
+        28.88,
         9.479999999999999,
-        8.309999999999999
+        0.6199999999999974
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -5339,21 +5339,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         8.86,
-        7.07
+        -1.8599999999999994
       ],
       "to": [
-        14.44,
+        28.88,
         9.479999999999999,
-        7.69
+        -0.6199999999999992
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -5429,21 +5429,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         8.24,
-        8.31
+        0.620000000000001
       ],
       "to": [
-        14.44,
+        28.88,
         8.86,
-        8.93
+        1.8599999999999994
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -5519,21 +5519,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         8.24,
-        7.07
+        -1.8599999999999994
       ],
       "to": [
-        14.44,
+        28.88,
         8.86,
-        7.69
+        -0.6199999999999992
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -5609,21 +5609,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         7.619999999999999,
-        8.31
+        0.620000000000001
       ],
       "to": [
-        14.44,
+        28.88,
         8.239999999999998,
-        8.93
+        1.8599999999999994
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -5699,21 +5699,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         7.619999999999999,
-        7.07
+        -1.8599999999999994
       ],
       "to": [
-        14.44,
+        28.88,
         8.239999999999998,
-        7.69
+        -0.6199999999999992
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -5789,21 +5789,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         10.1,
-        5.829999999999999
+        -4.340000000000002
       ],
       "to": [
-        14.44,
+        28.88,
         10.719999999999999,
-        6.449999999999999
+        -3.1000000000000014
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -5879,21 +5879,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         10.1,
-        5.209999999999999
+        -5.580000000000002
       ],
       "to": [
-        14.44,
+        28.88,
         10.719999999999999,
-        5.829999999999999
+        -4.340000000000002
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -5969,21 +5969,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         10.1,
-        4.59
+        -6.82
       ],
       "to": [
-        14.44,
+        28.88,
         10.719999999999999,
-        5.21
+        -5.58
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -6059,21 +6059,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         9.48,
-        5.209999999999999
+        -5.580000000000002
       ],
       "to": [
-        14.44,
+        28.88,
         10.1,
-        5.829999999999999
+        -4.340000000000002
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -6149,21 +6149,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         8.86,
-        5.209999999999999
+        -5.580000000000002
       ],
       "to": [
-        14.44,
+        28.88,
         9.479999999999999,
-        5.829999999999999
+        -4.340000000000002
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -6239,21 +6239,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         8.24,
-        5.209999999999999
+        -5.580000000000002
       ],
       "to": [
-        14.44,
+        28.88,
         8.86,
-        5.829999999999999
+        -4.340000000000002
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -6329,21 +6329,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         7.619999999999999,
-        5.209999999999999
+        -5.580000000000002
       ],
       "to": [
-        14.44,
+        28.88,
         8.239999999999998,
-        5.829999999999999
+        -4.340000000000002
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -6419,21 +6419,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
+        6,
         3,
-        3,
-        -16
+        -48
       ],
       "to": [
+        26,
         13,
-        13,
-        0
+        -16
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -6509,21 +6509,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        2,
+        4,
         5,
-        -16
+        -48
       ],
       "to": [
-        14,
+        28,
         11,
-        0
+        -16
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -6599,21 +6599,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        5,
+        10,
         2,
-        -16
+        -48
       ],
       "to": [
-        11,
+        22,
         14,
-        0
+        -16
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -6689,21 +6689,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
+        7,
         3.5,
-        3.5,
-        -16
+        -48
       ],
       "to": [
+        25,
         12.5,
-        12.5,
-        -13
+        -42
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -6779,21 +6779,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
+        10,
         5,
-        5,
-        -16
+        -48
       ],
       "to": [
+        22,
         11,
-        11,
-        -15
+        -46
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -6869,21 +6869,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        2,
         4,
-        -3
+        4,
+        -22
       ],
       "to": [
-        14,
+        28,
         12,
-        -1
+        -18
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -6959,21 +6959,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.8,
+        3.6,
         7.2,
-        -15
+        -46
       ],
       "to": [
-        2,
+        4,
         11.2,
-        -1
+        -18
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -7049,21 +7049,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14,
+        28,
         7.2,
-        -15
+        -46
       ],
       "to": [
-        14.2,
+        28.4,
         11.2,
-        -1
+        -18
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -7139,21 +7139,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         10.1,
-        -11.41
+        -38.82
       ],
       "to": [
-        1.81,
+        3.62,
         10.719999999999999,
-        -10.79
+        -37.58
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -7229,21 +7229,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         10.1,
-        -10.79
+        -37.58
       ],
       "to": [
-        1.81,
+        3.62,
         10.719999999999999,
-        -10.17
+        -36.34
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -7319,21 +7319,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         10.1,
-        -10.17
+        -36.34
       ],
       "to": [
-        1.81,
+        3.62,
         10.719999999999999,
-        -9.55
+        -35.1
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -7409,21 +7409,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         9.48,
-        -11.41
+        -38.82
       ],
       "to": [
-        1.81,
+        3.62,
         10.1,
-        -10.79
+        -37.58
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -7499,21 +7499,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         8.86,
-        -11.41
+        -38.82
       ],
       "to": [
-        1.81,
+        3.62,
         9.479999999999999,
-        -10.79
+        -37.58
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -7589,21 +7589,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         8.86,
-        -10.79
+        -37.58
       ],
       "to": [
-        1.81,
+        3.62,
         9.479999999999999,
-        -10.17
+        -36.34
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -7679,21 +7679,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         8.24,
-        -11.41
+        -38.82
       ],
       "to": [
-        1.81,
+        3.62,
         8.86,
-        -10.79
+        -37.58
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -7769,21 +7769,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         7.619999999999999,
-        -11.41
+        -38.82
       ],
       "to": [
-        1.81,
+        3.62,
         8.239999999999998,
-        -10.79
+        -37.58
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -7859,21 +7859,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         10.1,
-        -8.309999999999999
+        -32.62
       ],
       "to": [
-        1.81,
+        3.62,
         10.719999999999999,
-        -7.6899999999999995
+        -31.38
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -7949,21 +7949,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         9.48,
-        -8.93
+        -33.86
       ],
       "to": [
-        1.81,
+        3.62,
         10.1,
-        -8.309999999999999
+        -32.62
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -8039,21 +8039,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         9.48,
-        -7.6899999999999995
+        -31.38
       ],
       "to": [
-        1.81,
+        3.62,
         10.1,
-        -7.07
+        -30.14
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -8129,21 +8129,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         8.86,
-        -8.93
+        -33.86
       ],
       "to": [
-        1.81,
+        3.62,
         9.479999999999999,
-        -8.309999999999999
+        -32.62
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -8219,21 +8219,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         8.86,
-        -8.309999999999999
+        -32.62
       ],
       "to": [
-        1.81,
+        3.62,
         9.479999999999999,
-        -7.6899999999999995
+        -31.38
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -8309,21 +8309,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         8.86,
-        -7.6899999999999995
+        -31.38
       ],
       "to": [
-        1.81,
+        3.62,
         9.479999999999999,
-        -7.07
+        -30.14
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -8399,21 +8399,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         8.24,
-        -8.93
+        -33.86
       ],
       "to": [
-        1.81,
+        3.62,
         8.86,
-        -8.309999999999999
+        -32.62
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -8489,21 +8489,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         8.24,
-        -7.6899999999999995
+        -31.38
       ],
       "to": [
-        1.81,
+        3.62,
         8.86,
-        -7.07
+        -30.14
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -8579,21 +8579,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         7.619999999999999,
-        -8.93
+        -33.86
       ],
       "to": [
-        1.81,
+        3.62,
         8.239999999999998,
-        -8.309999999999999
+        -32.62
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -8669,21 +8669,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         7.619999999999999,
-        -7.6899999999999995
+        -31.38
       ],
       "to": [
-        1.81,
+        3.62,
         8.239999999999998,
-        -7.07
+        -30.14
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -8759,21 +8759,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         10.1,
-        -6.449999999999999
+        -28.9
       ],
       "to": [
-        1.81,
+        3.62,
         10.719999999999999,
-        -5.83
+        -27.66
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -8849,21 +8849,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         10.1,
-        -5.83
+        -27.66
       ],
       "to": [
-        1.81,
+        3.62,
         10.719999999999999,
-        -5.210000000000001
+        -26.42
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -8939,21 +8939,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         10.1,
-        -5.209999999999999
+        -26.419999999999998
       ],
       "to": [
-        1.81,
+        3.62,
         10.719999999999999,
-        -4.59
+        -25.18
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -9029,21 +9029,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         9.48,
-        -5.83
+        -27.66
       ],
       "to": [
-        1.81,
+        3.62,
         10.1,
-        -5.210000000000001
+        -26.42
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -9119,21 +9119,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         8.86,
-        -5.83
+        -27.66
       ],
       "to": [
-        1.81,
+        3.62,
         9.479999999999999,
-        -5.210000000000001
+        -26.42
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -9209,21 +9209,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         8.24,
-        -5.83
+        -27.66
       ],
       "to": [
-        1.81,
+        3.62,
         8.86,
-        -5.210000000000001
+        -26.42
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -9299,21 +9299,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.56,
+        3.12,
         7.619999999999999,
-        -5.83
+        -27.66
       ],
       "to": [
-        1.81,
+        3.62,
         8.239999999999998,
-        -5.210000000000001
+        -26.42
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -9389,21 +9389,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         10.1,
-        -4.279999999999999
+        -24.56
       ],
       "to": [
-        14.44,
+        28.88,
         10.719999999999999,
-        -3.66
+        -23.32
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -9479,21 +9479,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         10.1,
-        -6.76
+        -29.52
       ],
       "to": [
-        14.44,
+        28.88,
         10.719999999999999,
-        -6.140000000000001
+        -28.28
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -9569,21 +9569,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         9.48,
-        -4.279999999999999
+        -24.56
       ],
       "to": [
-        14.44,
+        28.88,
         10.1,
-        -3.66
+        -23.32
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -9659,21 +9659,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         9.48,
-        -4.9
+        -25.8
       ],
       "to": [
-        14.44,
+        28.88,
         10.1,
-        -4.280000000000001
+        -24.560000000000002
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -9749,21 +9749,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         9.48,
-        -6.140000000000001
+        -28.28
       ],
       "to": [
-        14.44,
+        28.88,
         10.1,
-        -5.520000000000001
+        -27.040000000000003
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -9839,21 +9839,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         9.48,
-        -6.76
+        -29.52
       ],
       "to": [
-        14.44,
+        28.88,
         10.1,
-        -6.140000000000001
+        -28.28
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -9929,21 +9929,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         8.86,
-        -4.279999999999999
+        -24.56
       ],
       "to": [
-        14.44,
+        28.88,
         9.479999999999999,
-        -3.66
+        -23.32
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -10019,21 +10019,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         8.86,
-        -5.52
+        -27.04
       ],
       "to": [
-        14.44,
+        28.88,
         9.479999999999999,
-        -4.9
+        -25.8
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -10109,21 +10109,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         8.86,
-        -6.76
+        -29.52
       ],
       "to": [
-        14.44,
+        28.88,
         9.479999999999999,
-        -6.140000000000001
+        -28.28
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -10199,21 +10199,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         8.24,
-        -4.279999999999999
+        -24.56
       ],
       "to": [
-        14.44,
+        28.88,
         8.86,
-        -3.66
+        -23.32
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -10289,21 +10289,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         8.24,
-        -6.76
+        -29.52
       ],
       "to": [
-        14.44,
+        28.88,
         8.86,
-        -6.140000000000001
+        -28.28
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -10379,21 +10379,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         7.619999999999999,
-        -4.279999999999999
+        -24.56
       ],
       "to": [
-        14.44,
+        28.88,
         8.239999999999998,
-        -3.66
+        -23.32
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -10469,21 +10469,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         7.619999999999999,
-        -6.76
+        -29.52
       ],
       "to": [
-        14.44,
+        28.88,
         8.239999999999998,
-        -6.140000000000001
+        -28.28
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -10559,21 +10559,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         10.1,
-        -8.620000000000001
+        -33.24
       ],
       "to": [
-        14.44,
+        28.88,
         10.719999999999999,
-        -8
+        -32
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -10649,21 +10649,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         9.48,
-        -8
+        -32
       ],
       "to": [
-        14.44,
+        28.88,
         10.1,
-        -7.380000000000001
+        -30.76
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -10739,21 +10739,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         9.48,
-        -9.24
+        -34.480000000000004
       ],
       "to": [
-        14.44,
+        28.88,
         10.1,
-        -8.620000000000001
+        -33.24
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -10829,21 +10829,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         8.86,
-        -8
+        -32
       ],
       "to": [
-        14.44,
+        28.88,
         9.479999999999999,
-        -7.380000000000001
+        -30.76
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -10919,21 +10919,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         8.86,
-        -8.620000000000001
+        -33.24
       ],
       "to": [
-        14.44,
+        28.88,
         9.479999999999999,
-        -8
+        -32
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -11009,21 +11009,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         8.86,
-        -9.24
+        -34.480000000000004
       ],
       "to": [
-        14.44,
+        28.88,
         9.479999999999999,
-        -8.620000000000001
+        -33.24
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -11099,21 +11099,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         8.24,
-        -8
+        -32
       ],
       "to": [
-        14.44,
+        28.88,
         8.86,
-        -7.380000000000001
+        -30.76
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -11189,21 +11189,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         8.24,
-        -9.24
+        -34.480000000000004
       ],
       "to": [
-        14.44,
+        28.88,
         8.86,
-        -8.620000000000001
+        -33.24
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -11279,21 +11279,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         7.619999999999999,
-        -8
+        -32
       ],
       "to": [
-        14.44,
+        28.88,
         8.239999999999998,
-        -7.380000000000001
+        -30.76
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -11369,21 +11369,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         7.619999999999999,
-        -9.24
+        -34.480000000000004
       ],
       "to": [
-        14.44,
+        28.88,
         8.239999999999998,
-        -8.620000000000001
+        -33.24
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -11459,21 +11459,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         10.1,
-        -10.48
+        -36.96
       ],
       "to": [
-        14.44,
+        28.88,
         10.719999999999999,
-        -9.860000000000001
+        -35.72
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -11549,21 +11549,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         10.1,
-        -12.340000000000002
+        -40.68000000000001
       ],
       "to": [
-        14.44,
+        28.88,
         10.719999999999999,
-        -11.720000000000002
+        -39.440000000000005
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -11639,21 +11639,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         9.48,
-        -10.48
+        -36.96
       ],
       "to": [
-        14.44,
+        28.88,
         10.1,
-        -9.860000000000001
+        -35.72
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -11729,21 +11729,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         9.48,
-        -11.100000000000001
+        -38.2
       ],
       "to": [
-        14.44,
+        28.88,
         10.1,
-        -10.48
+        -36.96
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -11819,21 +11819,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         9.48,
-        -12.340000000000002
+        -40.68000000000001
       ],
       "to": [
-        14.44,
+        28.88,
         10.1,
-        -11.720000000000002
+        -39.440000000000005
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -11909,21 +11909,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         8.86,
-        -10.48
+        -36.96
       ],
       "to": [
-        14.44,
+        28.88,
         9.479999999999999,
-        -9.860000000000001
+        -35.72
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -11999,21 +11999,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         8.86,
-        -11.72
+        -39.44
       ],
       "to": [
-        14.44,
+        28.88,
         9.479999999999999,
-        -11.100000000000001
+        -38.2
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -12089,21 +12089,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         8.86,
-        -12.340000000000002
+        -40.68000000000001
       ],
       "to": [
-        14.44,
+        28.88,
         9.479999999999999,
-        -11.720000000000002
+        -39.440000000000005
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -12179,21 +12179,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         8.24,
-        -10.48
+        -36.96
       ],
       "to": [
-        14.44,
+        28.88,
         8.86,
-        -9.860000000000001
+        -35.72
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -12269,21 +12269,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         8.24,
-        -12.340000000000002
+        -40.68000000000001
       ],
       "to": [
-        14.44,
+        28.88,
         8.86,
-        -11.720000000000002
+        -39.440000000000005
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -12359,21 +12359,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         7.619999999999999,
-        -10.48
+        -36.96
       ],
       "to": [
-        14.44,
+        28.88,
         8.239999999999998,
-        -9.860000000000001
+        -35.72
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -12449,21 +12449,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.19,
+        28.38,
         7.619999999999999,
-        -12.340000000000002
+        -40.68000000000001
       ],
       "to": [
-        14.44,
+        28.88,
         8.239999999999998,
-        -11.720000000000002
+        -39.440000000000005
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -12539,21 +12539,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.1,
+        2.2,
         13.23,
-        13.04
+        10.079999999999998
       ],
       "to": [
-        1.36,
+        2.72,
         13.65,
-        13.459999999999999
+        10.919999999999998
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -12629,21 +12629,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.1,
+        2.2,
         12.81,
-        12.62
+        9.239999999999998
       ],
       "to": [
-        1.36,
+        2.72,
         13.23,
-        13.04
+        10.079999999999998
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -12719,21 +12719,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.1,
+        2.2,
         12.81,
-        13.04
+        10.079999999999998
       ],
       "to": [
-        1.36,
+        2.72,
         13.23,
-        13.459999999999999
+        10.919999999999998
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -12809,21 +12809,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.1,
+        2.2,
         12.39,
-        13.04
+        10.079999999999998
       ],
       "to": [
-        1.36,
+        2.72,
         12.81,
-        13.459999999999999
+        10.919999999999998
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -12899,21 +12899,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.1,
+        2.2,
         11.97,
-        13.04
+        10.079999999999998
       ],
       "to": [
-        1.36,
+        2.72,
         12.39,
-        13.459999999999999
+        10.919999999999998
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -12989,21 +12989,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.1,
+        2.2,
         11.55,
-        12.62
+        9.239999999999998
       ],
       "to": [
-        1.36,
+        2.72,
         11.97,
-        13.04
+        10.079999999999998
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -13079,21 +13079,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.1,
+        2.2,
         11.55,
-        13.04
+        10.079999999999998
       ],
       "to": [
-        1.36,
+        2.72,
         11.97,
-        13.459999999999999
+        10.919999999999998
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -13169,21 +13169,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.1,
+        2.2,
         11.55,
-        13.459999999999999
+        10.919999999999998
       ],
       "to": [
-        1.36,
+        2.72,
         11.97,
-        13.879999999999999
+        11.759999999999998
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -13259,21 +13259,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.1,
+        2.2,
         13.23,
-        14.2
+        12.399999999999999
       ],
       "to": [
-        1.36,
+        2.72,
         13.65,
-        14.62
+        13.239999999999998
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -13349,21 +13349,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.1,
+        2.2,
         13.23,
-        14.62
+        13.239999999999998
       ],
       "to": [
-        1.36,
+        2.72,
         13.65,
-        15.04
+        14.079999999999998
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -13439,21 +13439,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.1,
+        2.2,
         13.23,
-        15.04
+        14.079999999999998
       ],
       "to": [
-        1.36,
+        2.72,
         13.65,
-        15.459999999999999
+        14.919999999999998
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -13529,21 +13529,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.1,
+        2.2,
         12.81,
-        14.2
+        12.399999999999999
       ],
       "to": [
-        1.36,
+        2.72,
         13.23,
-        14.62
+        13.239999999999998
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -13619,21 +13619,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.1,
+        2.2,
         12.81,
-        15.04
+        14.079999999999998
       ],
       "to": [
-        1.36,
+        2.72,
         13.23,
-        15.459999999999999
+        14.919999999999998
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -13709,21 +13709,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.1,
+        2.2,
         12.39,
-        14.2
+        12.399999999999999
       ],
       "to": [
-        1.36,
+        2.72,
         12.81,
-        14.62
+        13.239999999999998
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -13799,21 +13799,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.1,
+        2.2,
         12.39,
-        15.04
+        14.079999999999998
       ],
       "to": [
-        1.36,
+        2.72,
         12.81,
-        15.459999999999999
+        14.919999999999998
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -13889,21 +13889,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.1,
+        2.2,
         11.97,
-        14.2
+        12.399999999999999
       ],
       "to": [
-        1.36,
+        2.72,
         12.39,
-        14.62
+        13.239999999999998
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -13979,21 +13979,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.1,
+        2.2,
         11.97,
-        15.04
+        14.079999999999998
       ],
       "to": [
-        1.36,
+        2.72,
         12.39,
-        15.459999999999999
+        14.919999999999998
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -14069,21 +14069,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.1,
+        2.2,
         11.55,
-        14.2
+        12.399999999999999
       ],
       "to": [
-        1.36,
+        2.72,
         11.97,
-        14.62
+        13.239999999999998
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -14159,21 +14159,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.1,
+        2.2,
         11.55,
-        14.62
+        13.239999999999998
       ],
       "to": [
-        1.36,
+        2.72,
         11.97,
-        15.04
+        14.079999999999998
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -14249,21 +14249,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        1.1,
+        2.2,
         11.55,
-        15.04
+        14.079999999999998
       ],
       "to": [
-        1.36,
+        2.72,
         11.97,
-        15.459999999999999
+        14.919999999999998
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -14339,21 +14339,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.64,
+        29.28,
         13.23,
-        14.69
+        13.379999999999999
       ],
       "to": [
-        14.9,
+        29.8,
         13.65,
-        15.11
+        14.219999999999999
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -14429,21 +14429,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.64,
+        29.28,
         12.81,
-        15.11
+        14.219999999999999
       ],
       "to": [
-        14.9,
+        29.8,
         13.23,
-        15.53
+        15.059999999999999
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -14519,21 +14519,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.64,
+        29.28,
         12.81,
-        14.69
+        13.379999999999999
       ],
       "to": [
-        14.9,
+        29.8,
         13.23,
-        15.11
+        14.219999999999999
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -14609,21 +14609,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.64,
+        29.28,
         12.39,
-        14.69
+        13.379999999999999
       ],
       "to": [
-        14.9,
+        29.8,
         12.81,
-        15.11
+        14.219999999999999
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -14699,21 +14699,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.64,
+        29.28,
         11.97,
-        14.69
+        13.379999999999999
       ],
       "to": [
-        14.9,
+        29.8,
         12.39,
-        15.11
+        14.219999999999999
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -14789,21 +14789,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.64,
+        29.28,
         11.55,
-        15.11
+        14.219999999999999
       ],
       "to": [
-        14.9,
+        29.8,
         11.97,
-        15.53
+        15.059999999999999
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -14879,21 +14879,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.64,
+        29.28,
         11.55,
-        14.69
+        13.379999999999999
       ],
       "to": [
-        14.9,
+        29.8,
         11.97,
-        15.11
+        14.219999999999999
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -14969,21 +14969,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.64,
+        29.28,
         11.55,
-        14.27
+        12.54
       ],
       "to": [
-        14.9,
+        29.8,
         11.97,
-        14.69
+        13.379999999999999
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -15059,21 +15059,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.64,
+        29.28,
         13.23,
-        13.53
+        11.059999999999999
       ],
       "to": [
-        14.9,
+        29.8,
         13.65,
-        13.95
+        11.899999999999999
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -15149,21 +15149,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.64,
+        29.28,
         13.23,
-        13.11
+        10.219999999999999
       ],
       "to": [
-        14.9,
+        29.8,
         13.65,
-        13.53
+        11.059999999999999
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -15239,21 +15239,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.64,
+        29.28,
         13.23,
-        12.69
+        9.379999999999999
       ],
       "to": [
-        14.9,
+        29.8,
         13.65,
-        13.11
+        10.219999999999999
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -15329,21 +15329,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.64,
+        29.28,
         12.81,
-        13.53
+        11.059999999999999
       ],
       "to": [
-        14.9,
+        29.8,
         13.23,
-        13.95
+        11.899999999999999
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -15419,21 +15419,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.64,
+        29.28,
         12.81,
-        12.69
+        9.379999999999999
       ],
       "to": [
-        14.9,
+        29.8,
         13.23,
-        13.11
+        10.219999999999999
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -15509,21 +15509,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.64,
+        29.28,
         12.39,
-        13.53
+        11.059999999999999
       ],
       "to": [
-        14.9,
+        29.8,
         12.81,
-        13.95
+        11.899999999999999
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -15599,21 +15599,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.64,
+        29.28,
         12.39,
-        12.69
+        9.379999999999999
       ],
       "to": [
-        14.9,
+        29.8,
         12.81,
-        13.11
+        10.219999999999999
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -15689,21 +15689,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.64,
+        29.28,
         11.97,
-        13.53
+        11.059999999999999
       ],
       "to": [
-        14.9,
+        29.8,
         12.39,
-        13.95
+        11.899999999999999
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -15779,21 +15779,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.64,
+        29.28,
         11.97,
-        12.69
+        9.379999999999999
       ],
       "to": [
-        14.9,
+        29.8,
         12.39,
-        13.11
+        10.219999999999999
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -15869,21 +15869,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.64,
+        29.28,
         11.55,
-        13.53
+        11.059999999999999
       ],
       "to": [
-        14.9,
+        29.8,
         11.97,
-        13.95
+        11.899999999999999
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -15959,21 +15959,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.64,
+        29.28,
         11.55,
-        13.11
+        10.219999999999999
       ],
       "to": [
-        14.9,
+        29.8,
         11.97,
-        13.53
+        11.059999999999999
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {
@@ -16049,21 +16049,21 @@
       "render_order": "default",
       "allow_mirror_modeling": true,
       "from": [
-        14.64,
+        29.28,
         11.55,
-        12.69
+        9.379999999999999
       ],
       "to": [
-        14.9,
+        29.8,
         11.97,
-        13.11
+        10.219999999999999
       ],
       "autouv": 0,
       "color": 0,
       "origin": [
+        16,
         8,
-        8,
-        8
+        -16
       ],
       "faces": {
         "north": {

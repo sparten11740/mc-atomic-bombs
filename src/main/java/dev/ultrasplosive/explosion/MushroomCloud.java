@@ -14,12 +14,12 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 public final class MushroomCloud {
-    private static final int LIFETIME_TICKS = 260;
+    private static final int LIFETIME_TICKS = 320;
     private static final int EMIT_INTERVAL_TICKS = 4;
     private static final int MAX_CLOUDS_PER_LEVEL = 4;
     private static final double VIEW_DISTANCE = 192.0;
-    private static final double STEM_HEIGHT = 32.0;
-    private static final double CAP_RADIUS = 17.0;
+    private static final double STEM_HEIGHT = 64.0;
+    private static final double CAP_RADIUS = 30.0;
     private static final Map<ServerLevel, List<Cloud>> ACTIVE = new IdentityHashMap<>();
 
     private MushroomCloud() {
@@ -99,46 +99,54 @@ public final class MushroomCloud {
         }
 
         private void emit(ServerLevel level, List<ServerPlayer> viewers) {
-            double top = Math.min(STEM_HEIGHT, age * 0.40);
-            for (int layer = 0; layer < 4; layer++) {
-                double height = 2 + Math.max(0, top - 2) * (layer + 0.5) / 4;
-                double radius = 1.4 + layer * 0.6;
+            double top = Math.min(STEM_HEIGHT, age * 0.55);
+            for (int layer = 0; layer < 6; layer++) {
+                double height = 2 + Math.max(0, top - 2) * (layer + 1) / 6;
+                double radius = 2.0 + layer * 0.8;
                 double angle = age * 0.08 + layer * 2.2;
                 send(level, viewers, ParticleTypes.CAMPFIRE_SIGNAL_SMOKE,
                     center.x + Math.cos(angle) * radius,
                     center.y + height,
                     center.z + Math.sin(angle) * radius,
-                    5, radius * 0.7, 0.65, 0.007);
+                    12, radius * 0.85, 1.0, 0.007);
             }
 
-            double capRadius = Math.min(CAP_RADIUS, Math.max(0, (age - 24) * 0.14));
+            double capRadius = Math.min(CAP_RADIUS, Math.max(0, (age - 20) * 0.24));
             if (capRadius < 1.0) {
                 return;
             }
             double capY = center.y + top + 2;
-            int rimSegments = Math.max(6, (int) Math.ceil(capRadius * 0.9));
+            int rimSegments = Math.max(8, (int) Math.ceil(capRadius * 0.6));
             for (int segment = 0; segment < rimSegments; segment++) {
                 double distance = capRadius * (segment % 2 == 0 ? 0.88 : 1.0);
                 double angle = segment * 2 * Math.PI / rimSegments + age * 0.025;
-                double domeY = capY - 2 + 4 * (1 - distance * distance / (capRadius * capRadius));
+                double domeY = capY - 3 + 7 * (1 - distance * distance / (capRadius * capRadius));
                 send(level, viewers, ParticleTypes.CAMPFIRE_COSY_SMOKE,
                     center.x + Math.cos(angle) * distance,
                     domeY,
                     center.z + Math.sin(angle) * distance,
-                    5, 2.1, 0.9, 0.008);
+                    10, 3.2, 1.5, 0.008);
             }
-            int undersideSegments = Math.max(4, rimSegments / 2);
-            for (int segment = 0; segment < undersideSegments; segment++) {
-                double angle = segment * 2 * Math.PI / undersideSegments + age * 0.03;
+            int middleSegments = Math.max(6, rimSegments / 2);
+            for (int segment = 0; segment < middleSegments; segment++) {
+                double angle = segment * 2 * Math.PI / middleSegments + age * 0.02;
                 send(level, viewers, ParticleTypes.LARGE_SMOKE,
-                    center.x + Math.cos(angle) * capRadius * 0.56,
-                    capY - 3,
-                    center.z + Math.sin(angle) * capRadius * 0.56,
-                    4, 1.6, 0.55, 0.004);
+                    center.x + Math.cos(angle) * capRadius * 0.63,
+                    capY + 1,
+                    center.z + Math.sin(angle) * capRadius * 0.63,
+                    9, 2.6, 1.1, 0.004);
+                send(level, viewers, ParticleTypes.CAMPFIRE_COSY_SMOKE,
+                    center.x + Math.cos(angle) * capRadius * 0.54,
+                    capY - 5,
+                    center.z + Math.sin(angle) * capRadius * 0.54,
+                    7, 2.6, 0.8, 0.004);
             }
+            send(level, viewers, ParticleTypes.CAMPFIRE_SIGNAL_SMOKE,
+                center.x, capY + 2, center.z,
+                14, capRadius * 0.25, 1.5, 0.003);
             send(level, viewers, ParticleTypes.CLOUD,
-                center.x, capY + 2.5, center.z,
-                8, capRadius * 0.4, 1.0, 0.004);
+                center.x, capY + 4, center.z,
+                14, capRadius * 0.5, 1.8, 0.004);
         }
 
         private static void send(
