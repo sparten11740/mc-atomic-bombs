@@ -4,9 +4,19 @@ import com.mojang.serialization.MapCodec;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.stats.Stats;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -20,6 +30,9 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -27,7 +40,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public final class NukeBlock extends HorizontalDirectionalBlock {
     public static final MapCodec<NukeBlock> CODEC = simpleCodec(NukeBlock::new);
     public static final EnumProperty<BedPart> PART = BlockStateProperties.BED_PART;
+    public static final IntegerProperty FUSE = IntegerProperty.create("fuse", 0, 10);
 
+    private static final int FUSE_SECONDS = 10;
     private static final VoxelShape NORTH_SOUTH_SHAPE = Shapes.or(
         Block.box(3, 2, 0, 13, 14, 16),
         Block.box(1, 5, 0, 15, 11, 16)
@@ -41,7 +56,8 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
         super(properties);
         registerDefaultState(stateDefinition.any()
             .setValue(FACING, Direction.NORTH)
-            .setValue(PART, BedPart.FOOT));
+            .setValue(PART, BedPart.FOOT)
+            .setValue(FUSE, 0));
     }
 
     @Override
@@ -63,7 +79,95 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
 
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
-        level.setBlock(pos.relative(state.getValue(FACING)), state.setValue(PART, BedPart.HEAD), Block.UPDATE_ALL);
+        BlockPos frontPos = pos.relative(state.getValue(FACING));
+        level.setBlock(frontPos, state.setValue(PART, BedPart.HEAD), Block.UPDATE_ALL);
+        if (!level.isClientSide && (level.hasNeighborSignal(pos) || level.hasNeighborSignal(frontPos))) {
+            ignite(level, pos, state);
+        }
+    }
+
+    @Override
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos, boolean isMoving) {
+        if (!level.isClientSide && state.getValue(FUSE) == 0 && level.hasNeighborSignal(pos)) {
+            ignite(level, pos, state);
+        }
+    }
+
+    @Override
+    protected ItemInteractionResult useItemOn(
+        ItemStack stack,
+        BlockState state,
+        Level level,
+        BlockPos pos,
+        Player player,
+        InteractionHand hand,
+        BlockHitResult hitResult
+    ) {
+        if (!stack.is(Items.FLINT_AND_STEEL) && !stack.is(Items.FIRE_CHARGE)) {
+            return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
+        }
+
+        if (state.getValue(FUSE) == 0) {
+            ignite(level, pos, state);
+            Item item = stack.getItem();
+            if (stack.is(Items.FLINT_AND_STEEL)) {
+                stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
+            } else {
+                stack.consume(1, player);
+            }
+            player.awardStat(Stats.ITEM_USED.get(item));
+        }
+        return ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    private void ignite(Level level, BlockPos pos, BlockState state) {
+        if (level.isClientSide) {
+            return;
+        }
+        BlockPos backPos = getBackPos(pos, state);
+        BlockState backState = level.getBlockState(backPos);
+        if (!backState.is(this) || backState.getValue(FUSE) > 0) {
+            return;
+        }
+        setFuseOnBoth(level, backPos, backState, FUSE_SECONDS);
+        level.scheduleTick(backPos, this, 20);
+        level.playSound(null, backPos, SoundEvents.TNT_PRIMED, SoundSource.BLOCKS, 1.2F, 0.7F);
+        level.gameEvent(null, GameEvent.PRIME_FUSE, backPos);
+    }
+
+    @Override
+    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (state.getValue(PART) != BedPart.FOOT || state.getValue(FUSE) == 0) {
+            return;
+        }
+
+        int remaining = state.getValue(FUSE) - 1;
+        if (remaining == 0) {
+            setFuseOnBoth(level, pos, state, 0);
+            level.sendParticles(ParticleTypes.FLASH, pos.getX() + 0.5, pos.getY() + 0.7, pos.getZ() + 0.5, 1, 0, 0, 0, 0);
+            level.sendParticles(ParticleTypes.EXPLOSION, pos.getX() + 0.5, pos.getY() + 0.7, pos.getZ() + 0.5, 8, 1.5, 0.8, 1.5, 0.05);
+            level.playSound(null, pos, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 2.5F, 0.65F);
+            return;
+        }
+
+        setFuseOnBoth(level, pos, state, remaining);
+        level.sendParticles(ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, 5, 0.35, 0.15, 0.35, 0.02);
+        level.playSound(null, pos, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.7F, 0.65F + (10 - remaining) * 0.08F);
+        level.scheduleTick(pos, this, 20);
+    }
+
+    private void setFuseOnBoth(Level level, BlockPos backPos, BlockState backState, int fuse) {
+        Direction facing = backState.getValue(FACING);
+        BlockPos frontPos = backPos.relative(facing);
+        BlockState frontState = level.getBlockState(frontPos);
+        level.setBlock(backPos, backState.setValue(FUSE, fuse), Block.UPDATE_CLIENTS);
+        if (frontState.is(this)) {
+            level.setBlock(frontPos, frontState.setValue(FUSE, fuse), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    private BlockPos getBackPos(BlockPos pos, BlockState state) {
+        return state.getValue(PART) == BedPart.FOOT ? pos : pos.relative(state.getValue(FACING).getOpposite());
     }
 
     @Override
@@ -88,12 +192,19 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
 
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide && player.isCreative() && state.getValue(PART) == BedPart.FOOT) {
-            BlockPos frontPos = pos.relative(state.getValue(FACING));
-            BlockState frontState = level.getBlockState(frontPos);
-            if (frontState.is(this) && frontState.getValue(PART) == BedPart.HEAD) {
-                level.setBlock(frontPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
-                level.levelEvent(player, 2001, frontPos, Block.getId(frontState));
+        if (!level.isClientSide) {
+            boolean front = state.getValue(PART) == BedPart.HEAD;
+            BlockPos partnerPos = pos.relative(front ? state.getValue(FACING).getOpposite() : state.getValue(FACING));
+            BlockState partnerState = level.getBlockState(partnerPos);
+            if (partnerState.is(this) && partnerState.getValue(PART) != state.getValue(PART)) {
+                // The foot owns the loot. Breaking the head must drop it before the foot disappears.
+                if (front && !player.isCreative()) {
+                    Block.dropResources(partnerState, level, partnerPos, null, player, player.getMainHandItem());
+                }
+                level.setBlock(partnerPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
+                if (player.isCreative()) {
+                    level.levelEvent(player, 2001, partnerPos, Block.getId(partnerState));
+                }
             }
         }
         return super.playerWillDestroy(level, pos, state, player);
@@ -108,6 +219,6 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, PART);
+        builder.add(FACING, PART, FUSE);
     }
 }
