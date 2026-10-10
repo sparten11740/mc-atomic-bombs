@@ -1,0 +1,18 @@
+# Gradle and build outputs
+.gradle/
+build/
+
+# Development worlds, logs, and generated launch files
+run/
+run-*/
+.minecraft/
+
+# Editor-local settings
+.idea/
+*.iml
+.vscode/
+.zed/
+
+# OS files
+.DS_Store
+Thumbs.db
