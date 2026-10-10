@@ -1,6 +1,7 @@
 package dev.ultrasplosive.block;
 
 import com.mojang.serialization.MapCodec;
+import dev.ultrasplosive.explosion.CraterDestruction;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -164,10 +165,7 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
 
         int remaining = state.getValue(FUSE) - 1;
         if (remaining == 0) {
-            setFuseOnBoth(level, pos, state, 0);
-            level.sendParticles(ParticleTypes.FLASH, pos.getX() + 0.5, pos.getY() + 0.7, pos.getZ() + 0.5, 1, 0, 0, 0, 0);
-            level.sendParticles(ParticleTypes.EXPLOSION, pos.getX() + 0.5, pos.getY() + 0.7, pos.getZ() + 0.5, 8, 1.5, 0.8, 1.5, 0.05);
-            level.playSound(null, pos, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 2.5F, 0.65F);
+            detonate(level, pos, state);
             return;
         }
 
@@ -175,6 +173,20 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
         level.sendParticles(ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, 5, 0.35, 0.15, 0.35, 0.02);
         level.playSound(null, pos, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.7F, 0.65F + (10 - remaining) * 0.08F);
         level.scheduleTick(pos, this, 20);
+    }
+
+    private void detonate(ServerLevel level, BlockPos backPos, BlockState backState) {
+        Direction facing = backState.getValue(FACING);
+        BlockPos frontPos = backPos.relative(facing);
+        level.setBlock(frontPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS);
+        level.setBlock(backPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
+
+        double x = backPos.getX() + 0.5 + facing.getStepX() * 0.5;
+        double y = backPos.getY() + 0.7;
+        double z = backPos.getZ() + 0.5 + facing.getStepZ() * 0.5;
+        // Vanilla handles immediate damage, knockback, sound and flash; terrain is carved in bounded batches.
+        level.explode(null, x, y, z, 12.0F, Level.ExplosionInteraction.NONE);
+        CraterDestruction.start(level, backPos);
     }
 
     private void setFuseOnBoth(Level level, BlockPos backPos, BlockState backState, int fuse) {
