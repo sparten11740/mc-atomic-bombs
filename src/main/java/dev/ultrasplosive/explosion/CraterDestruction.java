@@ -6,22 +6,30 @@ import java.util.Comparator;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import com.mojang.logging.LogUtils;
+import dev.ultrasplosive.network.BlastFogPayload;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.slf4j.Logger;
 
 public final class CraterDestruction {
-    private static final int RADIUS = 30;
-    private static final int RIM_RADIUS = 34;
-    private static final int DEPTH = 10;
-    private static final int BLOCK_CHECKS_PER_TICK = 512;
-    private static final int BLOCK_REMOVALS_PER_TICK = 256;
-    private static final double WAVE_BLOCKS_PER_TICK = 0.5;
+    private static final int RADIUS = 60;
+    private static final int RIM_RADIUS = 68;
+    private static final int DEPTH = 30;
+    private static final int BLOCK_CHECKS_PER_TICK = 8192;
+    private static final int BLOCK_REMOVALS_PER_TICK = 4096;
+    private static final double WAVE_BLOCKS_PER_TICK = RIM_RADIUS / 20.0;
+    private static final long WORK_BUDGET_NANOS = 25_000_000L;
     private static final int UPDATE_FLAGS = Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS;
+    private static final Logger LOGGER = LogUtils.getLogger();
     private static final List<Column> COLUMNS = createColumns();
     private static final Map<ServerLevel, ArrayDeque<Crater>> ACTIVE = new IdentityHashMap<>();
 
@@ -30,6 +38,7 @@ public final class CraterDestruction {
 
     public static void start(ServerLevel level, BlockPos center) {
         ACTIVE.computeIfAbsent(level, ignored -> new ArrayDeque<>()).add(new Crater(center.immutable()));
+                sendFog(level, center, true);
     }
 
     public static void onLevelTick(LevelTickEvent.Post event) {
@@ -43,10 +52,28 @@ public final class CraterDestruction {
 
         Crater crater = queue.peek();
         if (crater != null && crater.advance(level)) {
+            sendFog(level, crater.center, false);
+            LOGGER.info("Nuke crater at {} finished: {} blocks removed, {} rim blocks placed, {} unloaded positions skipped, {} unbreakable blocks preserved",
+                crater.center, crater.removedBlocks, crater.rimBlocks, crater.unloadedPositions, crater.unbreakableBlocks);
             queue.remove();
         }
         if (queue.isEmpty()) {
             ACTIVE.remove(level);
+        }
+    }
+
+    public static void onLevelUnload(LevelEvent.Unload event) {
+        if (event.getLevel() instanceof ServerLevel level) {
+            ACTIVE.remove(level);
+        }
+    }
+
+    private static void sendFog(ServerLevel level, BlockPos center, boolean active) {
+        BlastFogPayload payload = new BlastFogPayload(center.getX(), center.getY(), center.getZ(), active);
+        for (ServerPlayer player : level.players()) {
+            if (player.position().distanceToSqr(center.getCenter()) <= 192.0 * 192.0) {
+                PacketDistributor.sendToPlayer(player, payload);
+            }
         }
     }
 
@@ -72,6 +99,10 @@ public final class CraterDestruction {
         private int columnIndex;
         private int waveTicks;
         private int y;
+        private int removedBlocks;
+        private int rimBlocks;
+        private int unloadedPositions;
+        private int unbreakableBlocks;
 
         private Crater(BlockPos center) {
             this.center = center;
@@ -80,21 +111,27 @@ public final class CraterDestruction {
 
         private boolean advance(ServerLevel level) {
             double waveRadius = Math.min(RIM_RADIUS, ++waveTicks * WAVE_BLOCKS_PER_TICK);
+            long deadline = System.nanoTime() + WORK_BUDGET_NANOS;
             int checked = 0;
             int changed = 0;
             while (columnIndex < COLUMNS.size()
                 && checked < BLOCK_CHECKS_PER_TICK
                 && changed < BLOCK_REMOVALS_PER_TICK) {
+                if ((checked & 63) == 0 && System.nanoTime() >= deadline) {
+                    break;
+                }
                 Column column = COLUMNS.get(columnIndex);
                 if (column.distanceSquared() > waveRadius * waveRadius) {
                     break;
                 }
 
                 if (column.distanceSquared() > RADIUS * RADIUS) {
-                    if (changed + 4 > BLOCK_REMOVALS_PER_TICK) {
+                    if (changed + 6 > BLOCK_REMOVALS_PER_TICK) {
                         break;
                     }
-                    changed += raiseRim(level, column);
+                    int raised = raiseRim(level, column);
+                    changed += raised;
+                    rimBlocks += raised;
                     columnIndex++;
                     checked++;
                     continue;
@@ -107,26 +144,37 @@ public final class CraterDestruction {
                     continue;
                 }
 
-                BlockPos pos = center.offset(column.dx(), y, column.dz());
+                BlockPos pos = new BlockPos(center.getX() + column.dx(), y, center.getZ() + column.dz());
                 if (pos.getY() >= level.getMinBuildHeight()
                     && pos.getY() < level.getMaxBuildHeight()
-                    && level.isLoaded(pos)
                     && level.getWorldBorder().isWithinBounds(pos)) {
-                    BlockState state = level.getBlockState(pos);
-                    if (!state.isAir() && state.getDestroySpeed(level, pos) >= 0) {
-                        level.setBlock(pos, Blocks.AIR.defaultBlockState(), UPDATE_FLAGS);
-                        changed++;
+                    if (!level.isLoaded(pos)) {
+                        unloadedPositions++;
+                    } else {
+                        BlockState state = level.getBlockState(pos);
+                        if (!state.isAir()) {
+                            if (state.getDestroySpeed(level, pos) < 0) {
+                                unbreakableBlocks++;
+                            } else if (level.setBlock(pos, Blocks.AIR.defaultBlockState(), UPDATE_FLAGS)) {
+                                changed++;
+                                removedBlocks++;
+                            }
+                        }
                     }
                 }
                 y--;
                 checked++;
+            }
+            if (waveTicks % 200 == 0 && columnIndex < COLUMNS.size()) {
+                LOGGER.info("Nuke crater at {} progress: {} / {} columns, {} blocks removed",
+                    center, columnIndex, COLUMNS.size(), removedBlocks);
             }
             return columnIndex == COLUMNS.size();
         }
 
         private int raiseRim(ServerLevel level, Column column) {
             double distance = Math.sqrt(column.distanceSquared());
-            int maxHeight = distance < 31.5 ? 3 : distance < 33.0 ? 2 : 1;
+            int maxHeight = distance < RADIUS + 2 ? 5 : distance < RADIUS + 5 ? 3 : 1;
             int variation = Math.floorMod(center.getX() * 31 + center.getZ() * 17 + column.dx() * 11 + column.dz() * 7, 5) == 0 ? 1 : 0;
             int height = Math.max(1, maxHeight - variation);
 

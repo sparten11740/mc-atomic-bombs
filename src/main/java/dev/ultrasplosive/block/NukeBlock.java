@@ -2,6 +2,7 @@ package dev.ultrasplosive.block;
 
 import com.mojang.serialization.MapCodec;
 import dev.ultrasplosive.explosion.CraterDestruction;
+import dev.ultrasplosive.explosion.MushroomCloud;
 import dev.ultrasplosive.sound.ModSounds;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -36,6 +37,7 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -186,6 +188,7 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
         // Vanilla handles immediate damage, knockback, sound and flash; terrain is carved in bounded batches.
         level.explode(null, x, y, z, 12.0F, Level.ExplosionInteraction.NONE);
         CraterDestruction.start(level, backPos);
+        MushroomCloud.start(level, new Vec3(x, y, z));
     }
 
     private void setFuseOnBoth(Level level, BlockPos backPos, BlockState backState, int fuse) {

@@ -3,10 +3,15 @@ package dev.ultrasplosive;
 import com.mojang.logging.LogUtils;
 import dev.ultrasplosive.block.ModBlocks;
 import dev.ultrasplosive.block.TntIgnition;
+import dev.ultrasplosive.client.BlastFogClient;
 import dev.ultrasplosive.explosion.CraterDestruction;
+import dev.ultrasplosive.explosion.MushroomCloud;
+import dev.ultrasplosive.network.BlastFogPayload;
 import dev.ultrasplosive.sound.ModSounds;
+import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 
@@ -18,8 +23,16 @@ public final class Ultrasplosive {
     public Ultrasplosive(IEventBus modEventBus) {
         ModBlocks.register(modEventBus);
         ModSounds.register(modEventBus);
+        modEventBus.addListener(BlastFogPayload::register);
+        if (FMLEnvironment.dist == Dist.CLIENT) {
+            NeoForge.EVENT_BUS.addListener(BlastFogClient::onRenderFog);
+            NeoForge.EVENT_BUS.addListener(BlastFogClient::onFogColor);
+        }
         NeoForge.EVENT_BUS.addListener(TntIgnition::onDetonate);
         NeoForge.EVENT_BUS.addListener(CraterDestruction::onLevelTick);
+        NeoForge.EVENT_BUS.addListener(CraterDestruction::onLevelUnload);
+        NeoForge.EVENT_BUS.addListener(MushroomCloud::onLevelTick);
+        NeoForge.EVENT_BUS.addListener(MushroomCloud::onLevelUnload);
         LOGGER.info("Ultrasplosive loaded");
     }
 }
