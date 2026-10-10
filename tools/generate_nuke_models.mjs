@@ -133,34 +133,35 @@ const fullBody = [
   })),
 ];
 
-// Rear edge stays at z=16; the nose reaches z=-48. Width becomes x=0..32.
+// Rear edge stays at z=16; the nose reaches z=-48. Width and height become 32.
 const enlarge = part => ({
   ...part,
-  from: [part.from[0] * 2, part.from[1], part.from[2] * 2 - 16],
-  to: [part.to[0] * 2, part.to[1], part.to[2] * 2 - 16],
+  from: [part.from[0] * 2, part.from[1] * 2, part.from[2] * 2 - 16],
+  to: [part.to[0] * 2, part.to[1] * 2, part.to[2] * 2 - 16],
 });
 const fullSize = fullBody.map(enlarge);
 
-// Clip geometry to a single block's x/z footprint before shifting to local coordinates.
-// Cut faces are internal to the original cube and must not be drawn at tile seams.
-function tileElements(parts, segment, right) {
+// Clip each cuboid to one block, hiding newly cut faces at tile seams.
+function tileElements(parts, segment, right, upper) {
   const xMin = right ? 16 : 0;
+  const yMin = upper ? 16 : 0;
   const zMin = -16 * segment;
+  const mins = [xMin, yMin, zMin];
+  const lowFaces = ["west", "down", "north"];
+  const highFaces = ["east", "up", "south"];
   return parts.flatMap(part => {
-    const x0 = Math.max(part.from[0], xMin);
-    const x1 = Math.min(part.to[0], xMin + 16);
-    const z0 = Math.max(part.from[2], zMin);
-    const z1 = Math.min(part.to[2], zMin + 16);
-    if (x0 >= x1 || z0 >= z1) return [];
+    const from = part.from.map((value, axis) => Math.max(value, mins[axis]));
+    const to = part.to.map((value, axis) => Math.min(value, mins[axis] + 16));
+    if (from.some((value, axis) => value >= to[axis])) return [];
     const clippedFaces = { ...part.faces };
-    if (x0 > part.from[0]) delete clippedFaces.west;
-    if (x1 < part.to[0]) delete clippedFaces.east;
-    if (z0 > part.from[2]) delete clippedFaces.north;
-    if (z1 < part.to[2]) delete clippedFaces.south;
+    for (let axis = 0; axis < 3; axis++) {
+      if (from[axis] > part.from[axis]) delete clippedFaces[lowFaces[axis]];
+      if (to[axis] < part.to[axis]) delete clippedFaces[highFaces[axis]];
+    }
     return [{
       ...part,
-      from: [x0 - xMin, part.from[1], z0 - zMin],
-      to: [x1 - xMin, part.to[1], z1 - zMin],
+      from: from.map((value, axis) => value - mins[axis]),
+      to: to.map((value, axis) => value - mins[axis]),
       faces: clippedFaces,
     }];
   });
@@ -180,8 +181,8 @@ const inventory = {
   // Uniformly shrink the full 2x4 shape into legal inventory-model coordinates.
   elements: fullSize.map(part => ({
     ...part,
-    from: [8 + (part.from[0] - 16) * 0.4, 8 + (part.from[1] - 8) * 0.4, 8 + (part.from[2] + 16) * 0.4],
-    to: [8 + (part.to[0] - 16) * 0.4, 8 + (part.to[1] - 8) * 0.4, 8 + (part.to[2] + 16) * 0.4],
+    from: [8 + (part.from[0] - 16) * 0.4, 8 + (part.from[1] - 16) * 0.4, 8 + (part.from[2] + 16) * 0.4],
+    to: [8 + (part.to[0] - 16) * 0.4, 8 + (part.to[1] - 16) * 0.4, 8 + (part.to[2] + 16) * 0.4],
   })),
 };
 
@@ -197,14 +198,18 @@ writeModel("nuke_inventory", inventory.elements, inventory.display);
 
 for (let segment = 0; segment < 4; segment++) {
   for (const right of [false, true]) {
-    writeModel(`nuke_segment_${segment}_${right ? "right" : "left"}`, tileElements(fullSize, segment, right));
+    for (const upper of [false, true]) {
+      writeModel(`nuke_segment_${segment}_${right ? "right" : "left"}_${upper ? "upper" : "lower"}`,
+        tileElements(fullSize, segment, right, upper));
+    }
   }
 }
 for (let seconds = 1; seconds <= 10; seconds++) {
-  // Only the two exterior rear tiles carry the lit countdown.
+  // Only the two exterior upper rear tiles carry the lit countdown.
   const digits = countdownElements(seconds).map(enlarge);
   for (const right of [false, true]) {
-    writeModel(`nuke_countdown_${seconds}_${right ? "right" : "left"}`, tileElements(digits, 0, right));
+    writeModel(`nuke_countdown_${seconds}_${right ? "right" : "left"}_upper`,
+      tileElements(digits, 0, right, true));
   }
 }
 
@@ -215,15 +220,17 @@ for (const [facing, rotation] of Object.entries(directions)) {
     for (const right of [false, true]) {
       const side = right ? "right" : "left";
       const apply = model => ({ model: `ultrasplosive:block/${model}`, ...(rotation ? { y: rotation } : {}) });
-      multipart.push({
-        when: { facing, segment: String(segment), right: String(right) },
-        apply: apply(`nuke_segment_${segment}_${side}`),
-      });
+      for (const upper of [false, true]) {
+        multipart.push({
+          when: { facing, segment: String(segment), right: String(right), upper: String(upper) },
+          apply: apply(`nuke_segment_${segment}_${side}_${upper ? "upper" : "lower"}`),
+        });
+      }
       if (segment !== 0) continue;
       for (let seconds = 1; seconds <= 10; seconds++) {
         multipart.push({
-          when: { facing, segment: "0", right: String(right), fuse: String(seconds) },
-          apply: apply(`nuke_countdown_${seconds}_${side}`),
+          when: { facing, segment: "0", right: String(right), upper: "true", fuse: String(seconds) },
+          apply: apply(`nuke_countdown_${seconds}_${side}_upper`),
         });
       }
     }
@@ -231,8 +238,12 @@ for (const [facing, rotation] of Object.entries(directions)) {
 }
 writeFileSync(resolve("src/main/resources/assets/ultrasplosive/blockstates/nuke.json"), `${JSON.stringify({ multipart }, null, 2)}\n`);
 
-// Delete only the obsolete 1x2 generator outputs, after their replacements exist.
-for (const name of ["nuke_back", "nuke_front", ...Array.from({ length: 10 }, (_, i) => `nuke_countdown_${i + 1}`)]) {
+// Delete only the old 2x4x1 tile outputs after their replacements exist.
+const oldSegments = Array.from({ length: 4 }, (_, segment) =>
+  ["left", "right"].map(side => `nuke_segment_${segment}_${side}`)).flat();
+const oldCountdowns = Array.from({ length: 10 }, (_, index) =>
+  ["left", "right"].map(side => `nuke_countdown_${index + 1}_${side}`)).flat();
+for (const name of [...oldSegments, ...oldCountdowns]) {
   const obsolete = resolve(root, `${name}.json`);
   if (existsSync(obsolete)) unlinkSync(obsolete);
 }
@@ -251,7 +262,7 @@ const bbElements = [...fullSize, ...countdownElements(10).map(enlarge)].map((par
   to: part.to,
   autouv: 0,
   color: 0,
-  origin: [16, 8, -16],
+  origin: [16, 16, -16],
   faces: Object.fromEntries(Object.entries(part.faces).map(([side, face]) => [side, {
     uv: [0, 0, 16, 16],
     rotation: 0,
@@ -264,7 +275,7 @@ const bbmodel = {
   meta: { format_version: "4.10", model_format: "free", box_uv: false },
   name: "Fat Man",
   model_identifier: "ultrasplosive:fat_man",
-  visible_box: [2, 1, 4],
+  visible_box: [2, 2, 4],
   variable_placeholders: "",
   variable_placeholder_buttons: [],
   timeline_setups: [],

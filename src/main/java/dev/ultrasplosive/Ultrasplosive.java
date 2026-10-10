@@ -3,9 +3,11 @@ package dev.ultrasplosive;
 import com.mojang.logging.LogUtils;
 import dev.ultrasplosive.block.ModBlocks;
 import dev.ultrasplosive.block.TntIgnition;
+import dev.ultrasplosive.client.BlastEffectsClient;
 import dev.ultrasplosive.client.BlastFogClient;
 import dev.ultrasplosive.explosion.CraterDestruction;
 import dev.ultrasplosive.explosion.MushroomCloud;
+import dev.ultrasplosive.network.BlastEffectsPayload;
 import dev.ultrasplosive.network.BlastFogPayload;
 import dev.ultrasplosive.sound.ModSounds;
 import net.neoforged.api.distmarker.Dist;
@@ -24,7 +26,10 @@ public final class Ultrasplosive {
         ModBlocks.register(modEventBus);
         ModSounds.register(modEventBus);
         modEventBus.addListener(BlastFogPayload::register);
+        modEventBus.addListener(BlastEffectsPayload::register);
         if (FMLEnvironment.dist == Dist.CLIENT) {
+            NeoForge.EVENT_BUS.addListener(BlastEffectsClient::onCameraAngles);
+            NeoForge.EVENT_BUS.addListener(BlastEffectsClient::onRenderGui);
             NeoForge.EVENT_BUS.addListener(BlastFogClient::onRenderFog);
             NeoForge.EVENT_BUS.addListener(BlastFogClient::onFogColor);
         }

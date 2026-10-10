@@ -15,7 +15,8 @@
           "block": "ultrasplosive:nuke",
           "properties": {
             "segment": "0",
-                        "right": "false"
+            "right": "false",
+            "upper": "false"
           }
         },
         {

@@ -1,6 +1,7 @@
 package dev.ultrasplosive.block;
 
 import com.mojang.serialization.MapCodec;
+import dev.ultrasplosive.explosion.BlastEffects;
 import dev.ultrasplosive.explosion.CraterDestruction;
 import dev.ultrasplosive.explosion.MushroomCloud;
 import dev.ultrasplosive.sound.ModSounds;
@@ -44,15 +45,20 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
     public static final MapCodec<NukeBlock> CODEC = simpleCodec(NukeBlock::new);
     public static final IntegerProperty SEGMENT = IntegerProperty.create("segment", 0, 3);
     public static final BooleanProperty RIGHT = BooleanProperty.create("right");
+    public static final BooleanProperty UPPER = BooleanProperty.create("upper");
     public static final IntegerProperty FUSE = IntegerProperty.create("fuse", 0, 10);
 
     private static final int FUSE_SECONDS = 10;
     private static final int REMOVE_FLAGS = Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS;
     private static final ThreadLocal<Boolean> REMOVING = ThreadLocal.withInitial(() -> false);
-    private static final VoxelShape WEST_SHAPE = Block.box(4, 2, 1, 16, 15, 15);
-    private static final VoxelShape EAST_SHAPE = Block.box(0, 2, 1, 12, 15, 15);
-    private static final VoxelShape NORTH_SHAPE = Block.box(1, 2, 4, 15, 15, 16);
-    private static final VoxelShape SOUTH_SHAPE = Block.box(1, 2, 0, 15, 15, 12);
+    private static final VoxelShape WEST_LOWER = Block.box(4, 2, 1, 16, 16, 15);
+    private static final VoxelShape EAST_LOWER = Block.box(0, 2, 1, 12, 16, 15);
+    private static final VoxelShape NORTH_LOWER = Block.box(1, 2, 4, 15, 16, 16);
+    private static final VoxelShape SOUTH_LOWER = Block.box(1, 2, 0, 15, 16, 12);
+    private static final VoxelShape WEST_UPPER = Block.box(4, 0, 1, 16, 13, 15);
+    private static final VoxelShape EAST_UPPER = Block.box(0, 0, 1, 12, 13, 15);
+    private static final VoxelShape NORTH_UPPER = Block.box(1, 0, 4, 15, 13, 16);
+    private static final VoxelShape SOUTH_UPPER = Block.box(1, 0, 0, 15, 13, 12);
 
     public NukeBlock(BlockBehaviour.Properties properties) {
         super(properties);
@@ -60,6 +66,7 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
             .setValue(FACING, Direction.NORTH)
             .setValue(SEGMENT, 0)
             .setValue(RIGHT, false)
+            .setValue(UPPER, false)
             .setValue(FUSE, 0));
     }
 
@@ -76,12 +83,14 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
         Level level = context.getLevel();
         for (int segment = 0; segment < 4; segment++) {
             for (int side = 0; side < 2; side++) {
-                BlockPos part = partPos(anchor, facing, segment, side == 1);
-                if (!level.getWorldBorder().isWithinBounds(part)
-                    || part.getY() < level.getMinBuildHeight()
-                    || part.getY() >= level.getMaxBuildHeight()
-                    || !level.getBlockState(part).canBeReplaced(context)) {
-                    return null;
+                for (int layer = 0; layer < 2; layer++) {
+                    BlockPos part = partPos(anchor, facing, segment, side == 1, layer == 1);
+                    if (!level.getWorldBorder().isWithinBounds(part)
+                        || part.getY() < level.getMinBuildHeight()
+                        || part.getY() >= level.getMaxBuildHeight()
+                        || !level.getBlockState(part).canBeReplaced(context)) {
+                        return null;
+                    }
                 }
             }
         }
@@ -93,19 +102,24 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
         Direction facing = state.getValue(FACING);
         for (int segment = 0; segment < 4; segment++) {
             for (int side = 0; side < 2; side++) {
-                if (segment == 0 && side == 0) {
-                    continue;
+                for (int layer = 0; layer < 2; layer++) {
+                    if (segment == 0 && side == 0 && layer == 0) {
+                        continue;
+                    }
+                    BlockPos part = partPos(anchor, facing, segment, side == 1, layer == 1);
+                    level.setBlock(part, state.setValue(SEGMENT, segment)
+                        .setValue(RIGHT, side == 1).setValue(UPPER, layer == 1), Block.UPDATE_ALL);
                 }
-                BlockPos part = partPos(anchor, facing, segment, side == 1);
-                level.setBlock(part, state.setValue(SEGMENT, segment).setValue(RIGHT, side == 1), Block.UPDATE_ALL);
             }
         }
         if (!level.isClientSide) {
             for (int segment = 0; segment < 4; segment++) {
                 for (int side = 0; side < 2; side++) {
-                    if (hasIgnitionSource(level, partPos(anchor, facing, segment, side == 1))) {
-                        ignite(level, anchor, state);
-                        return;
+                    for (int layer = 0; layer < 2; layer++) {
+                        if (hasIgnitionSource(level, partPos(anchor, facing, segment, side == 1, layer == 1))) {
+                            ignite(level, anchor, state);
+                            return;
+                        }
                     }
                 }
             }
@@ -176,10 +190,13 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
     private boolean isComplete(Level level, BlockPos anchor, Direction facing) {
         for (int segment = 0; segment < 4; segment++) {
             for (int side = 0; side < 2; side++) {
-                BlockState part = level.getBlockState(partPos(anchor, facing, segment, side == 1));
-                if (!part.is(this) || part.getValue(FACING) != facing
-                    || part.getValue(SEGMENT) != segment || part.getValue(RIGHT) != (side == 1)) {
-                    return false;
+                for (int layer = 0; layer < 2; layer++) {
+                    BlockState part = level.getBlockState(partPos(anchor, facing, segment, side == 1, layer == 1));
+                    if (!part.is(this) || part.getValue(FACING) != facing
+                        || part.getValue(SEGMENT) != segment || part.getValue(RIGHT) != (side == 1)
+                        || part.getValue(UPPER) != (layer == 1)) {
+                        return false;
+                    }
                 }
             }
         }
@@ -189,10 +206,12 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
     private void setFuse(Level level, BlockPos anchor, Direction facing, int fuse) {
         for (int segment = 0; segment < 4; segment++) {
             for (int side = 0; side < 2; side++) {
-                BlockPos part = partPos(anchor, facing, segment, side == 1);
-                BlockState partState = level.getBlockState(part);
-                if (partState.is(this)) {
-                    level.setBlock(part, partState.setValue(FUSE, fuse), Block.UPDATE_CLIENTS);
+                for (int layer = 0; layer < 2; layer++) {
+                    BlockPos part = partPos(anchor, facing, segment, side == 1, layer == 1);
+                    BlockState partState = level.getBlockState(part);
+                    if (partState.is(this)) {
+                        level.setBlock(part, partState.setValue(FUSE, fuse), Block.UPDATE_CLIENTS);
+                    }
                 }
             }
         }
@@ -200,7 +219,7 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        if (state.getValue(SEGMENT) != 0 || state.getValue(RIGHT) || state.getValue(FUSE) == 0) {
+        if (state.getValue(SEGMENT) != 0 || state.getValue(RIGHT) || state.getValue(UPPER) || state.getValue(FUSE) == 0) {
             return;
         }
         int remaining = state.getValue(FUSE) - 1;
@@ -209,7 +228,7 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
             return;
         }
         setFuse(level, pos, state.getValue(FACING), remaining);
-        level.sendParticles(ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5,
+        level.sendParticles(ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 1.9, pos.getZ() + 0.5,
             8, 0.7, 0.2, 0.7, 0.02);
         level.scheduleTick(pos, this, 20);
     }
@@ -218,29 +237,32 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
         Direction facing = state.getValue(FACING);
         level.setBlock(anchor, Blocks.AIR.defaultBlockState(), REMOVE_FLAGS);
         double x = anchor.getX() + 0.5 + facing.getClockWise().getStepX() * 0.5 + facing.getStepX() * 1.5;
-        double y = anchor.getY() + 0.7;
+        double y = anchor.getY() + 1.0;
         double z = anchor.getZ() + 0.5 + facing.getClockWise().getStepZ() * 0.5 + facing.getStepZ() * 1.5;
-        level.explode(null, null, null, x, y, z, 12.0F, false, Level.ExplosionInteraction.NONE,
+        BlastEffects.trigger(level, new Vec3(x, y, z));
+                level.explode(null, null, null, x, y, z, 12.0F, false, Level.ExplosionInteraction.NONE,
                     ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION_EMITTER, ModSounds.NUKE_BLAST);
         BlockPos center = BlockPos.containing(x, y, z);
         CraterDestruction.start(level, center);
         MushroomCloud.start(level, new Vec3(x, y, z));
     }
 
-    private static BlockPos partPos(BlockPos anchor, Direction facing, int segment, boolean right) {
-        return anchor.relative(facing, segment).relative(facing.getClockWise(), right ? 1 : 0);
+    private static BlockPos partPos(BlockPos anchor, Direction facing, int segment, boolean right, boolean upper) {
+        return anchor.relative(facing, segment).relative(facing.getClockWise(), right ? 1 : 0)
+            .above(upper ? 1 : 0);
     }
 
     private static BlockPos anchorPos(BlockPos pos, BlockState state) {
         Direction facing = state.getValue(FACING);
-        return pos.relative(facing.getOpposite(), state.getValue(SEGMENT))
+        return pos.below(state.getValue(UPPER) ? 1 : 0)
+            .relative(facing.getOpposite(), state.getValue(SEGMENT))
             .relative(facing.getCounterClockWise(), state.getValue(RIGHT) ? 1 : 0);
     }
 
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
         if (!level.isClientSide && !player.isCreative()
-            && (state.getValue(SEGMENT) != 0 || state.getValue(RIGHT))) {
+            && (state.getValue(SEGMENT) != 0 || state.getValue(RIGHT) || state.getValue(UPPER))) {
             BlockPos anchor = anchorPos(pos, state);
             BlockState anchorState = level.getBlockState(anchor);
             if (anchorState.is(this)) {
@@ -262,12 +284,15 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
                 Direction facing = state.getValue(FACING);
                 for (int segment = 0; segment < 4; segment++) {
                     for (int side = 0; side < 2; side++) {
-                        BlockPos part = partPos(anchor, facing, segment, side == 1);
-                        if (!part.equals(pos)) {
-                            BlockState partState = level.getBlockState(part);
-                            if (partState.is(this) && partState.getValue(FACING) == facing
-                                && partState.getValue(SEGMENT) == segment && partState.getValue(RIGHT) == (side == 1)) {
-                                level.setBlock(part, Blocks.AIR.defaultBlockState(), REMOVE_FLAGS);
+                        for (int layer = 0; layer < 2; layer++) {
+                            BlockPos part = partPos(anchor, facing, segment, side == 1, layer == 1);
+                            if (!part.equals(pos)) {
+                                BlockState partState = level.getBlockState(part);
+                                if (partState.is(this) && partState.getValue(FACING) == facing
+                                    && partState.getValue(SEGMENT) == segment && partState.getValue(RIGHT) == (side == 1)
+                                    && partState.getValue(UPPER) == (layer == 1)) {
+                                    level.setBlock(part, Blocks.AIR.defaultBlockState(), REMOVE_FLAGS);
+                                }
                             }
                         }
                     }
@@ -292,14 +317,17 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         Direction facing = state.getValue(FACING);
         boolean right = state.getValue(RIGHT);
+        boolean upper = state.getValue(UPPER);
         if (facing.getAxis() == Direction.Axis.Z) {
-            return (facing == Direction.NORTH) == right ? EAST_SHAPE : WEST_SHAPE;
+            boolean east = (facing == Direction.NORTH) == right;
+            return upper ? (east ? EAST_UPPER : WEST_UPPER) : (east ? EAST_LOWER : WEST_LOWER);
         }
-        return (facing == Direction.EAST) == right ? SOUTH_SHAPE : NORTH_SHAPE;
+        boolean south = (facing == Direction.EAST) == right;
+        return upper ? (south ? SOUTH_UPPER : NORTH_UPPER) : (south ? SOUTH_LOWER : NORTH_LOWER);
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, SEGMENT, RIGHT, FUSE);
+        builder.add(FACING, SEGMENT, RIGHT, UPPER, FUSE);
     }
 }
