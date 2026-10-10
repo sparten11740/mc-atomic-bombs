@@ -24,6 +24,7 @@ public final class CraterDestruction {
     private static final int RADIUS = 60;
     private static final int RIM_RADIUS = 68;
     private static final int DEPTH = 30;
+        private static final int UPWARD_HEIGHT = 36;
     private static final int BLOCK_CHECKS_PER_TICK = 8192;
     private static final int BLOCK_REMOVALS_PER_TICK = 4096;
     private static final double WAVE_BLOCKS_PER_TICK = RIM_RADIUS / 20.0;
@@ -98,7 +99,7 @@ public final class CraterDestruction {
         private final BlockPos center;
         private int columnIndex;
         private int waveTicks;
-        private int y;
+        private int y = Integer.MAX_VALUE;
         private int removedBlocks;
         private int rimBlocks;
         private int unloadedPositions;
@@ -106,7 +107,6 @@ public final class CraterDestruction {
 
         private Crater(BlockPos center) {
             this.center = center;
-            this.y = center.getY() + 3;
         }
 
         private boolean advance(ServerLevel level) {
@@ -137,10 +137,14 @@ public final class CraterDestruction {
                     continue;
                 }
 
-                int depth = (int) Math.round(DEPTH * (1.0 - column.distanceSquared() / (double) (RADIUS * RADIUS)));
+                double falloff = 1.0 - column.distanceSquared() / (double) (RADIUS * RADIUS);
+                int depth = (int) Math.round(DEPTH * falloff);
+                if (y == Integer.MAX_VALUE) {
+                    y = center.getY() + Math.max(3, (int) Math.round(UPWARD_HEIGHT * falloff));
+                }
                 if (y < center.getY() - depth) {
                     columnIndex++;
-                    y = center.getY() + 3;
+                    y = Integer.MAX_VALUE;
                     continue;
                 }
 

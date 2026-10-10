@@ -5,6 +5,7 @@ import dev.ultrasplosive.block.ModBlocks;
 import dev.ultrasplosive.block.TntIgnition;
 import dev.ultrasplosive.client.BlastEffectsClient;
 import dev.ultrasplosive.client.BlastFogClient;
+import dev.ultrasplosive.explosion.BlastFires;
 import dev.ultrasplosive.explosion.CraterDestruction;
 import dev.ultrasplosive.explosion.MushroomCloud;
 import dev.ultrasplosive.network.BlastEffectsPayload;
@@ -36,6 +37,8 @@ public final class Ultrasplosive {
         NeoForge.EVENT_BUS.addListener(TntIgnition::onDetonate);
         NeoForge.EVENT_BUS.addListener(CraterDestruction::onLevelTick);
         NeoForge.EVENT_BUS.addListener(CraterDestruction::onLevelUnload);
+        NeoForge.EVENT_BUS.addListener(BlastFires::onLevelTick);
+        NeoForge.EVENT_BUS.addListener(BlastFires::onLevelUnload);
         NeoForge.EVENT_BUS.addListener(MushroomCloud::onLevelTick);
         NeoForge.EVENT_BUS.addListener(MushroomCloud::onLevelUnload);
         LOGGER.info("Ultrasplosive loaded");

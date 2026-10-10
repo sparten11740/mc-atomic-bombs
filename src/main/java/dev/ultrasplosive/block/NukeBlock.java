@@ -2,6 +2,7 @@ package dev.ultrasplosive.block;
 
 import com.mojang.serialization.MapCodec;
 import dev.ultrasplosive.explosion.BlastEffects;
+import dev.ultrasplosive.explosion.BlastFires;
 import dev.ultrasplosive.explosion.CraterDestruction;
 import dev.ultrasplosive.explosion.MushroomCloud;
 import dev.ultrasplosive.sound.ModSounds;
@@ -244,6 +245,7 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
                     ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION_EMITTER, ModSounds.NUKE_BLAST);
         BlockPos center = BlockPos.containing(x, y, z);
         CraterDestruction.start(level, center);
+        BlastFires.start(level, center);
         MushroomCloud.start(level, new Vec3(x, y, z));
     }
 
