@@ -7,6 +7,8 @@ const textures = {
   shadow: "ultrasplosive:block/nuke_shadow",
   metal: "ultrasplosive:block/nuke_metal",
   label: "ultrasplosive:block/nuke_label",
+  display: "ultrasplosive:block/nuke_display",
+  led: "ultrasplosive:block/nuke_led",
 };
 const faces = texture => Object.fromEntries(
   ["north", "east", "south", "west", "up", "down"].map(face => [face, { texture }])
@@ -52,6 +54,43 @@ function lettering(westText, eastText) {
   ];
 }
 
+const digitGlyphs = {
+  0: ["111", "101", "101", "101", "111"],
+  1: ["010", "110", "010", "010", "111"],
+  2: ["111", "001", "111", "100", "111"],
+  3: ["111", "001", "111", "001", "111"],
+  4: ["101", "101", "111", "001", "001"],
+  5: ["111", "100", "111", "001", "111"],
+  6: ["111", "100", "111", "101", "111"],
+  7: ["111", "001", "010", "010", "010"],
+  8: ["111", "101", "111", "101", "111"],
+  9: ["111", "101", "111", "001", "111"],
+};
+
+function countdownElements(seconds) {
+  const scale = 0.42;
+  const gap = 0.32;
+  const text = String(seconds).padStart(2, "0");
+  const output = [];
+  for (const side of ["west", "east"]) {
+    let z = 12.62;
+    for (const digit of text) {
+      const glyph = digitGlyphs[digit];
+      for (let row = 0; row < glyph.length; row++) {
+        for (let col = 0; col < glyph[row].length; col++) {
+          if (glyph[row][col] !== "1") continue;
+          const y1 = 13.23 - row * scale;
+          const z1 = side === "west" ? z + col * scale : 28.15 - z - (col + 1) * scale;
+          const x1 = side === "west" ? 1.10 : 14.64;
+          output.push(element([x1, y1, z1], [x1 + 0.26, y1 + scale, z1 + scale], "#led", false));
+        }
+      }
+      z += 3 * scale + gap;
+    }
+  }
+  return output;
+}
+
 const commonBody = [
   element([3, 3, 0], [13, 13, 16], "#body"),
   element([2, 5, 0], [14, 11, 16], "#body"),
@@ -67,6 +106,8 @@ const back = {
     element([6, 6, 13], [10, 10, 16], "#metal"),
     element([0, 7, 13.5], [16, 9, 16], "#metal"),
     element([7, 0, 13.5], [9, 16, 16], "#metal"),
+    element([1.35, 11.15, 12.35], [3.1, 14.1, 15.8], "#display"),
+    element([12.9, 11.15, 12.35], [14.65, 14.1, 15.8], "#display"),
     ...lettering("MAN", "FAT"),
   ],
 };
@@ -106,9 +147,37 @@ for (const [name, model] of Object.entries({ nuke_back: back, nuke_front: front,
   writeFileSync(path, `${JSON.stringify(model, null, 2)}\n`);
 }
 
-const textureNames = ["body", "shadow", "metal", "label"];
+for (let seconds = 1; seconds <= 10; seconds++) {
+  writeFileSync(resolve(root, `nuke_countdown_${seconds}.json`), `${JSON.stringify({
+    parent: "minecraft:block/block",
+    ambientocclusion: false,
+    textures,
+    elements: countdownElements(seconds),
+  }, null, 2)}\n`);
+}
+
+const directions = { north: 0, east: 90, south: 180, west: 270 };
+const multipart = [];
+for (const [facing, rotation] of Object.entries(directions)) {
+  for (const [part, model] of [["foot", "nuke_back"], ["head", "nuke_front"]]) {
+    multipart.push({
+      when: { facing, part },
+      apply: { model: `ultrasplosive:block/${model}`, ...(rotation ? { y: rotation } : {}) },
+    });
+  }
+  for (let seconds = 1; seconds <= 10; seconds++) {
+    const name = `nuke_countdown_${seconds}`;
+    multipart.push({
+      when: { facing, part: "foot", fuse: String(seconds) },
+      apply: { model: `ultrasplosive:block/${name}`, ...(rotation ? { y: rotation } : {}) },
+    });
+  }
+}
+writeFileSync(resolve("src/main/resources/assets/ultrasplosive/blockstates/nuke.json"), `${JSON.stringify({ multipart }, null, 2)}\n`);
+
+const textureNames = ["body", "shadow", "metal", "label", "display", "led"];
 const textureIndex = Object.fromEntries(textureNames.map((name, index) => [`#${name}`, index]));
-const bbElements = inventory.elements.map((part, index) => ({
+const bbElements = [...inventory.elements, ...countdownElements(10)].map((part, index) => ({
   name: `part_${index + 1}`,
   box_uv: false,
   rescale: false,

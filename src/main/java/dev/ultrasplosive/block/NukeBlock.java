@@ -2,13 +2,13 @@ package dev.ultrasplosive.block;
 
 import com.mojang.serialization.MapCodec;
 import dev.ultrasplosive.explosion.CraterDestruction;
+import dev.ultrasplosive.sound.ModSounds;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.util.RandomSource;
@@ -153,7 +153,7 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
         }
         setFuseOnBoth(level, backPos, backState, FUSE_SECONDS);
         level.scheduleTick(backPos, this, 20);
-        level.playSound(null, backPos, SoundEvents.TNT_PRIMED, SoundSource.BLOCKS, 1.2F, 0.7F);
+        level.playSound(null, backPos, ModSounds.NUKE_SIREN.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         level.gameEvent(null, GameEvent.PRIME_FUSE, backPos);
     }
 
@@ -171,7 +171,6 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
 
         setFuseOnBoth(level, pos, state, remaining);
         level.sendParticles(ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, 5, 0.35, 0.15, 0.35, 0.02);
-        level.playSound(null, pos, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.7F, 0.65F + (10 - remaining) * 0.08F);
         level.scheduleTick(pos, this, 20);
     }
 

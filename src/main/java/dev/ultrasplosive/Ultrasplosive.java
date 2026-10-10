@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import dev.ultrasplosive.block.ModBlocks;
 import dev.ultrasplosive.block.TntIgnition;
 import dev.ultrasplosive.explosion.CraterDestruction;
+import dev.ultrasplosive.sound.ModSounds;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
@@ -16,6 +17,7 @@ public final class Ultrasplosive {
 
     public Ultrasplosive(IEventBus modEventBus) {
         ModBlocks.register(modEventBus);
+        ModSounds.register(modEventBus);
         NeoForge.EVENT_BUS.addListener(TntIgnition::onDetonate);
         NeoForge.EVENT_BUS.addListener(CraterDestruction::onLevelTick);
         LOGGER.info("Ultrasplosive loaded");

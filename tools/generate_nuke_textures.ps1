@@ -8,6 +8,8 @@ $textures = @{
     "nuke_shadow.png" = @("#706F2D", "#555522")
     "nuke_metal.png" = @("#3E4548", "#272D30")
     "nuke_label.png" = @("#202020", "#101010")
+        "nuke_display.png" = @("#171D21", "#101417")
+        "nuke_led.png" = @("#FF4D33", "#E42A22")
 }
 
 foreach ($entry in $textures.GetEnumerator()) {

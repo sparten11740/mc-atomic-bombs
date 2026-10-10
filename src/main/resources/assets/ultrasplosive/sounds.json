@@ -1,0 +1,11 @@
+{
+  "nuke_siren": {
+    "subtitle": "subtitles.ultrasplosive.nuke_siren",
+    "sounds": [
+      {
+        "name": "ultrasplosive:nuke_siren",
+        "stream": true
+      }
+    ]
+  }
+}

@@ -5,7 +5,9 @@
     "body": "ultrasplosive:block/nuke_body",
     "shadow": "ultrasplosive:block/nuke_shadow",
     "metal": "ultrasplosive:block/nuke_metal",
-    "label": "ultrasplosive:block/nuke_label"
+    "label": "ultrasplosive:block/nuke_label",
+    "display": "ultrasplosive:block/nuke_display",
+    "led": "ultrasplosive:block/nuke_led"
   },
   "elements": [
     {
@@ -236,6 +238,72 @@
         },
         "down": {
           "texture": "#metal"
+        }
+      }
+    },
+    {
+      "from": [
+        1.35,
+        11.15,
+        12.35
+      ],
+      "to": [
+        3.1,
+        14.1,
+        15.8
+      ],
+      "shade": true,
+      "faces": {
+        "north": {
+          "texture": "#display"
+        },
+        "east": {
+          "texture": "#display"
+        },
+        "south": {
+          "texture": "#display"
+        },
+        "west": {
+          "texture": "#display"
+        },
+        "up": {
+          "texture": "#display"
+        },
+        "down": {
+          "texture": "#display"
+        }
+      }
+    },
+    {
+      "from": [
+        12.9,
+        11.15,
+        12.35
+      ],
+      "to": [
+        14.65,
+        14.1,
+        15.8
+      ],
+      "shade": true,
+      "faces": {
+        "north": {
+          "texture": "#display"
+        },
+        "east": {
+          "texture": "#display"
+        },
+        "south": {
+          "texture": "#display"
+        },
+        "west": {
+          "texture": "#display"
+        },
+        "up": {
+          "texture": "#display"
+        },
+        "down": {
+          "texture": "#display"
         }
       }
     },

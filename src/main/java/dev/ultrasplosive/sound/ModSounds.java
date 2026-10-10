@@ -1,0 +1,25 @@
+package dev.ultrasplosive.sound;
+
+import dev.ultrasplosive.Ultrasplosive;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+public final class ModSounds {
+    private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, Ultrasplosive.MOD_ID);
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> NUKE_SIREN = SOUNDS.register(
+        "nuke_siren",
+        () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(Ultrasplosive.MOD_ID, "nuke_siren"))
+    );
+
+    private ModSounds() {
+    }
+
+    public static void register(IEventBus modEventBus) {
+        SOUNDS.register(modEventBus);
+    }
+}

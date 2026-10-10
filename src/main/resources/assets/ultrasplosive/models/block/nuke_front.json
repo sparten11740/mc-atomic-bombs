@@ -5,7 +5,9 @@
     "body": "ultrasplosive:block/nuke_body",
     "shadow": "ultrasplosive:block/nuke_shadow",
     "metal": "ultrasplosive:block/nuke_metal",
-    "label": "ultrasplosive:block/nuke_label"
+    "label": "ultrasplosive:block/nuke_label",
+    "display": "ultrasplosive:block/nuke_display",
+    "led": "ultrasplosive:block/nuke_led"
   },
   "elements": [
     {

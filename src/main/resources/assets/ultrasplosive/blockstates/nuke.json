@@ -1,12 +1,512 @@
 {
-  "variants": {
-    "facing=north,part=foot": { "model": "ultrasplosive:block/nuke_back" },
-    "facing=north,part=head": { "model": "ultrasplosive:block/nuke_front" },
-    "facing=east,part=foot": { "model": "ultrasplosive:block/nuke_back", "y": 90 },
-    "facing=east,part=head": { "model": "ultrasplosive:block/nuke_front", "y": 90 },
-    "facing=south,part=foot": { "model": "ultrasplosive:block/nuke_back", "y": 180 },
-    "facing=south,part=head": { "model": "ultrasplosive:block/nuke_front", "y": 180 },
-    "facing=west,part=foot": { "model": "ultrasplosive:block/nuke_back", "y": 270 },
-    "facing=west,part=head": { "model": "ultrasplosive:block/nuke_front", "y": 270 }
-  }
+  "multipart": [
+    {
+      "when": {
+        "facing": "north",
+        "part": "foot"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_back"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "head"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_front"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "foot",
+        "fuse": "1"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_1"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "foot",
+        "fuse": "2"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_2"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "foot",
+        "fuse": "3"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_3"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "foot",
+        "fuse": "4"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_4"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "foot",
+        "fuse": "5"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_5"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "foot",
+        "fuse": "6"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_6"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "foot",
+        "fuse": "7"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_7"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "foot",
+        "fuse": "8"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_8"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "foot",
+        "fuse": "9"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_9"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "foot",
+        "fuse": "10"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_10"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "foot"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_back",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "head"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_front",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "foot",
+        "fuse": "1"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "foot",
+        "fuse": "2"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "foot",
+        "fuse": "3"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "foot",
+        "fuse": "4"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_4",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "foot",
+        "fuse": "5"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_5",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "foot",
+        "fuse": "6"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_6",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "foot",
+        "fuse": "7"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_7",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "foot",
+        "fuse": "8"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_8",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "foot",
+        "fuse": "9"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_9",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "foot",
+        "fuse": "10"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_10",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "foot"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_back",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "head"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_front",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "foot",
+        "fuse": "1"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "foot",
+        "fuse": "2"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "foot",
+        "fuse": "3"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "foot",
+        "fuse": "4"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_4",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "foot",
+        "fuse": "5"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_5",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "foot",
+        "fuse": "6"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_6",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "foot",
+        "fuse": "7"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_7",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "foot",
+        "fuse": "8"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_8",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "foot",
+        "fuse": "9"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_9",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "foot",
+        "fuse": "10"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_10",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "foot"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_back",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "head"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_front",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "foot",
+        "fuse": "1"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "foot",
+        "fuse": "2"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "foot",
+        "fuse": "3"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "foot",
+        "fuse": "4"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_4",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "foot",
+        "fuse": "5"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_5",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "foot",
+        "fuse": "6"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_6",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "foot",
+        "fuse": "7"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_7",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "foot",
+        "fuse": "8"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_8",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "foot",
+        "fuse": "9"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_9",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "foot",
+        "fuse": "10"
+      },
+      "apply": {
+        "model": "ultrasplosive:block/nuke_countdown_10",
+        "y": 270
+      }
+    }
+  ]
 }
