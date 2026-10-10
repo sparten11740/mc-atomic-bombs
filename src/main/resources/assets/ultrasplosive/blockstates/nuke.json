@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "facing=north,part=foot": { "model": "ultrasplosive:block/nuke_back" },
+    "facing=north,part=head": { "model": "ultrasplosive:block/nuke_front" },
+    "facing=east,part=foot": { "model": "ultrasplosive:block/nuke_back", "y": 90 },
+    "facing=east,part=head": { "model": "ultrasplosive:block/nuke_front", "y": 90 },
+    "facing=south,part=foot": { "model": "ultrasplosive:block/nuke_back", "y": 180 },
+    "facing=south,part=head": { "model": "ultrasplosive:block/nuke_front", "y": 180 },
+    "facing=west,part=foot": { "model": "ultrasplosive:block/nuke_back", "y": 270 },
+    "facing=west,part=head": { "model": "ultrasplosive:block/nuke_front", "y": 270 }
+  }
+}

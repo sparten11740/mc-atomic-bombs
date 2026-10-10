@@ -1,6 +1,7 @@
 # Gradle and build outputs
 .gradle/
 build/
+/bin/
 
 # Development worlds, logs, and generated launch files
 run/
@@ -8,6 +9,7 @@ run-*/
 .minecraft/
 
 # Editor-local settings
+/.eclipse/
 .idea/
 *.iml
 .vscode/
