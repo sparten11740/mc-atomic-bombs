@@ -1,11 +1,15 @@
 package dev.ultrasplosive.explosion;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,6 +24,7 @@ public final class MushroomCloud {
     private static final double VIEW_DISTANCE = 192.0;
     private static final double STEM_HEIGHT = 64.0;
     private static final double CAP_RADIUS = 30.0;
+        private static final double SHOCKWAVE_RADIUS = 80.0;
     private static final Map<ServerLevel, List<Cloud>> ACTIVE = new IdentityHashMap<>();
 
     private MushroomCloud() {
@@ -59,6 +64,7 @@ public final class MushroomCloud {
 
     private static final class Cloud {
         private final Vec3 center;
+        private final Set<UUID> pushedPlayers = new HashSet<>();
         private int age;
 
         private Cloud(Vec3 center) {
@@ -74,6 +80,7 @@ public final class MushroomCloud {
                 if (!viewers.isEmpty()) {
                     if (age <= 20) {
                         emitShockwave(level, viewers);
+                        pushPlayers(viewers);
                     }
                     if (age % EMIT_INTERVAL_TICKS == 0) {
                         emit(level, viewers);
@@ -84,7 +91,7 @@ public final class MushroomCloud {
         }
 
         private void emitShockwave(ServerLevel level, List<ServerPlayer> viewers) {
-            double radius = age * 68.0 / 20.0;
+            double radius = age * SHOCKWAVE_RADIUS / 20.0;
             for (int segment = 0; segment < 24; segment++) {
                 double angle = segment * Math.PI / 12;
                 double x = center.x + Math.cos(angle) * radius;
@@ -95,6 +102,28 @@ public final class MushroomCloud {
                     send(level, viewers, ParticleTypes.LARGE_SMOKE, x, center.y + 1.1, z,
                         3, 1.5, 0.6, 0.01);
                 }
+            }
+        }
+
+        private void pushPlayers(List<ServerPlayer> viewers) {
+            double waveRadius = age * SHOCKWAVE_RADIUS / 20.0;
+            for (ServerPlayer player : viewers) {
+                double distance = player.position().distanceTo(center);
+                if (player.isSpectator() || distance <= 12.0 || distance >= SHOCKWAVE_RADIUS
+                    || distance > waveRadius || pushedPlayers.contains(player.getUUID())) {
+                    continue;
+                }
+                double dx = player.getX() - center.x;
+                double dz = player.getZ() - center.z;
+                double horizontalDistance = Math.hypot(dx, dz);
+                if (horizontalDistance < 0.001) {
+                    continue;
+                }
+                pushedPlayers.add(player.getUUID());
+                double falloff = 1.0 - distance / SHOCKWAVE_RADIUS;
+                double push = 2.3 * falloff;
+                player.push(dx / horizontalDistance * push, 0.55 * falloff, dz / horizontalDistance * push);
+                player.connection.send(new ClientboundSetEntityMotionPacket(player));
             }
         }
 
