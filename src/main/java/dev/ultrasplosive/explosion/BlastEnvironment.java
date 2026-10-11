@@ -14,7 +14,7 @@ import net.minecraft.world.phys.Vec3;
  * @param submergedDepth blocks of water straight above the detonation point; 0 when the bomb sits in air.
  */
 public record BlastEnvironment(double waterFraction, int submergedDepth) {
-    public static final BlastEnvironment DRY = new BlastEnvironment(0.0, 0);
+
     private static final int SAMPLES = 64;
     private static final double SAMPLE_RADIUS = 0.5;
     private static final int MAX_DEPTH = 64;

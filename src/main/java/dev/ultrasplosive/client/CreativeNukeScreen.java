@@ -125,7 +125,7 @@ public final class CreativeNukeScreen extends Screen {
 
         if (drips.isEmpty()) {
             for (int i = 0; i < 7; i++) {
-                drips.add(Drip.spawn(random, PANEL_W, true));
+                drips.add(Drip.spawn(random, PANEL_W));
             }
         }
         if (geiger == null) {
@@ -228,7 +228,7 @@ public final class CreativeNukeScreen extends Screen {
 
         // Toxic ooze working its way down from the top edge, behind the controls.
         for (Drip drip : drips) {
-            drip.render(graphics, x0, y0 + BORDER, partialTick);
+            drip.render(graphics, x0, y0 + BORDER);
         }
     }
 
@@ -320,29 +320,24 @@ public final class CreativeNukeScreen extends Screen {
         private float speed;
         private float width;
         private float maxLength;
-        private float age;
 
-        static Drip spawn(RandomSource random, int panelWidth, boolean scatter) {
+        /** A drip already part-way down, so the panel opens with ooze on it rather than all of it starting at once. */
+        static Drip spawn(RandomSource random, int panelWidth) {
             Drip drip = new Drip();
             drip.reset(random, panelWidth);
-            if (scatter) {
-                drip.y = random.nextFloat() * 120;
-                drip.age = drip.y / drip.speed;
-            }
+            drip.y = random.nextFloat() * 120;
             return drip;
         }
 
         private void reset(RandomSource random, int panelWidth) {
             x = BORDER + 8 + random.nextFloat() * (panelWidth - 2 * BORDER - 16);
             y = 0;
-            age = 0;
             speed = 0.12F + random.nextFloat() * 0.25F;
             width = 2 + random.nextInt(3);
             maxLength = 40 + random.nextFloat() * 110;
         }
 
         void tick(RandomSource random, int panelWidth, int panelHeight) {
-            age++;
             // Ooze slows as it stretches, then lets go and a new run starts somewhere else.
             y += speed * Math.max(0.25F, 1.0F - y / maxLength);
             if (y > maxLength || y > panelHeight - 2 * BORDER - 6) {
@@ -350,7 +345,7 @@ public final class CreativeNukeScreen extends Screen {
             }
         }
 
-        void render(GuiGraphics graphics, int originX, int originY, float partialTick) {
+        void render(GuiGraphics graphics, int originX, int originY) {
             int px = originX + Math.round(x);
             int top = originY;
             int bottom = originY + Math.round(y);

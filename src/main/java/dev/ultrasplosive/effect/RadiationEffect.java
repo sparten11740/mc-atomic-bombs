@@ -22,7 +22,7 @@ import net.minecraft.world.level.Level;
  * Armour does not help (the damage type bypasses it); distance does.
  */
 public final class RadiationEffect extends MobEffect {
-    public static final ResourceKey<DamageType> DAMAGE_TYPE =
+    private static final ResourceKey<DamageType> DAMAGE_TYPE =
         ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(Ultrasplosive.MOD_ID, "radiation"));
 
     RadiationEffect() {
@@ -52,7 +52,7 @@ public final class RadiationEffect extends MobEffect {
         return true;
     }
 
-    public static DamageSource damageSource(Level level) {
+    private static DamageSource damageSource(Level level) {
         return new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DAMAGE_TYPE));
     }
 }
