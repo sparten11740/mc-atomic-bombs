@@ -1,7 +1,5 @@
 package dev.ultrasplosive.client;
 
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
@@ -12,9 +10,6 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
 
 /**
  * A single huge, slow, long-lived puff. The mushroom cloud is built from a few thousand of these rather than
@@ -37,9 +32,7 @@ public final class NukeCloudParticle extends TextureSheetParticle {
         /** Steam and spray: the water around ground zero boiling off, the spray column of an underwater burst. */
         STEAM,
         /** Embers: small glowing motes drifting up from the molten crater floor for minutes afterwards. */
-        EMBER,
-        /** Black rain: a dark drop that falls under gravity and dies where it lands. */
-        RAIN
+        EMBER
     }
 
     private record Look(
@@ -65,9 +58,6 @@ public final class NukeCloudParticle extends TextureSheetParticle {
                 // Small and slow; the shade field carries the per-ember warmth (0 red-hot .. 1 yellow).
                 case EMBER -> new Look(60 + random.nextInt(60), 0.7F + random.nextFloat() * 0.8F, 0.4F, 0.6F,
                     0.2F, 0.45F, 0.98F, 0.995F, random.nextFloat());
-                // Drawn as a vertical streak (see render), so the size here is the streak's scale, not a quad.
-                case RAIN -> new Look(60, 0.22F + random.nextFloat() * 0.12F, 0.0F, 0.9F,
-                    0.05F, 0.95F, 1.0F, 1.0F, 0.10F + random.nextFloat() * 0.08F);
             };
         }
     }
@@ -87,8 +77,7 @@ public final class NukeCloudParticle extends TextureSheetParticle {
         this.yd = yd;
         this.zd = zd;
         // The cloud lives in open air; skipping block collision is the biggest per-particle CPU saving available.
-        // Rain is the exception: it has to stop where it lands.
-        this.hasPhysics = kind == Kind.RAIN;
+        this.hasPhysics = false;
         this.gravity = 0.0F;
         this.lifetime = look.lifetime();
         this.quadSize = look.baseSize();
@@ -104,7 +93,7 @@ public final class NukeCloudParticle extends TextureSheetParticle {
         yo = y;
         zo = z;
         oRoll = roll;
-        if (age++ >= lifetime || (kind == Kind.RAIN && onGround)) {
+        if (age++ >= lifetime) {
             remove();
             return;
         }
@@ -178,12 +167,6 @@ public final class NukeCloudParticle extends TextureSheetParticle {
                 gCol = (0.18F + 0.35F * look.shade()) * cool;
                 bCol = 0.04F * cool;
             }
-            case RAIN -> {
-                float c = look.shade();
-                rCol = c;
-                gCol = c;
-                bCol = c * 1.15F;
-            }
         }
     }
 
@@ -197,38 +180,6 @@ public final class NukeCloudParticle extends TextureSheetParticle {
         int block = Math.max((light >> 4) & 0xF, MIN_BLOCK_LIGHT);
         int sky = (light >> 20) & 0xF;
         return sky << 20 | block << 4;
-    }
-
-    /** Rain is drawn as a thin vertical streak that turns to face the camera, like vanilla's weather does. */
-    @Override
-    public void render(VertexConsumer buffer, Camera camera, float partialTicks) {
-        if (kind != Kind.RAIN) {
-            super.render(buffer, camera, partialTicks);
-            return;
-        }
-        Vec3 cameraPos = camera.getPosition();
-        float px = (float) (Mth.lerp(partialTicks, xo, x) - cameraPos.x());
-        float py = (float) (Mth.lerp(partialTicks, yo, y) - cameraPos.y());
-        float pz = (float) (Mth.lerp(partialTicks, zo, z) - cameraPos.z());
-        Quaternionf rotation = new Quaternionf().rotationY((float) Math.toRadians(-camera.getYRot()));
-        float halfWidth = quadSize * 0.16F;
-        float halfHeight = quadSize * 2.4F;
-        Vector3f[] corners = {
-            new Vector3f(-halfWidth, -halfHeight, 0.0F), new Vector3f(-halfWidth, halfHeight, 0.0F),
-            new Vector3f(halfWidth, halfHeight, 0.0F), new Vector3f(halfWidth, -halfHeight, 0.0F),
-        };
-        for (Vector3f corner : corners) {
-            corner.rotate(rotation).add(px, py, pz);
-        }
-        int light = getLightColor(partialTicks);
-        float u0 = getU0();
-        float u1 = getU1();
-        float v0 = getV0();
-        float v1 = getV1();
-        buffer.addVertex(corners[0].x(), corners[0].y(), corners[0].z()).setUv(u1, v1).setColor(rCol, gCol, bCol, alpha).setLight(light);
-        buffer.addVertex(corners[1].x(), corners[1].y(), corners[1].z()).setUv(u1, v0).setColor(rCol, gCol, bCol, alpha).setLight(light);
-        buffer.addVertex(corners[2].x(), corners[2].y(), corners[2].z()).setUv(u0, v0).setColor(rCol, gCol, bCol, alpha).setLight(light);
-        buffer.addVertex(corners[3].x(), corners[3].y(), corners[3].z()).setUv(u0, v1).setColor(rCol, gCol, bCol, alpha).setLight(light);
     }
 
     @Override

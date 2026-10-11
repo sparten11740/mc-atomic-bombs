@@ -17,10 +17,10 @@ public final class GloomOverworldEffects extends DimensionSpecialEffects.Overwor
         event.register(BuiltinDimensionTypes.OVERWORLD_EFFECTS, new GloomOverworldEffects());
     }
 
-    /** Inside the gloom the sky is dropping black rain; vanilla's blue rain curtain would only clash with it. */
+    /** Inside the gloom the storm falls as black rain; {@link BlackRainRenderer} takes over the weather pass. */
     @Override
     public boolean renderSnowAndRain(ClientLevel level, int ticks, float partialTick, LightTexture lightTexture, double camX, double camY, double camZ) {
-        return BlastGloomClient.hideVanillaRain();
+        return BlackRainRenderer.render(level, ticks, partialTick, lightTexture, camX, camY, camZ);
     }
 
     @Override

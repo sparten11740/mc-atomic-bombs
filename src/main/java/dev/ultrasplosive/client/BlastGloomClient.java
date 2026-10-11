@@ -1,7 +1,6 @@
 package dev.ultrasplosive.client;
 
 import dev.ultrasplosive.network.BlastGloomPayload;
-import dev.ultrasplosive.particle.ModParticles;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -79,8 +78,8 @@ public final class BlastGloomClient {
     }
 
     /**
-     * Fallout drifting down around the player while the gloom lasts: grey ash in dry air, and while the storm the
-     * blast seeded is raining, dark drops instead, the black rain that follows a burst.
+     * Fallout drifting down around the player while the gloom lasts: grey ash in dry air. While the storm the blast
+     * seeded is raining, the black rain curtain ({@link BlackRainRenderer}) replaces it.
      */
     public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
@@ -93,36 +92,29 @@ public final class BlastGloomClient {
         if (gloom <= 0.05F || minecraft.player.isUnderWater()) {
             return;
         }
-        boolean raining = rainingHere();
-        int count = Math.round(gloom * (raining ? 90 : 12));
+        if (rainingHere()) {
+            return;
+        }
+        int count = Math.round(gloom * 12);
         for (int i = 0; i < count; i++) {
-            if (raining) {
-                // Vanilla rain is hidden inside the gloom (see GloomOverworldEffects); these dark streaks replace
-                // it, kept close to the camera where they are actually seen.
-                double x = camera.x + (level.random.nextDouble() - 0.5) * 24;
-                double z = camera.z + (level.random.nextDouble() - 0.5) * 24;
-                double y = camera.y + 2 + level.random.nextDouble() * 12;
-                level.addParticle(ModParticles.NUKE_RAIN.get(), x, y, z, 0, -1.0, 0);
-                continue;
-            }
             double x = camera.x + (level.random.nextDouble() - 0.5) * 40;
             double z = camera.z + (level.random.nextDouble() - 0.5) * 40;
-            {
-                double y = camera.y + 4 + level.random.nextDouble() * 16;
-                level.addParticle(ParticleTypes.ASH, x, y, z, 0, 0, 0);
-            }
+            double y = camera.y + 4 + level.random.nextDouble() * 16;
+            level.addParticle(ParticleTypes.ASH, x, y, z, 0, 0, 0);
         }
     }
 
-    /** Whether the storm is raining on the player right now (rather than snowing or being under a roof). */
+    /**
+     * Whether the storm is raining on the player right now. Fallout rains out of the cloud, not the biome, so a
+     * desert under the gloom gets black rain too, as long as the player is under open sky.
+     */
     private static boolean rainingHere() {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
         if (level == null || minecraft.player == null || !level.isRaining()) {
             return false;
         }
-        return level.canSeeSky(minecraft.player.blockPosition())
-            && level.getBiome(minecraft.player.blockPosition()).value().getPrecipitationAt(minecraft.player.blockPosition()) == net.minecraft.world.level.biome.Biome.Precipitation.RAIN;
+        return level.canSeeSky(minecraft.player.blockPosition());
     }
 
     /** Vanilla rain should give way to the black rain while the player stands in the gloom. */

@@ -45,12 +45,6 @@ public final class ModParticles {
         () -> new SimpleParticleType(false)
     );
 
-    /** Black rain under the cloud. */
-    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> NUKE_RAIN = PARTICLES.register(
-        "nuke_rain",
-        () -> new SimpleParticleType(false)
-    );
-
     private ModParticles() {
     }
 
