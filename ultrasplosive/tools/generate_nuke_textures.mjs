@@ -1,12 +1,16 @@
+import { fileURLToPath } from "node:url";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { deflateSync } from "node:zlib";
 
-// Run from the project root: node tools/generate_nuke_textures.mjs
+// Paths are relative to the mod's folder (the one holding src/ and tools/), wherever this is run from.
+const MOD_ROOT = fileURLToPath(new URL("..", import.meta.url));
+
+// Run from anywhere: node ultrasplosive/tools/generate_nuke_textures.mjs
 // Writes the 16x16 textures used by tools/fat_man.bbmodel. Colours follow the real Fat Man casing: mustard
 // yellow paint with black sealant along the casing seams, dark steel fittings and a black trefoil decal.
-const blockOutput = resolve("src/main/resources/assets/ultrasplosive/textures/block");
-const guiOutput = resolve("src/main/resources/assets/ultrasplosive/textures/gui");
+const blockOutput = resolve(MOD_ROOT, "src/main/resources/assets/ultrasplosive/textures/block");
+const guiOutput = resolve(MOD_ROOT, "src/main/resources/assets/ultrasplosive/textures/gui");
 mkdirSync(blockOutput, { recursive: true });
 mkdirSync(guiOutput, { recursive: true });
 
@@ -299,7 +303,7 @@ for (let seconds = 1; seconds <= 10; seconds++) {
   textures[`nuke_display_${seconds}`] = () => countdown(seconds);
 }
 
-const texturesRoot = resolve("src/main/resources/assets/ultrasplosive/textures");
+const texturesRoot = resolve(MOD_ROOT, "src/main/resources/assets/ultrasplosive/textures");
 for (const [name, generate] of Object.entries(textures)) {
   reseed(name);
   // Names with a folder ("gui/trefoil") land in that textures subfolder; bare names are block textures.

@@ -1,15 +1,19 @@
+import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 
-// Run from the project root: node tools/generate_nuke_ambience.mjs
+// Paths are relative to the mod's folder (the one holding src/ and tools/), wherever this is run from.
+const MOD_ROOT = fileURLToPath(new URL("..", import.meta.url));
+
+// Run from anywhere: node ultrasplosive/tools/generate_nuke_ambience.mjs
 // Synthesizes three clips, no recordings involved:
 //   nuke_wind.ogg     the blast wind roaring past a player as the dust wall reaches them (3.5 s)
 //   nuke_rumble.ogg   the long low rumble that arrives seconds after the flash for distant observers (9 s)
 //   nuke_tinnitus.ogg the ringing in the ears after a close blast (7 s)
 
 const sampleRate = 22050;
-const folder = resolve("src/main/resources/assets/ultrasplosive/sounds");
+const folder = resolve(MOD_ROOT, "src/main/resources/assets/ultrasplosive/sounds");
 mkdirSync(folder, { recursive: true });
 
 let seed = 0x6e756b65;

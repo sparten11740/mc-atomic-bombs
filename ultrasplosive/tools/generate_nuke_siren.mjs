@@ -1,12 +1,16 @@
+import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 
+// Paths are relative to the mod's folder (the one holding src/ and tools/), wherever this is run from.
+const MOD_ROOT = fileURLToPath(new URL("..", import.meta.url));
+
 // Public-domain field recording of a civil defense siren credited in AUDIO_CREDITS.md. The fuse is ten
 // seconds, so the clip is the siren's spin-up from standstill through its first full wail: pitch and volume
 // climb from nothing as the motor comes up to speed, then waver for the rest of the fuse.
-const source = resolve("tools/audio/civil-defense-siren-waver.ogg");
-const folder = resolve("src/main/resources/assets/ultrasplosive/sounds");
+const source = resolve(MOD_ROOT, "tools/audio/civil-defense-siren-waver.ogg");
+const folder = resolve(MOD_ROOT, "src/main/resources/assets/ultrasplosive/sounds");
 mkdirSync(folder, { recursive: true });
 const destination = resolve(folder, "nuke_siren.ogg");
 const encoder = process.env.FFMPEG_PATH || "ffmpeg";

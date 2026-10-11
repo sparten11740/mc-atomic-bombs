@@ -1,6 +1,10 @@
+import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
+
+// Paths are relative to the mod's folder (the one holding src/ and tools/), wherever this is run from.
+const MOD_ROOT = fileURLToPath(new URL("..", import.meta.url));
 
 // A few seconds of Geiger counter clicks: random (Poisson-spaced) sharp impulses with a short metallic ring.
 // The server re-plays this clip to players inside the fallout zone; because the click pattern is random, the
@@ -50,7 +54,7 @@ for (let i = 0; i < totalSamples; i++) {
   audio.writeInt16LE(Math.round(Math.max(-1, Math.min(1, sample)) * 32767), i * 2);
 }
 
-const folder = resolve("src/main/resources/assets/ultrasplosive/sounds");
+const folder = resolve(MOD_ROOT, "src/main/resources/assets/ultrasplosive/sounds");
 mkdirSync(folder, { recursive: true });
 const destination = resolve(folder, "nuke_geiger.ogg");
 const encoder = process.env.FFMPEG_PATH || "ffmpeg";

@@ -1,7 +1,11 @@
+import { fileURLToPath } from "node:url";
 import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-// Run from the project root: node tools/export_nuke_models.mjs
+// Paths are relative to the mod's folder (the one holding src/ and tools/), wherever this is run from.
+const MOD_ROOT = fileURLToPath(new URL("..", import.meta.url));
+
+// Run from anywhere: node ultrasplosive/tools/export_nuke_models.mjs
 //
 // tools/fat_man.bbmodel is the source of truth for the Fat Man. This script turns it into the block models
 // Minecraft can load: the model is 2x2x4 blocks, so every cube is cut at the block boundaries and each block
@@ -29,10 +33,10 @@ import { resolve } from "node:path";
 // They are only cut along their rotation axis; across the other two axes they stay whole in the block that
 // holds their centre and may reach into neighbouring blocks, which Minecraft allows up to 16 px.
 
-const source = resolve("tools/fat_man.bbmodel");
-const modelsDir = resolve("src/main/resources/assets/ultrasplosive/models/block");
-const texturesDir = resolve("src/main/resources/assets/ultrasplosive/textures/block");
-const blockstatesDir = resolve("src/main/resources/assets/ultrasplosive/blockstates");
+const source = resolve(MOD_ROOT, "tools/fat_man.bbmodel");
+const modelsDir = resolve(MOD_ROOT, "src/main/resources/assets/ultrasplosive/models/block");
+const texturesDir = resolve(MOD_ROOT, "src/main/resources/assets/ultrasplosive/textures/block");
+const blockstatesDir = resolve(MOD_ROOT, "src/main/resources/assets/ultrasplosive/blockstates");
 
 const VARIANTS = [
   { prefix: "nuke", exclude: new Set(["panel"]), textures: {} },

@@ -1,12 +1,16 @@
+import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 
+// Paths are relative to the mod's folder (the one holding src/ and tools/), wherever this is run from.
+const MOD_ROOT = fileURLToPath(new URL("..", import.meta.url));
+
 // CC0 Hollywood sound-effects library recording credited in AUDIO_CREDITS.md: a huge explosion with a long
 // natural decay. Processing slows it slightly for weight, lifts the low end, evens out the decay with gentle
 // compression and trims the tape tail so the clip ends about 14 s after the hit.
-const source = resolve("tools/audio/red-library-R09-52-huge-explosion-with-long-decay.flac");
-const folder = resolve("src/main/resources/assets/ultrasplosive/sounds");
+const source = resolve(MOD_ROOT, "tools/audio/red-library-R09-52-huge-explosion-with-long-decay.flac");
+const folder = resolve(MOD_ROOT, "src/main/resources/assets/ultrasplosive/sounds");
 mkdirSync(folder, { recursive: true });
 const destination = resolve(folder, "nuke_blast.ogg");
 const encoder = process.env.FFMPEG_PATH || "ffmpeg";

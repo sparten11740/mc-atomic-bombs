@@ -1,13 +1,13 @@
 # Asset tooling
 
-Everything here runs from the project root with Node 20+ and, for audio, FFmpeg on `PATH`.
+Everything here runs with Node 20+ from any folder and, for audio, FFmpeg on `PATH`.
 
 ## Fat Man model
 
 `fat_man.bbmodel` is the source of truth. Edit it in Blockbench, save, then export:
 
 ```sh
-node tools/export_nuke_models.mjs
+node ultrasplosive/tools/export_nuke_models.mjs
 ```
 
 The exporter cuts every cube at the 16 px block boundaries of the 2x2x4 multiblock, writes one model per
