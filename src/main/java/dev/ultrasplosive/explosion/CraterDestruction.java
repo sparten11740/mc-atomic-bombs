@@ -40,7 +40,7 @@ import org.slf4j.Logger;
  */
 public final class CraterDestruction {
     // Sizes for yield 1.0; everything scales with NukeSettings.yield.
-    private static final int RADIUS = 60;
+    private static final int RADIUS = BlastScale.CRATER_RADIUS;
     private static final int RIM_WIDTH = 8;
     private static final int GLAZE_WIDTH = 18;
     /**
@@ -49,7 +49,7 @@ public final class CraterDestruction {
      * silhouettes of trunks, walls and rocks printed on the land, the way shadows were burned into Hiroshima.
      */
     private static final int SCORCH_WIDTH = 28;
-    private static final int DEPTH = 30;
+    private static final int DEPTH = BlastScale.CRATER_DEPTH;
     private static final int UPWARD_HEIGHT = 36;
     private static final int BLOCK_CHECKS_PER_TICK = 8192;
     private static final int BLOCK_REMOVALS_PER_TICK = 4096;
@@ -118,7 +118,7 @@ public final class CraterDestruction {
 
     private static void sendFog(ServerLevel level, BlockPos center, NukeSettings settings, boolean active) {
         BlastFogPayload payload = new BlastFogPayload(center.getX(), center.getY(), center.getZ(), (float) settings.yield(), active);
-        double reach = settings.scale(192.0);
+        double reach = settings.scale(BlastScale.LINGER_VIEW_DISTANCE);
         for (ServerPlayer player : level.players()) {
             if (player.position().distanceToSqr(center.getCenter()) <= reach * reach) {
                 PacketDistributor.sendToPlayer(player, payload);

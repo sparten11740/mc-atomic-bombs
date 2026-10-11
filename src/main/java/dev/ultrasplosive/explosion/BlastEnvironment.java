@@ -18,10 +18,9 @@ public record BlastEnvironment(double waterFraction, int submergedDepth) {
     private static final int SAMPLES = 64;
     private static final double SAMPLE_RADIUS = 0.5;
     private static final int MAX_DEPTH = 64;
-    private static final double CRATER_RADIUS = 60.0;
 
     public static BlastEnvironment measure(ServerLevel level, Vec3 center, NukeSettings settings) {
-        double radius = settings.scale(CRATER_RADIUS) * SAMPLE_RADIUS;
+        double radius = settings.scale((double) BlastScale.CRATER_RADIUS) * SAMPLE_RADIUS;
         int wet = 0;
         int counted = 0;
         for (int i = 0; i < SAMPLES; i++) {

@@ -48,7 +48,6 @@ public final class FalloutGeiger {
     private static final int EFFECT_REFRESH_TICKS = 20 * 12;
     // Ground zero keeps glowing: embers lift off the molten floor, with the odd lava pop and wisp of smoke.
     private static final double GLOW_RADIUS = 30.0;
-    private static final double GLOW_VIEW_DISTANCE = 192.0;
     private static final int EMBERS_PER_TICK = 3;
     private static final LevelTasks<Fallout> ZONES = LevelTasks.concurrent(MAX_ACTIVE);
     /** Dose belongs to the player, not the level: it travels through portals and only ends with death or logout. */
@@ -215,7 +214,7 @@ public final class FalloutGeiger {
                 return;
             }
             List<ServerPlayer> viewers = level.players().stream()
-                .filter(player -> player.position().distanceToSqr(center) <= GLOW_VIEW_DISTANCE * GLOW_VIEW_DISTANCE)
+                .filter(player -> player.position().distanceToSqr(center) <= BlastScale.LINGER_VIEW_DISTANCE * BlastScale.LINGER_VIEW_DISTANCE)
                 .toList();
             if (viewers.isEmpty()) {
                 return;

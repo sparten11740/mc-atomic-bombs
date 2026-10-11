@@ -33,9 +33,6 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /** Kicks off every part of a nuclear detonation at a point, sized by the given settings. */
 public final class NukeDetonation {
     private static final float BASE_EXPLOSION_POWER = 12.0F;
-    /** Inside the fireball nothing survives; out to the thermal radius everything living catches fire. */
-    private static final double FIREBALL_RADIUS = 22.0;
-    private static final double THERMAL_RADIUS = 90.0;
     private static final double GLOOM_SEND_RADIUS = 360.0;
     /** Other nukes within this radius (the crater and a margin) detonate sympathetically. */
     private static final double CHAIN_RADIUS = 72.0;
@@ -169,8 +166,8 @@ public final class NukeDetonation {
      * everything living within the thermal pulse burns.
      */
     private static void vaporizeAndIgnite(ServerLevel level, Vec3 center, NukeSettings settings) {
-        double fireball = settings.scale(FIREBALL_RADIUS);
-        double thermal = settings.scale(THERMAL_RADIUS);
+        double fireball = settings.scale(BlastScale.FIREBALL_RADIUS);
+        double thermal = settings.scale((double) BlastScale.THERMAL_RADIUS);
         // The blast's own reach grows gently with yield, as the vanilla explosion it replaces did (twice its power).
         double blast = 2.0 * BASE_EXPLOSION_POWER * Math.sqrt(settings.yield());
         AABB reach = new AABB(center, center).inflate(thermal);

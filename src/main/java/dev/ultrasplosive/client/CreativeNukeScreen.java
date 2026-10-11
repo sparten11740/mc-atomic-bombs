@@ -3,6 +3,7 @@ package dev.ultrasplosive.client;
 import dev.ultrasplosive.Ultrasplosive;
 import dev.ultrasplosive.block.CreativeNukeBlock;
 import dev.ultrasplosive.block.CreativeNukeBlockEntity;
+import dev.ultrasplosive.explosion.BlastScale;
 import dev.ultrasplosive.explosion.NukeSettings;
 import dev.ultrasplosive.network.CreativeNukePayload;
 import java.util.ArrayList;
@@ -81,7 +82,7 @@ public final class CreativeNukeScreen extends Screen {
             @Override
             protected Component label() {
                 return Component.translatable("screen.ultrasplosive.creative_nuke.yield",
-                    String.format("%.2f", settings.yield()), (int) Math.round(60 * settings.yield()));
+                    String.format("%.2f", settings.yield()), (int) Math.round(BlastScale.CRATER_RADIUS * settings.yield()));
             }
 
             @Override
@@ -253,8 +254,8 @@ public final class CreativeNukeScreen extends Screen {
 
         // Footer: what this yield actually does, in blocks.
         String footer = Component.translatable("screen.ultrasplosive.creative_nuke.footer",
-            (int) Math.round(60 * settings.yield()), (int) Math.round(30 * settings.yield()),
-            (int) Math.round(160 * settings.yield()), (int) Math.round(90 * settings.yield())).getString();
+            (int) Math.round(BlastScale.CRATER_RADIUS * settings.yield()), (int) Math.round(BlastScale.CRATER_DEPTH * settings.yield()),
+            (int) Math.round(BlastScale.BLAST_WAVE_RADIUS * settings.yield()), (int) Math.round(BlastScale.THERMAL_RADIUS * settings.yield())).getString();
         graphics.drawString(font, footer, x0 + 18, y0 + PANEL_H - BORDER - 24, COLOR_DIM, false);
         String hint = Component.translatable("screen.ultrasplosive.creative_nuke.hint").getString();
         graphics.drawString(font, hint, x0 + 18, y0 + PANEL_H - BORDER - 13, 0xFF3F4A44, false);

@@ -8,7 +8,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 public final class BlastEffects {
-    private static final double SHAKE_RADIUS = 160.0;
     private static final double FLASH_RADIUS = 260.0;
     /** Cosine of the half-angle inside which the fireball counts as "in view": about 70 degrees. */
     private static final double LOOK_THRESHOLD = 0.35;
@@ -20,7 +19,7 @@ public final class BlastEffects {
     }
 
     public static void trigger(ServerLevel level, Vec3 center, NukeSettings settings) {
-        double shakeRadius = settings.scale(SHAKE_RADIUS);
+        double shakeRadius = settings.scale(BlastScale.BLAST_WAVE_RADIUS);
         double flashRadius = settings.scale(FLASH_RADIUS);
         for (ServerPlayer player : level.players()) {
             if (player.isSpectator()) {

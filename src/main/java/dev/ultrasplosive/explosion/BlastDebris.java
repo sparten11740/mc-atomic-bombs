@@ -17,7 +17,6 @@ public final class BlastDebris {
     private static final int THROW_TICKS = 40;
     private static final int PIECES_PER_TICK = 5;
     private static final int MAX_PIECES_PER_BLAST = 320;
-    private static final double CRATER_RADIUS = 60.0;
     private static final int MAX_ACTIVE = 4;
     private static final LevelTasks<Throw> THROWS = LevelTasks.concurrent(MAX_ACTIVE);
 
@@ -40,7 +39,7 @@ public final class BlastDebris {
         private Throw(Vec3 center, NukeSettings settings) {
             this.center = center;
             this.scale = settings.yield();
-            this.craterRadius = settings.scale(CRATER_RADIUS);
+            this.craterRadius = settings.scale((double) BlastScale.CRATER_RADIUS);
             // Bigger blasts throw more, but the entity count is capped: these are real entities with physics.
             double budget = Math.min(2.0, scale);
             this.piecesPerTick = (int) Math.ceil(PIECES_PER_TICK * budget);

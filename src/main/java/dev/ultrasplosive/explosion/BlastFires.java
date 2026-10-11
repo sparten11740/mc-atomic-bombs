@@ -17,8 +17,9 @@ import org.slf4j.Logger;
 
 public final class BlastFires {
     // Sizes for yield 1.0; the ring of fire and the number of fires scale with NukeSettings.yield.
-    private static final int INNER_RADIUS = 60;
-    private static final int OUTER_RADIUS = 90;
+    // The ring of fires runs from the crater edge out to the end of the thermal pulse.
+    private static final int INNER_RADIUS = BlastScale.CRATER_RADIUS;
+    private static final int OUTER_RADIUS = BlastScale.THERMAL_RADIUS;
     private static final int MIN_Y_OFFSET = -8;
     private static final int MAX_Y_OFFSET = 36;
     private static final int CHECKS_PER_TICK = 2048;

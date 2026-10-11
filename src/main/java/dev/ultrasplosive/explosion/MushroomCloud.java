@@ -43,7 +43,6 @@ public final class MushroomCloud {
     private static final int FADE_TICKS = 200;
     private static final int FIREBALL_TICKS = 110;
     private static final int SKIRT_TICKS = 240;
-    private static final int SHOCKWAVE_TICKS = 70;
     private static final int CAP_START_TICKS = 60;
 
     // Shape in blocks.
@@ -52,7 +51,6 @@ public final class MushroomCloud {
     private static final double STEM_RADIUS_TOP = 13.0;
     private static final double CAP_RADIUS = 60.0;
     private static final double CAP_HEIGHT_RATIO = 0.42;
-    private static final double SHOCKWAVE_RADIUS = 160.0;
     private static final double WAVE_TERRAIN_FOLLOW = 24.0;
     // How far below the detonation point the column base may sink to follow the crater floor as it is dug.
     private static final double CRATER_FOLLOW = 40.0;
@@ -137,7 +135,7 @@ public final class MushroomCloud {
             floorY = groundY(level, center.x, center.z, CRATER_FOLLOW * scale, 0.0);
 
             RandomSource random = level.random;
-            if (age <= SHOCKWAVE_TICKS) {
+            if (age <= BlastScale.BLAST_WAVE_TICKS) {
                 emitShockwave(level, random);
                 pushPlayers(level, viewers);
             }
@@ -432,14 +430,12 @@ public final class MushroomCloud {
 
         /** Blast-wave front radius, eased out: it tears away fast and loses speed as it spreads. */
         private double waveRadius() {
-            double t = Math.min(1.0, age / (double) SHOCKWAVE_TICKS);
-            return SHOCKWAVE_RADIUS * scale * (1.0 - (1.0 - t) * (1.0 - t));
+            return BlastScale.BLAST_WAVE_RADIUS * scale * BlastScale.waveProgress(age);
         }
 
         /** Current speed of the wave front in blocks per tick (derivative of waveRadius). */
         private double waveSpeed() {
-            double t = Math.min(1.0, age / (double) SHOCKWAVE_TICKS);
-            return SHOCKWAVE_RADIUS * scale * 2.0 * (1.0 - t) / SHOCKWAVE_TICKS;
+            return BlastScale.BLAST_WAVE_RADIUS * scale * BlastScale.waveProgressPerTick(age);
         }
 
         private void emitShockwave(ServerLevel level, RandomSource random) {
@@ -512,7 +508,7 @@ public final class MushroomCloud {
 
         private void pushPlayers(ServerLevel level, List<ServerPlayer> viewers) {
             double waveRadius = waveRadius();
-            double reach = SHOCKWAVE_RADIUS * scale;
+            double reach = BlastScale.BLAST_WAVE_RADIUS * scale;
             for (ServerPlayer player : viewers) {
                 double distance = player.position().distanceTo(center);
                 if (player.isSpectator() || distance >= reach || distance > waveRadius || !pushedPlayers.add(player.getUUID())) {
@@ -524,7 +520,7 @@ public final class MushroomCloud {
                     ModSounds.NUKE_WIND, SoundSource.WEATHER, player.getX(), player.getEyeY(), player.getZ(),
                     (float) (0.5 + 0.7 * falloff), 0.85F + level.random.nextFloat() * 0.3F, level.random.nextLong()
                 ));
-                if (distance <= 12.0) {
+                if (distance <= BlastScale.WAVE_DEAD_ZONE) {
                     continue;
                 }
                 double dx = player.getX() - center.x;
