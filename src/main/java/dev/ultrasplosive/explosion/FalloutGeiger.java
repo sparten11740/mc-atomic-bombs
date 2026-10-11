@@ -1,24 +1,29 @@
 package dev.ultrasplosive.explosion;
 
+import dev.ultrasplosive.effect.ModEffects;
 import dev.ultrasplosive.sound.ModSounds;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 /**
- * Lingering fallout: for a few minutes after a nuke, players inside the blast area hear a faint Geiger counter
- * ticking. The clicks are played at the listener's own position (a hand-held counter rather than a sound source
- * at ground zero), getting louder toward the crater and dying away as the fallout decays.
+ * Fallout. For minutes after a nuke, players inside the blast area hear a faint Geiger counter ticking, and the
+ * longer and closer they stay, the more dose they take. Dose turns into the Radiation effect in three stages and
+ * bleeds off slowly once they leave. The clicks are played at the listener's own position (a hand-held counter
+ * rather than a sound source at ground zero), louder toward the crater and with dose.
  */
 public final class FalloutGeiger {
     private static final double RADIUS = 110.0;
@@ -29,7 +34,14 @@ public final class FalloutGeiger {
     private static final float MIN_VOLUME = 0.08F;
     private static final float MAX_VOLUME = 0.45F;
     private static final int MAX_ACTIVE = 4;
+    // Dose in arbitrary units: +4 per second at ground zero, -1 per second once clear. Thresholds pick the stage.
+    private static final float DOSE_PER_SECOND = 4.0F;
+    private static final float DOSE_DECAY_PER_SECOND = 1.0F;
+    private static final float DOSE_MAX = 300.0F;
+    private static final float[] STAGE_THRESHOLDS = { 8.0F, 45.0F, 120.0F };
+    private static final int EFFECT_REFRESH_TICKS = 20 * 12;
     private static final Map<ServerLevel, List<Fallout>> ACTIVE = new IdentityHashMap<>();
+    private static final Map<ServerLevel, Map<UUID, Float>> DOSES = new IdentityHashMap<>();
 
     private FalloutGeiger() {
     }
@@ -49,43 +61,104 @@ public final class FalloutGeiger {
             return;
         }
         List<Fallout> zones = ACTIVE.get(level);
+        Map<UUID, Float> doses = DOSES.get(level);
+        if (zones == null && doses == null) {
+            return;
+        }
+        if (zones != null) {
+            for (Iterator<Fallout> iterator = zones.iterator(); iterator.hasNext();) {
+                Fallout zone = iterator.next();
+                if (++zone.age > START_DELAY_TICKS + zone.durationTicks) {
+                    iterator.remove();
+                }
+            }
+            if (zones.isEmpty()) {
+                ACTIVE.remove(level);
+                zones = null;
+            }
+        }
+
+        if (level.getGameTime() % 20 == 0) {
+            doses = updateDoses(level, zones, doses);
+        }
+
         if (zones == null) {
             return;
         }
-        for (Iterator<Fallout> iterator = zones.iterator(); iterator.hasNext();) {
-            Fallout zone = iterator.next();
-            if (++zone.age > START_DELAY_TICKS + zone.durationTicks) {
-                iterator.remove();
-            }
-        }
-        if (zones.isEmpty()) {
-            ACTIVE.remove(level);
-            return;
-        }
-
         for (ServerPlayer player : level.players()) {
             // Stagger players so a crowd does not all restart the clip on the same tick.
             if (Math.floorMod(level.getGameTime() + player.getId() * 7L, CLIP_TICKS) != 0) {
                 continue;
             }
-            // Overlapping zones do not stack; the player hears the strongest reading.
+            // Overlapping zones do not stack; the player hears the strongest reading, louder as dose builds.
             float volume = 0;
             for (Fallout zone : zones) {
                 volume = Math.max(volume, zone.volumeFor(player));
             }
+            float dose = doses != null ? doses.getOrDefault(player.getUUID(), 0.0F) : 0.0F;
+            volume *= 1.0F + Math.min(1.0F, dose / STAGE_THRESHOLDS[2]);
             if (volume > 0) {
                 float pitch = 0.96F + level.random.nextFloat() * 0.08F;
                 player.connection.send(new ClientboundSoundPacket(
                     ModSounds.NUKE_GEIGER, SoundSource.AMBIENT,
-                    player.getX(), player.getEyeY(), player.getZ(), volume, pitch, level.random.nextLong()
+                    player.getX(), player.getEyeY(), player.getZ(), Math.min(1.0F, volume), pitch, level.random.nextLong()
                 ));
             }
         }
     }
 
+    /** Once a second: accumulate dose inside zones, bleed it off outside, and keep the Radiation effect in step. */
+    private static Map<UUID, Float> updateDoses(ServerLevel level, List<Fallout> zones, Map<UUID, Float> doses) {
+        for (ServerPlayer player : level.players()) {
+            float exposure = 0;
+            if (zones != null) {
+                for (Fallout zone : zones) {
+                    exposure = Math.max(exposure, zone.exposureFor(player));
+                }
+            }
+            float dose = doses != null ? doses.getOrDefault(player.getUUID(), 0.0F) : 0.0F;
+            if (exposure > 0) {
+                dose = Math.min(DOSE_MAX, dose + exposure * DOSE_PER_SECOND);
+            } else {
+                dose = Math.max(0.0F, dose - DOSE_DECAY_PER_SECOND);
+            }
+            if (dose <= 0) {
+                if (doses != null) {
+                    doses.remove(player.getUUID());
+                }
+                continue;
+            }
+            if (doses == null) {
+                doses = DOSES.computeIfAbsent(level, ignored -> new HashMap<>());
+            }
+            doses.put(player.getUUID(), dose);
+
+            // Creative players get the effect too, for the vignette and the Geiger ramp; the effect itself skips
+            // damage and hunger for anyone invulnerable. Spectators are not really there.
+            if (player.isSpectator()) {
+                continue;
+            }
+            int stage = -1;
+            for (int i = 0; i < STAGE_THRESHOLDS.length; i++) {
+                if (dose >= STAGE_THRESHOLDS[i]) {
+                    stage = i;
+                }
+            }
+            if (stage >= 0) {
+                player.addEffect(new MobEffectInstance(ModEffects.RADIATION, EFFECT_REFRESH_TICKS, stage, false, true, true));
+            }
+        }
+        if (doses != null && doses.isEmpty()) {
+            DOSES.remove(level);
+            return null;
+        }
+        return doses;
+    }
+
     public static void onLevelUnload(LevelEvent.Unload event) {
         if (event.getLevel() instanceof ServerLevel level) {
             ACTIVE.remove(level);
+            DOSES.remove(level);
         }
     }
 
@@ -104,7 +177,8 @@ public final class FalloutGeiger {
             this.decayTicks = Math.min(TICKS_PER_MINUTE, Math.max(1, durationTicks / 4));
         }
 
-        private float volumeFor(ServerPlayer player) {
+        /** 0..1: how hot the ground is where this player stands, falling off with distance and decaying over time. */
+        private float exposureFor(ServerPlayer player) {
             if (age < START_DELAY_TICKS || player.isSpectator()) {
                 return 0;
             }
@@ -112,11 +186,15 @@ public final class FalloutGeiger {
             if (distance >= radius) {
                 return 0;
             }
-            // Louder toward ground zero, then fading out as the fallout decays.
             double proximity = 1.0 - distance / radius;
             int remaining = START_DELAY_TICKS + durationTicks - age;
             float decay = Mth.clamp(remaining / (float) decayTicks, 0.0F, 1.0F);
-            return (float) (MIN_VOLUME + (MAX_VOLUME - MIN_VOLUME) * proximity * proximity) * decay;
+            return (float) (proximity * proximity) * decay;
+        }
+
+        private float volumeFor(ServerPlayer player) {
+            float exposure = exposureFor(player);
+            return exposure > 0 ? MIN_VOLUME + (MAX_VOLUME - MIN_VOLUME) * exposure : 0;
         }
     }
 }

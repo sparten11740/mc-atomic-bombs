@@ -292,14 +292,19 @@ const textures = {
   // Control panel screen dressing.
   "gui/trefoil": () => trefoil(64, null, TOXIC),
   "gui/hazard": () => hazardStrip(16, 8),
+  // Status effect icon (18x18, transparent background).
+  "mob_effect/radiation": () => trefoil(18, null, TOXIC),
 };
 for (let seconds = 1; seconds <= 10; seconds++) {
   textures[`nuke_display_${seconds}`] = () => countdown(seconds);
 }
 
+const texturesRoot = resolve("src/main/resources/assets/ultrasplosive/textures");
 for (const [name, generate] of Object.entries(textures)) {
   reseed(name);
-  const target = name.startsWith("gui/") ? resolve(guiOutput, `${name.slice(4)}.png`) : resolve(blockOutput, `${name}.png`);
+  // Names with a folder ("gui/trefoil") land in that textures subfolder; bare names are block textures.
+  const target = name.includes("/") ? resolve(texturesRoot, `${name}.png`) : resolve(blockOutput, `${name}.png`);
+  mkdirSync(resolve(target, ".."), { recursive: true });
   writeFileSync(target, encodePng(generate()));
 }
 console.log(`Wrote ${Object.keys(textures).length} textures to ${blockOutput} and ${guiOutput}`);
