@@ -33,6 +33,12 @@ public final class ModParticles {
         () -> new SimpleParticleType(false)
     );
 
+    /** Steam and spray for blasts on or under water. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> NUKE_STEAM = PARTICLES.register(
+        "nuke_steam",
+        () -> new SimpleParticleType(false)
+    );
+
     private ModParticles() {
     }
 

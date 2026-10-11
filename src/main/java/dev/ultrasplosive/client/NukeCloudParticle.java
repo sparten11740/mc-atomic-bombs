@@ -28,7 +28,9 @@ public final class NukeCloudParticle extends TextureSheetParticle {
         /** Short-lived pale dust wall that races outward along the ground. */
         WAVE,
         /** Pure white condensation of the Wilson cloud: a dome that flashes into being and is gone in seconds. */
-        WILSON
+        WILSON,
+        /** Steam and spray: the water around ground zero boiling off, the spray column of an underwater burst. */
+        STEAM
     }
 
     private record Look(
@@ -48,6 +50,9 @@ public final class NukeCloudParticle extends TextureSheetParticle {
                 // Rides the shell at constant speed (no drag) and fades fast: the dome is there and then it is not.
                 case WILSON -> new Look(26 + random.nextInt(14), 5.0F + random.nextFloat() * 3.0F, 0.6F, 0.55F,
                     0.15F, 0.40F, 1.0F, 1.0F, 0.97F);
+                // Bright and billowing, longer-lived than dust but not as long as the smoke it mixes with.
+                case STEAM -> new Look(180 + random.nextInt(160), 3.2F + random.nextFloat() * 2.4F, 0.9F, 0.78F,
+                    0.08F, 0.50F, 0.985F, 0.994F, 0.90F + random.nextFloat() * 0.08F);
             };
         }
     }
@@ -142,6 +147,13 @@ public final class NukeCloudParticle extends TextureSheetParticle {
                 rCol = look.shade();
                 gCol = look.shade();
                 bCol = 1.0F;
+            }
+            case STEAM -> {
+                // White with a cool cast that greys slightly as it thins.
+                float c = look.shade() * (1.0F - 0.12F * t);
+                rCol = c * 0.97F;
+                gCol = c * 0.99F;
+                bCol = Math.min(1.0F, c * 1.03F);
             }
         }
     }

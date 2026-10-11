@@ -17,6 +17,7 @@ import dev.ultrasplosive.explosion.BlastFires;
 import dev.ultrasplosive.explosion.CraterDestruction;
 import dev.ultrasplosive.explosion.FalloutGeiger;
 import dev.ultrasplosive.explosion.MushroomCloud;
+import dev.ultrasplosive.explosion.Tsunami;
 import dev.ultrasplosive.network.BlastEffectsPayload;
 import dev.ultrasplosive.network.BlastFogPayload;
 import dev.ultrasplosive.network.BlastGloomPayload;
@@ -56,6 +57,8 @@ public final class Ultrasplosive {
         }
         NeoForge.EVENT_BUS.addListener(BlastDebris::onLevelTick);
         NeoForge.EVENT_BUS.addListener(BlastDebris::onLevelUnload);
+        NeoForge.EVENT_BUS.addListener(Tsunami::onLevelTick);
+        NeoForge.EVENT_BUS.addListener(Tsunami::onLevelUnload);
         NeoForge.EVENT_BUS.addListener(TntIgnition::onDetonate);
         NeoForge.EVENT_BUS.addListener(CraterDestruction::onLevelTick);
         NeoForge.EVENT_BUS.addListener(CraterDestruction::onLevelUnload);

@@ -1,16 +1,25 @@
 package dev.ultrasplosive.explosion;
 
+import dev.ultrasplosive.block.NukeBlock;
 import dev.ultrasplosive.network.BlastGloomPayload;
 import dev.ultrasplosive.sound.ModSounds;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -22,6 +31,8 @@ public final class NukeDetonation {
     private static final double FIREBALL_RADIUS = 22.0;
     private static final double THERMAL_RADIUS = 90.0;
     private static final double GLOOM_SEND_RADIUS = 360.0;
+    /** Other nukes within this radius (the crater and a margin) detonate sympathetically. */
+    private static final double CHAIN_RADIUS = 72.0;
     private static final int GLOOM_BASE_TICKS = 20 * 90;
     private static final int GLOOM_PER_YIELD_TICKS = 20 * 30;
     private static final int STORM_BASE_TICKS = 20 * 120;
@@ -31,6 +42,7 @@ public final class NukeDetonation {
     }
 
     public static void detonate(ServerLevel level, Vec3 center, NukeSettings settings) {
+        BlastEnvironment environment = BlastEnvironment.measure(level, center, settings);
         BlastEffects.trigger(level, center, settings);
         // The vanilla explosion only hurts entities (no block damage); its power grows gently with yield.
         float power = (float) (BASE_EXPLOSION_POWER * Math.sqrt(settings.yield()));
@@ -46,9 +58,19 @@ public final class NukeDetonation {
         if (settings.fires()) {
             BlastFires.start(level, block, settings);
         }
-        MushroomCloud.start(level, center, settings);
+        MushroomCloud.start(level, center, settings, environment);
         FalloutGeiger.start(level, center, settings);
         darkenSky(level, center, settings);
+        chainReaction(level, center, settings);
+        if (environment.wet()) {
+            // The sea around ground zero flashes to steam, and the displaced water races outward as a wave.
+            level.playSound(null, center.x, center.y, center.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 6.0F, 0.5F);
+            level.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 6.0F, 0.6F);
+        }
+        if (environment.submerged()) {
+            // Only a burst under the surface displaces enough water to send a wave out.
+            Tsunami.start(level, center, settings, environment);
+        }
     }
 
     /** Everything inside the fireball is gone; everything living within the thermal pulse burns. */
@@ -71,6 +93,53 @@ public final class NukeDetonation {
             } else if (distance <= thermal && entity instanceof LivingEntity living) {
                 float seconds = (float) (4.0 + 8.0 * (1.0 - distance / thermal));
                 living.igniteForSeconds(seconds);
+            }
+        }
+    }
+
+    /**
+     * Any other nuke inside the crater zone goes off with this one. Only chunk sections whose palette can hold a
+     * nuke block are searched, so this is cheap even for the largest yields.
+     */
+    private static void chainReaction(ServerLevel level, Vec3 center, NukeSettings settings) {
+        double reach = settings.scale(CHAIN_RADIUS);
+        List<BlockPos> found = new ArrayList<>();
+        int chunkX0 = SectionPos.blockToSectionCoord((int) Math.floor(center.x - reach));
+        int chunkX1 = SectionPos.blockToSectionCoord((int) Math.floor(center.x + reach));
+        int chunkZ0 = SectionPos.blockToSectionCoord((int) Math.floor(center.z - reach));
+        int chunkZ1 = SectionPos.blockToSectionCoord((int) Math.floor(center.z + reach));
+        for (int chunkX = chunkX0; chunkX <= chunkX1; chunkX++) {
+            for (int chunkZ = chunkZ0; chunkZ <= chunkZ1; chunkZ++) {
+                LevelChunk chunk = level.getChunkSource().getChunkNow(chunkX, chunkZ);
+                if (chunk == null) {
+                    continue;
+                }
+                for (int index = 0; index < chunk.getSectionsCount(); index++) {
+                    LevelChunkSection section = chunk.getSection(index);
+                    if (section.hasOnlyAir() || !section.maybeHas(state -> state.getBlock() instanceof NukeBlock)) {
+                        continue;
+                    }
+                    int baseY = chunk.getSectionYFromSectionIndex(index) << 4;
+                    for (int y = 0; y < 16; y++) {
+                        for (int z = 0; z < 16; z++) {
+                            for (int x = 0; x < 16; x++) {
+                                if (section.getBlockState(x, y, z).getBlock() instanceof NukeBlock) {
+                                    BlockPos pos = new BlockPos(SectionPos.sectionToBlockCoord(chunkX, x), baseY + y, SectionPos.sectionToBlockCoord(chunkZ, z));
+                                    if (pos.getCenter().distanceToSqr(center) <= reach * reach) {
+                                        found.add(pos);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // Each detonation removes its own sixteen blocks, so later entries for the same bomb find air and skip.
+        for (BlockPos pos : found) {
+            BlockState state = level.getBlockState(pos);
+            if (state.getBlock() instanceof NukeBlock nuke) {
+                nuke.detonateNow(level, pos, state);
             }
         }
     }

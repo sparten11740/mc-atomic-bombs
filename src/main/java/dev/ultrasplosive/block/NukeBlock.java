@@ -27,22 +27,27 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-public class NukeBlock extends HorizontalDirectionalBlock {
+public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWaterloggedBlock {
     public static final MapCodec<NukeBlock> CODEC = simpleCodec(NukeBlock::new);
     public static final IntegerProperty SEGMENT = IntegerProperty.create("segment", 0, 3);
     public static final BooleanProperty RIGHT = BooleanProperty.create("right");
@@ -54,6 +59,8 @@ public class NukeBlock extends HorizontalDirectionalBlock {
      * on the next block update; the lever, flint and steel and explosions always arm it.
      */
     public static final BooleanProperty SAFE = BooleanProperty.create("safe");
+    /** Each part is waterlogged on its own, so a bomb on a shoreline is wet only where it sits in water. */
+    public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 
     /** The display has panels for 1..10, so the FUSE property never shows more than that. */
     static final int FUSE_DISPLAY_MAX = 10;
@@ -78,7 +85,8 @@ public class NukeBlock extends HorizontalDirectionalBlock {
             .setValue(RIGHT, false)
             .setValue(UPPER, false)
             .setValue(FUSE, 0)
-            .setValue(SAFE, false));
+            .setValue(SAFE, false)
+            .setValue(WATERLOGGED, false));
     }
 
     @Override
@@ -105,7 +113,8 @@ public class NukeBlock extends HorizontalDirectionalBlock {
                 }
             }
         }
-        return defaultBlockState().setValue(FACING, facing);
+        return defaultBlockState().setValue(FACING, facing)
+            .setValue(WATERLOGGED, level.getFluidState(anchor).getType() == Fluids.WATER);
     }
 
     @Override
@@ -118,8 +127,9 @@ public class NukeBlock extends HorizontalDirectionalBlock {
                         continue;
                     }
                     BlockPos part = partPos(anchor, facing, segment, side == 1, layer == 1);
+                    boolean inWater = level.getFluidState(part).getType() == Fluids.WATER;
                     level.setBlock(part, state.setValue(SEGMENT, segment)
-                        .setValue(RIGHT, side == 1).setValue(UPPER, layer == 1), Block.UPDATE_ALL);
+                        .setValue(RIGHT, side == 1).setValue(UPPER, layer == 1).setValue(WATERLOGGED, inWater), Block.UPDATE_ALL);
                 }
             }
         }
@@ -331,16 +341,40 @@ public class NukeBlock extends HorizontalDirectionalBlock {
             return;
         }
         setRemainingSeconds(level, pos, state.getValue(FACING), remaining);
-        level.sendParticles(ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 1.9, pos.getZ() + 0.5,
-            8, 0.7, 0.2, 0.7, 0.02);
+        if (state.getValue(WATERLOGGED)) {
+            // Under water the armed bomb vents bubbles instead of smoke.
+            Direction facing = state.getValue(FACING);
+            double x = pos.getX() + 0.5 + facing.getClockWise().getStepX() * 0.5 + facing.getStepX() * 1.5;
+            double z = pos.getZ() + 0.5 + facing.getClockWise().getStepZ() * 0.5 + facing.getStepZ() * 1.5;
+            level.sendParticles(ParticleTypes.BUBBLE_COLUMN_UP, x, pos.getY() + 1.9, z, 24, 1.2, 0.6, 1.2, 0.05);
+        } else {
+            level.sendParticles(ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 1.9, pos.getZ() + 0.5,
+                8, 0.7, 0.2, 0.7, 0.02);
+        }
         level.scheduleTick(pos, this, 20);
+    }
+
+    /**
+     * Sympathetic detonation: a bomb caught in another blast goes off at once, countdown or not. Incomplete
+     * assemblies are left alone (there is nothing to detonate).
+     */
+    public void detonateNow(ServerLevel level, BlockPos pos, BlockState state) {
+        BlockPos anchor = anchorPos(pos, state);
+        BlockState anchorState = level.getBlockState(anchor);
+        if (!anchorState.is(this) || !isComplete(level, anchor, anchorState.getValue(FACING))) {
+            return;
+        }
+        if (anchorState.getValue(FUSE) > 0) {
+            stopSiren(level, anchor);
+        }
+        detonate(level, anchor, anchorState);
     }
 
     private void detonate(ServerLevel level, BlockPos anchor, BlockState state) {
         Direction facing = state.getValue(FACING);
         // Read the settings before the anchor (and any block entity holding them) is removed.
         NukeSettings settings = settings(level, anchor);
-        level.setBlock(anchor, Blocks.AIR.defaultBlockState(), REMOVE_FLAGS);
+        level.setBlock(anchor, leftBehind(state), REMOVE_FLAGS);
         double x = anchor.getX() + 0.5 + facing.getClockWise().getStepX() * 0.5 + facing.getStepX() * 1.5;
         double y = anchor.getY() + 1.0;
         double z = anchor.getZ() + 0.5 + facing.getClockWise().getStepZ() * 0.5 + facing.getStepZ() * 1.5;
@@ -408,7 +442,7 @@ public class NukeBlock extends HorizontalDirectionalBlock {
                                 if (partState.is(this) && partState.getValue(FACING) == facing
                                     && partState.getValue(SEGMENT) == segment && partState.getValue(RIGHT) == (side == 1)
                                     && partState.getValue(UPPER) == (layer == 1)) {
-                                    level.setBlock(part, Blocks.AIR.defaultBlockState(), REMOVE_FLAGS);
+                                    level.setBlock(part, leftBehind(partState), REMOVE_FLAGS);
                                 }
                             }
                         }
@@ -419,6 +453,26 @@ public class NukeBlock extends HorizontalDirectionalBlock {
             }
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
+    }
+
+    /** What a removed part leaves: the water it was sitting in, or air. */
+    private static BlockState leftBehind(BlockState part) {
+        return part.getValue(WATERLOGGED) ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState();
+    }
+
+    @Override
+    protected FluidState getFluidState(BlockState state) {
+        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
+    }
+
+    @Override
+    protected BlockState updateShape(
+        BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos
+    ) {
+        if (state.getValue(WATERLOGGED)) {
+            level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+        }
+        return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
     }
 
     private static void stopSiren(ServerLevel level, BlockPos anchor) {
@@ -445,6 +499,6 @@ public class NukeBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, SEGMENT, RIGHT, UPPER, FUSE, SAFE);
+        builder.add(FACING, SEGMENT, RIGHT, UPPER, FUSE, SAFE, WATERLOGGED);
     }
 }
