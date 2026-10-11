@@ -7,7 +7,6 @@ import dev.ultrasplosive.client.BlastGloomClient;
 import dev.ultrasplosive.client.ClientParticles;
 import dev.ultrasplosive.client.CreativeNukeClient;
 import dev.ultrasplosive.client.DevAutoJoin;
-import dev.ultrasplosive.client.GloomOverworldEffects;
 import dev.ultrasplosive.network.BlastEffectsPayload;
 import dev.ultrasplosive.network.BlastFogPayload;
 import dev.ultrasplosive.network.BlastGloomPayload;
@@ -38,7 +37,6 @@ public final class UltrasplosiveClient {
                 BlastGloomClient.receive(payload);
             }
         });
-        modEventBus.addListener(GloomOverworldEffects::register);
         modEventBus.addListener(ClientParticles::onRegisterParticleProviders);
         NeoForge.EVENT_BUS.addListener(BlastEffectsClient::onCameraAngles);
         NeoForge.EVENT_BUS.addListener(BlastEffectsClient::onRenderGui);

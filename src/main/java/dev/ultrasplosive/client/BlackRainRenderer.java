@@ -50,7 +50,7 @@ public final class BlackRainRenderer {
     }
 
     /**
-     * Called from the overworld's weather hook. Returns true when the black rain took over the weather pass (so
+     * Called from the weather pass (LevelRendererMixin). Returns true when the black rain took it over (so
      * vanilla must not draw its own curtain), false to let vanilla render as usual.
      */
     public static boolean render(ClientLevel level, int ticks, float partialTick, LightTexture lightTexture, double camX, double camY, double camZ) {
