@@ -22,7 +22,7 @@ import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Marker;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
@@ -96,10 +96,12 @@ public final class NukeDetonation {
     private static void run(ServerLevel level, Vec3 center, NukeSettings settings) {
         BlastEnvironment environment = BlastEnvironment.measure(level, center, settings);
         BlastEffects.trigger(level, center, settings);
-        // The vanilla explosion only hurts entities (no block damage); its power grows gently with yield.
-        float power = (float) (BASE_EXPLOSION_POWER * Math.sqrt(settings.yield()));
-        level.explode(null, null, null, center.x, center.y, center.z, power, false, Level.ExplosionInteraction.NONE,
-            ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION_EMITTER, ModSounds.NUKE_BLAST);
+        // What a vanilla explosion would add: the burst, the bang and the vibration sculk sensors pick up. A real
+        // level.explode() casts some 1,350 block rays even when it breaks nothing; the damage is dealt below.
+        level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y, center.z, 1, 0, 0, 0, 0);
+        level.playSound(null, center.x, center.y, center.z, ModSounds.NUKE_BLAST, SoundSource.BLOCKS, 4.0F,
+            (1.0F + (level.random.nextFloat() - level.random.nextFloat()) * 0.2F) * 0.7F);
+        level.gameEvent(null, GameEvent.EXPLODE, center);
         vaporizeAndIgnite(level, center, settings);
         BlockPos block = BlockPos.containing(center);
         BlastAftereffects.start(level, center, settings);
@@ -125,10 +127,15 @@ public final class NukeDetonation {
         }
     }
 
-    /** Everything inside the fireball is gone; everything living within the thermal pulse burns. */
+    /**
+     * Everything inside the fireball is gone; just beyond it the blast hurts like a vanilla explosion would, and
+     * everything living within the thermal pulse burns.
+     */
     private static void vaporizeAndIgnite(ServerLevel level, Vec3 center, NukeSettings settings) {
         double fireball = settings.scale(FIREBALL_RADIUS);
         double thermal = settings.scale(THERMAL_RADIUS);
+        // The blast's own reach grows gently with yield, as the vanilla explosion it replaces did (twice its power).
+        double blast = 2.0 * BASE_EXPLOSION_POWER * Math.sqrt(settings.yield());
         AABB reach = new AABB(center, center).inflate(thermal);
         for (Entity entity : level.getEntities((Entity) null, reach, e -> !(e instanceof LightningBolt))) {
             double distance = entity.position().distanceTo(center);
@@ -142,6 +149,11 @@ public final class NukeDetonation {
                 }
                 level.sendParticles(ParticleTypes.LARGE_SMOKE, entity.getX(), entity.getY(0.5), entity.getZ(),
                     16, 0.4, 0.6, 0.4, 0.02);
+            } else if (distance <= blast && entity instanceof LivingEntity living) {
+                // Vanilla's explosion damage curve, without its line-of-sight exposure term.
+                double impact = 1.0 - distance / blast;
+                living.hurt(level.damageSources().explosion(null, null), (float) ((impact * impact + impact) / 2.0 * 7.0 * blast + 1.0));
+                living.igniteForSeconds((float) (4.0 + 8.0 * (1.0 - distance / thermal)));
             } else if (distance <= thermal && entity instanceof LivingEntity living) {
                 float seconds = (float) (4.0 + 8.0 * (1.0 - distance / thermal));
                 living.igniteForSeconds(seconds);
