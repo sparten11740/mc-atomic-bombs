@@ -74,6 +74,15 @@ public final class BlastFires {
         return a;
     }
 
+    /** The two passes over the ring: scattered fires on the open ground, then everything flammable. */
+    private enum Phase {
+        TERRAIN, FLAMMABLES, DONE;
+
+        Phase next() {
+            return values()[ordinal() + 1];
+        }
+    }
+
     private static final class FireTask implements LevelTasks.Task {
         private final BlockPos center;
         private final int outerRadius;
@@ -84,7 +93,7 @@ public final class BlastFires {
         private final int stride;
         private int column;
         private int y = MAX_Y_OFFSET;
-        private int phase;
+        private Phase phase = Phase.TERRAIN;
         private int fires;
         private int positionsExamined;
         private int checks;
@@ -158,31 +167,25 @@ public final class BlastFires {
             long deadline = System.nanoTime() + WORK_BUDGET_NANOS;
             checks = 0;
             placedThisTick = 0;
-            while (phase < 2 && fires < firesPerBlast
+            while (phase != Phase.DONE && fires < firesPerBlast
                 && checks < CHECKS_PER_TICK && placedThisTick < FIRES_PER_TICK) {
                 if ((checks & 31) == 0 && System.nanoTime() >= deadline) {
                     break;
                 }
-                if (column == columns.length || phase == 0 && fires >= randomFireLimit) {
-                    phase++;
+                if (column == columns.length || phase == Phase.TERRAIN && fires >= randomFireLimit) {
+                    phase = phase.next();
                     column = 0;
                     y = MAX_Y_OFFSET;
                     continue;
                 }
-                int currentColumn = column;
-                int offset = columns[(int) ((firstColumn + (long) column * stride) % columns.length)];
-                int x = center.getX() + (offset >>> 16) - outerRadius;
-                int z = center.getZ() + (offset & 0xFFFF) - outerRadius;
-                if (phase == 0 && y == MAX_Y_OFFSET && level.random.nextInt(14) != 0) {
+                // Terrain fires only sample one column in fourteen, so the scattered fires do not form a carpet.
+                if (phase == Phase.TERRAIN && y == MAX_Y_OFFSET && level.random.nextInt(14) != 0) {
                     column++;
                     continue;
                 }
-                BlockPos pos = new BlockPos(x, center.getY() + y, z);
-                y--;
-                if (y < MIN_Y_OFFSET) {
-                    column++;
-                    y = MAX_Y_OFFSET;
-                }
+                int currentColumn = column;
+                BlockPos pos = cursor();
+                stepDown();
                 checks++;
                 if (!WorldBounds.containsLoaded(level, pos)) {
                     continue;
@@ -192,17 +195,8 @@ public final class BlastFires {
                 if (state.isAir() || state.hasBlockEntity()) {
                     continue;
                 }
-                if (phase == 1) {
-                    // Flammability is queried on every face to include modded wood and vegetation.
-                    int faceStart = level.random.nextInt(FACES.length);
-                    boolean flammable = false;
-                    for (int i = 0; i < FACES.length; i++) {
-                        if (state.getFlammability(level, pos, FACES[(faceStart + i) % FACES.length]) > 0) {
-                            flammable = true;
-                            break;
-                        }
-                    }
-                    if (flammable) {
+                if (phase == Phase.FLAMMABLES) {
+                    if (flammableOnAnyFace(level, pos, state)) {
                         igniteAdjacent(level, pos);
                     }
                 } else if (state.isSolidRender(level, pos) && state.getDestroySpeed(level, pos) >= 0) {
@@ -213,7 +207,35 @@ public final class BlastFires {
                     }
                 }
             }
-            return phase == 2 || fires >= firesPerBlast;
+            return phase == Phase.DONE || fires >= firesPerBlast;
+        }
+
+        /** The block the scan is at: the current ring column, in the order the stride walks them, at height y. */
+        private BlockPos cursor() {
+            int offset = columns[(int) ((firstColumn + (long) column * stride) % columns.length)];
+            int x = center.getX() + (offset >>> 16) - outerRadius;
+            int z = center.getZ() + (offset & 0xFFFF) - outerRadius;
+            return new BlockPos(x, center.getY() + y, z);
+        }
+
+        /** Moves the scan one block down its column, or to the top of the next column once past the bottom. */
+        private void stepDown() {
+            y--;
+            if (y < MIN_Y_OFFSET) {
+                column++;
+                y = MAX_Y_OFFSET;
+            }
+        }
+
+        /** Flammability is queried on every face to include modded wood and vegetation that burn only on some. */
+        private static boolean flammableOnAnyFace(ServerLevel level, BlockPos pos, BlockState state) {
+            int faceStart = level.random.nextInt(FACES.length);
+            for (int i = 0; i < FACES.length; i++) {
+                if (state.getFlammability(level, pos, FACES[(faceStart + i) % FACES.length]) > 0) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private void igniteAdjacent(ServerLevel level, BlockPos source) {
