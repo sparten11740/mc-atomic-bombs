@@ -9,6 +9,8 @@ import dev.ultrasplosive.network.CreativeNukePayload;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
+import java.util.function.DoubleConsumer;
+import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractButton;
@@ -34,6 +36,7 @@ public final class CreativeNukeScreen extends Screen {
 
     private static final int PANEL_W = 312;
     private static final int PANEL_H = 214;
+    private static final int SLIDER_WIDTH = 196;
     private static final int BORDER = 6;
 
     private static final int COLOR_PANEL = 0xF00C1012;
@@ -76,48 +79,20 @@ public final class CreativeNukeScreen extends Screen {
         }
 
         int left = panelX + 18;
-        int sliderWidth = 196;
-        addRenderableWidget(new ThemedSlider(left, panelY + 54, sliderWidth,
-            (settings.yield() - NukeSettings.MIN_YIELD) / (NukeSettings.MAX_YIELD - NukeSettings.MIN_YIELD)) {
-            @Override
-            protected Component label() {
-                return Component.translatable("screen.ultrasplosive.creative_nuke.yield",
-                    String.format("%.2f", settings.yield()), (int) Math.round(BlastScale.CRATER_RADIUS * settings.yield()));
-            }
-
-            @Override
-            protected void applyValue() {
-                double yield = NukeSettings.MIN_YIELD + value * (NukeSettings.MAX_YIELD - NukeSettings.MIN_YIELD);
-                update(settings.withYield(Math.round(yield * 20) / 20.0));
-            }
-        });
-        addRenderableWidget(new ThemedSlider(left, panelY + 84, sliderWidth,
-            (settings.fuseSeconds() - NukeSettings.MIN_FUSE) / (double) (NukeSettings.MAX_FUSE - NukeSettings.MIN_FUSE)) {
-            @Override
-            protected Component label() {
-                return Component.translatable("screen.ultrasplosive.creative_nuke.fuse", settings.fuseSeconds());
-            }
-
-            @Override
-            protected void applyValue() {
-                int seconds = (int) Math.round(NukeSettings.MIN_FUSE + value * (NukeSettings.MAX_FUSE - NukeSettings.MIN_FUSE));
-                update(settings.withFuseSeconds(seconds));
-            }
-        });
-        addRenderableWidget(new ThemedSlider(left, panelY + 114, sliderWidth,
-            settings.falloutMinutes() / (double) NukeSettings.MAX_FALLOUT) {
-            @Override
-            protected Component label() {
-                return settings.falloutMinutes() == 0
-                    ? Component.translatable("screen.ultrasplosive.creative_nuke.fallout_off")
-                    : Component.translatable("screen.ultrasplosive.creative_nuke.fallout", settings.falloutMinutes());
-            }
-
-            @Override
-            protected void applyValue() {
-                update(settings.withFalloutMinutes((int) Math.round(value * NukeSettings.MAX_FALLOUT)));
-            }
-        });
+        double yieldRange = NukeSettings.MAX_YIELD - NukeSettings.MIN_YIELD;
+        addSlider(54, (settings.yield() - NukeSettings.MIN_YIELD) / yieldRange,
+            () -> Component.translatable("screen.ultrasplosive.creative_nuke.yield",
+                String.format("%.2f", settings.yield()), (int) Math.round(BlastScale.CRATER_RADIUS * settings.yield())),
+            value -> update(settings.withYield(Math.round((NukeSettings.MIN_YIELD + value * yieldRange) * 20) / 20.0)));
+        int fuseRange = NukeSettings.MAX_FUSE - NukeSettings.MIN_FUSE;
+        addSlider(84, (settings.fuseSeconds() - NukeSettings.MIN_FUSE) / (double) fuseRange,
+            () -> Component.translatable("screen.ultrasplosive.creative_nuke.fuse", settings.fuseSeconds()),
+            value -> update(settings.withFuseSeconds((int) Math.round(NukeSettings.MIN_FUSE + value * fuseRange))));
+        addSlider(114, settings.falloutMinutes() / (double) NukeSettings.MAX_FALLOUT,
+            () -> settings.falloutMinutes() == 0
+                ? Component.translatable("screen.ultrasplosive.creative_nuke.fallout_off")
+                : Component.translatable("screen.ultrasplosive.creative_nuke.fallout", settings.falloutMinutes()),
+            value -> update(settings.withFalloutMinutes((int) Math.round(value * NukeSettings.MAX_FALLOUT))));
         addRenderableWidget(new ThemedToggle(left, panelY + 146, 94, () -> settings.fires(),
             "screen.ultrasplosive.creative_nuke.fires", () -> update(settings.withFires(!settings.fires()))));
         addRenderableWidget(new ThemedToggle(left + 102, panelY + 146, 94, () -> settings.crater(),
@@ -134,6 +109,21 @@ public final class CreativeNukeScreen extends Screen {
             geiger = new GeigerLoopSound();
             Minecraft.getInstance().getSoundManager().play(geiger);
         }
+    }
+
+    /** A slider in the panel's left column: its label is re-read as it moves, and each step goes through onChange. */
+    private void addSlider(int top, double initial, Supplier<Component> label, DoubleConsumer onChange) {
+        addRenderableWidget(new ThemedSlider(panelX + 18, panelY + top, SLIDER_WIDTH, initial) {
+            @Override
+            protected Component label() {
+                return label.get();
+            }
+
+            @Override
+            protected void applyValue() {
+                onChange.accept(value);
+            }
+        });
     }
 
     @Override

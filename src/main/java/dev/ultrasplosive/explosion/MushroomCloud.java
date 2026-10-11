@@ -463,22 +463,30 @@ public final class MushroomCloud {
                 double lift = i % 3 == 0 ? 0.28 : 0.08 + random.nextDouble() * 0.08;
                 send(ModParticles.NUKE_WAVE.get(), x, y, z,
                     cos * outward - sin * 0.02, lift, sin * outward + cos * 0.02);
-                // The front tears up the ground it crosses: chips of whatever it is passing over fly with it,
-                // or sheets of spray where it is crossing water.
                 if (i % 3 == 1) {
-                    BlockPos under = BlockPos.containing(x, ground - 0.5, z);
-                    BlockState surface = level.isLoaded(under) ? level.getBlockState(under) : null;
-                    if (surface == null || surface.isAir()) {
-                        continue;
-                    }
-                    if (surface.getFluidState().is(FluidTags.WATER)) {
-                        send(ModParticles.NUKE_STEAM.get(), x, ground + 1.0, z,
-                            cos * outward * 0.8, 0.22, sin * outward * 0.8);
-                        sendBatch(ParticleTypes.SPLASH, x, ground + 0.5, z, 10, 1.5, 0.5, 0.4);
-                    } else if (surface.getFluidState().isEmpty()) {
-                        sendBatch(new BlockParticleOption(ParticleTypes.BLOCK, surface), x, ground + 1.5, z, 5, 1.5, 1.0, 0.35);
-                    }
+                    emitTornGround(level, x, ground, z, cos * outward, sin * outward);
                 }
+            }
+        }
+
+        /**
+         * The front tears up the ground it crosses: chips of whatever it is passing over fly with it, or sheets of
+         * spray where it is crossing water.
+         */
+        private void emitTornGround(ServerLevel level, double x, double ground, double z, double vx, double vz) {
+            BlockPos under = BlockPos.containing(x, ground - 0.5, z);
+            if (!level.isLoaded(under)) {
+                return;
+            }
+            BlockState surface = level.getBlockState(under);
+            if (surface.isAir()) {
+                return;
+            }
+            if (surface.getFluidState().is(FluidTags.WATER)) {
+                send(ModParticles.NUKE_STEAM.get(), x, ground + 1.0, z, vx * 0.8, 0.22, vz * 0.8);
+                sendBatch(ParticleTypes.SPLASH, x, ground + 0.5, z, 10, 1.5, 0.5, 0.4);
+            } else if (surface.getFluidState().isEmpty()) {
+                sendBatch(new BlockParticleOption(ParticleTypes.BLOCK, surface), x, ground + 1.5, z, 5, 1.5, 1.0, 0.35);
             }
         }
 
