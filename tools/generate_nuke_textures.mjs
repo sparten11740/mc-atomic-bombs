@@ -19,8 +19,13 @@ const PANEL_EDGE = [0x0a, 0x0c, 0x0e];
 const LED = [0xff, 0x3a, 0x2e];
 const LED_DIM = [0x3a, 0x15, 0x14];
 
-// Deterministic noise so regenerating the textures is reproducible.
+// Deterministic noise so regenerating the textures is reproducible. Each texture reseeds from its own name,
+// so adding or removing a texture never changes the pixels of the others.
 let seed = 0x4661744d;
+function reseed(name) {
+  seed = 0x4661744d;
+  for (const char of name) seed = Math.imul(seed ^ char.charCodeAt(0), 0x01000193) | 0;
+}
 function random() {
   seed = (seed + 0x6d2b79f5) | 0;
   let value = Math.imul(seed ^ (seed >>> 15), 1 | seed);
@@ -192,26 +197,36 @@ function lamp(lit) {
   }));
 }
 
-const textures = {
-  nuke_hazard: hazard(),
-  nuke_lamp: lamp(false),
-  nuke_lamp_on: lamp(true),
-  nuke_body: noisy(YELLOW, 7, YELLOW_DARK, 0.08),
-  // Casing yellow with a black sealant seam down the middle, in both orientations: the top and bottom facets
-  // of the body ring map the seam along u, the side facets along v, giving the casing four meridian seams.
-  nuke_body_seam: withStripe(noisy(YELLOW, 7, YELLOW_DARK, 0.08), 7, 8, BLACK),
-  nuke_body_seam_h: withRow(noisy(YELLOW, 7, YELLOW_DARK, 0.08), 7, 8, BLACK),
-  nuke_seam: noisy(BLACK, 5),
-  nuke_metal: noisy(STEEL, 6, STEEL_DARK, 0.2),
-  nuke_metal_dark: noisy(STEEL_DARK, 5),
-  nuke_trefoil: trefoil(),
-  nuke_display: drawText(panel(), "88", 3, LED_DIM, 2),
-};
-for (let seconds = 1; seconds <= 10; seconds++) {
-  textures[`nuke_display_${seconds}`] = countdown(seconds);
+/** Matte red knob for the arming lever, with a soft highlight. */
+function knob() {
+  return Array.from({ length: SIZE }, (_, y) => Array.from({ length: SIZE }, (_, x) => {
+    const highlight = x >= 4 && x <= 7 && y >= 3 && y <= 6 ? 50 : 0;
+    return shade([0xc8, 0x22, 0x1c], highlight + (random() - 0.5) * 10);
+  }));
 }
 
-for (const [name, pixels] of Object.entries(textures)) {
-  writeFileSync(resolve(output, `${name}.png`), encodePng(pixels));
+const textures = {
+  nuke_knob: () => knob(),
+  nuke_hazard: () => hazard(),
+  nuke_lamp: () => lamp(false),
+  nuke_lamp_on: () => lamp(true),
+  nuke_body: () => noisy(YELLOW, 7, YELLOW_DARK, 0.08),
+  // Casing yellow with a black sealant seam down the middle, in both orientations: the top and bottom facets
+  // of the body ring map the seam along u, the side facets along v, giving the casing four meridian seams.
+  nuke_body_seam: () => withStripe(noisy(YELLOW, 7, YELLOW_DARK, 0.08), 7, 8, BLACK),
+  nuke_body_seam_h: () => withRow(noisy(YELLOW, 7, YELLOW_DARK, 0.08), 7, 8, BLACK),
+  nuke_seam: () => noisy(BLACK, 5),
+  nuke_metal: () => noisy(STEEL, 6, STEEL_DARK, 0.2),
+  nuke_metal_dark: () => noisy(STEEL_DARK, 5),
+  nuke_trefoil: () => trefoil(),
+  nuke_display: () => drawText(panel(), "88", 3, LED_DIM, 2),
+};
+for (let seconds = 1; seconds <= 10; seconds++) {
+  textures[`nuke_display_${seconds}`] = () => countdown(seconds);
+}
+
+for (const [name, generate] of Object.entries(textures)) {
+  reseed(name);
+  writeFileSync(resolve(output, `${name}.png`), encodePng(generate()));
 }
 console.log(`Wrote ${Object.keys(textures).length} textures to ${output}`);
