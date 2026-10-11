@@ -1,6 +1,22 @@
 {
   "block.ultrasplosive.nuke": "Fat Man",
+  "block.ultrasplosive.creative_nuke": "Creative Fat Man",
   "subtitles.ultrasplosive.nuke_siren": "Nuke alarm siren",
   "subtitles.ultrasplosive.nuke_blast": "Nuclear blast",
-  "subtitles.ultrasplosive.nuke_geiger": "Geiger counter clicks"
+  "subtitles.ultrasplosive.nuke_geiger": "Geiger counter clicks",
+  "screen.ultrasplosive.creative_nuke": "Creative Fat Man control panel",
+  "screen.ultrasplosive.creative_nuke.title": "FAT MAN  //  CREATIVE CONTROL",
+  "screen.ultrasplosive.creative_nuke.section_yield": "DETONATION PARAMETERS",
+  "screen.ultrasplosive.creative_nuke.yield": "YIELD  %s×   (crater r %s)",
+  "screen.ultrasplosive.creative_nuke.fuse": "FUSE  %s s",
+  "screen.ultrasplosive.creative_nuke.fallout": "FALLOUT  %s min",
+  "screen.ultrasplosive.creative_nuke.fallout_off": "FALLOUT  off",
+  "screen.ultrasplosive.creative_nuke.fires": "FIRES %s",
+  "screen.ultrasplosive.creative_nuke.crater": "CRATER %s",
+  "screen.ultrasplosive.creative_nuke.on": "ON",
+  "screen.ultrasplosive.creative_nuke.off": "OFF",
+  "screen.ultrasplosive.creative_nuke.safe": "STATUS: SAFE",
+  "screen.ultrasplosive.creative_nuke.armed": "ARMED  T-%s s",
+  "screen.ultrasplosive.creative_nuke.footer": "crater r%s d%s · blast wave %s · fires to %s blocks",
+  "screen.ultrasplosive.creative_nuke.hint": "Settings apply instantly. Redstone, fire and flint still arm it."
 }

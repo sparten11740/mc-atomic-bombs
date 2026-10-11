@@ -1,10 +1,13 @@
 package dev.ultrasplosive;
 
 import com.mojang.logging.LogUtils;
+import dev.ultrasplosive.block.CreativeNukeBlock;
+import dev.ultrasplosive.block.ModBlockEntities;
 import dev.ultrasplosive.block.ModBlocks;
 import dev.ultrasplosive.block.TntIgnition;
 import dev.ultrasplosive.client.BlastEffectsClient;
 import dev.ultrasplosive.client.BlastFogClient;
+import dev.ultrasplosive.client.CreativeNukeClient;
 import dev.ultrasplosive.explosion.BlastAftereffects;
 import dev.ultrasplosive.explosion.BlastFires;
 import dev.ultrasplosive.explosion.CraterDestruction;
@@ -12,6 +15,7 @@ import dev.ultrasplosive.explosion.FalloutGeiger;
 import dev.ultrasplosive.explosion.MushroomCloud;
 import dev.ultrasplosive.network.BlastEffectsPayload;
 import dev.ultrasplosive.network.BlastFogPayload;
+import dev.ultrasplosive.network.CreativeNukePayload;
 import dev.ultrasplosive.particle.ModParticles;
 import dev.ultrasplosive.sound.ModSounds;
 import net.neoforged.api.distmarker.Dist;
@@ -28,11 +32,14 @@ public final class Ultrasplosive {
 
     public Ultrasplosive(IEventBus modEventBus) {
         ModBlocks.register(modEventBus);
+        ModBlockEntities.register(modEventBus);
         ModSounds.register(modEventBus);
         ModParticles.register(modEventBus);
         modEventBus.addListener(BlastFogPayload::register);
         modEventBus.addListener(BlastEffectsPayload::register);
+        modEventBus.addListener(CreativeNukePayload::register);
         if (FMLEnvironment.dist == Dist.CLIENT) {
+            CreativeNukeBlock.setPanelOpener(CreativeNukeClient::openPanel);
             NeoForge.EVENT_BUS.addListener(BlastEffectsClient::onCameraAngles);
             NeoForge.EVENT_BUS.addListener(BlastEffectsClient::onRenderGui);
             NeoForge.EVENT_BUS.addListener(BlastFogClient::onRenderFog);

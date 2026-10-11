@@ -19,6 +19,11 @@ import { resolve } from "node:path";
 //   lever_off / lever_on
 //            The arming lever in its two positions. Neither is part of the base models; the "off" cubes
 //            render while the fuse is 0 and the "on" cubes while it is counting down.
+//   console  The lever's breaker box. Regular bomb only.
+//   panel    The creative bomb's control panel, in the same place. Creative bomb only.
+//
+// Two blocks are exported from the one model: "nuke" (the regular Fat Man) and "creative_nuke", which swaps the
+// casing textures for the pink creative skin and the lever for the panel. See VARIANTS.
 //
 // Rotated cubes may only rotate about one axis by a multiple of 22.5 deg within +-45 deg (Minecraft's limit).
 // They are only cut along their rotation axis; across the other two axes they stay whole in the block that
@@ -27,7 +32,22 @@ import { resolve } from "node:path";
 const source = resolve("tools/fat_man.bbmodel");
 const modelsDir = resolve("src/main/resources/assets/ultrasplosive/models/block");
 const texturesDir = resolve("src/main/resources/assets/ultrasplosive/textures/block");
-const blockstatePath = resolve("src/main/resources/assets/ultrasplosive/blockstates/nuke.json");
+const blockstatesDir = resolve("src/main/resources/assets/ultrasplosive/blockstates");
+
+const VARIANTS = [
+  { prefix: "nuke", exclude: new Set(["panel"]), textures: {} },
+  {
+    prefix: "creative_nuke",
+    exclude: new Set(["console", "lever_off", "lever_on"]),
+    textures: {
+      body: "creative_nuke_body",
+      body_seam: "creative_nuke_body_seam",
+      body_seam_h: "creative_nuke_body_seam_h",
+      hazard: "creative_nuke_hazard",
+      trefoil: "creative_nuke_trefoil",
+    },
+  },
+];
 
 const TILE = 16;
 const X_TILES = 2;
@@ -67,7 +87,12 @@ bbmodel.textures.forEach((texture, index) => {
     warnings.push(`texture nuke_${key}.png referenced by the model does not exist`);
   }
 });
-const textureLocation = key => `ultrasplosive:block/nuke_${key}`;
+for (const variant of VARIANTS) {
+  for (const file of Object.values(variant.textures)) {
+    if (!existsSync(resolve(texturesDir, `${file}.png`))) warnings.push(`variant texture ${file}.png does not exist`);
+  }
+}
+const textureLocation = (key, variant) => `ultrasplosive:block/${variant.textures[key] ?? `nuke_${key}`}`;
 
 // --- outliner: top-level group of every cube ------------------------------------------------------------
 // Blockbench 5 keeps group data in `groups` and only the tree in `outliner`; older files inline the name.
@@ -227,69 +252,16 @@ function toElement(piece, tile, extra = {}) {
   return { ...element, ...extra };
 }
 
-// --- assemble -------------------------------------------------------------------------------------------
-const baseElements = new Map(); // tile name -> elements
-const displayPieces = []; // { piece, tile }
-const lampPieces = [];
+// --- helpers shared by both variants ----------------------------------------------------------------------
 const allTiles = [];
 for (let segment = 0; segment < SEGMENTS; segment++) {
   for (const right of [false, true]) {
     for (const upper of [false, true]) {
-      const tile = { segment, right, upper };
-      allTiles.push(tile);
-      baseElements.set(tileName(tile), []);
+      allTiles.push({ segment, right, upper });
     }
   }
 }
-
-const leverElements = { off: new Map(), on: new Map() }; // state -> tile name -> elements
-const usedTextures = new Set();
-for (const cube of cubes) {
-  for (const { piece, tile } of distribute(cube)) {
-    for (const face of Object.values(piece.faces)) usedTextures.add(face.texture);
-    const leverState = LEVER_GROUPS[cube.group];
-    if (leverState) {
-      const perTile = leverElements[leverState];
-      if (!perTile.has(tileName(tile))) perTile.set(tileName(tile), []);
-      perTile.get(tileName(tile)).push(toElement(piece, tile));
-      continue;
-    }
-    baseElements.get(tileName(tile)).push(toElement(piece, tile));
-    if (cube.group === "display") displayPieces.push({ piece, tile });
-    if (cube.group === "lamp") lampPieces.push({ piece, tile });
-  }
-}
-
-const textureMap = (keys, particle = "body") => Object.fromEntries([
-  ["particle", textureLocation(particle)],
-  ...[...keys].sort().map(key => [key, textureLocation(key)]),
-]);
-
-function modelJson(elements, keys, display) {
-  return `${JSON.stringify({
-    parent: "minecraft:block/block",
-    ambientocclusion: false,
-    textures: textureMap(keys),
-    ...(display ? { display } : {}),
-    elements,
-  }, null, 2)}\n`;
-}
-
-mkdirSync(modelsDir, { recursive: true });
-for (const file of readdirSync(modelsDir)) {
-  if (/^nuke_(segment|countdown|lever)_.*\.json$|^nuke_inventory\.json$/.test(file)) unlinkSync(resolve(modelsDir, file));
-}
-
 const keysOf = elements => new Set(elements.flatMap(element => Object.values(element.faces).map(face => face.texture.slice(1))));
-for (const tile of allTiles) {
-  const elements = baseElements.get(tileName(tile));
-  writeFileSync(resolve(modelsDir, `nuke_${tileName(tile)}.json`), modelJson(elements, keysOf(elements)));
-}
-for (const [state, perTile] of Object.entries(leverElements)) {
-  for (const [name, elements] of perTile) {
-    writeFileSync(resolve(modelsDir, `nuke_lever_${state}_${name}.json`), modelJson(elements, keysOf(elements)));
-  }
-}
 
 /** Moves a one-sided piece outward along its face normal so an overlay never shares a plane with the base. */
 function pushOutward(piece) {
@@ -315,76 +287,135 @@ const retexture = (piece, from, to) => ({
     [direction, { ...face, texture: face.texture === from ? to : face.texture }])),
 });
 
-const overlayTiles = new Map(); // tile name -> tile
-for (let seconds = 1; seconds <= 10; seconds++) {
-  const perTile = new Map();
-  const add = (tile, element) => {
-    const name = tileName(tile);
-    if (!perTile.has(name)) perTile.set(name, []);
-    perTile.get(name).push(element);
-    overlayTiles.set(name, tile);
-  };
-  for (const { piece, tile } of displayPieces) {
-    const lit = retexture(pushOutward(piece), "display", `display_${seconds}`);
-    add(tile, toElement(lit, tile, { neoforge_data: FULLBRIGHT }));
+mkdirSync(modelsDir, { recursive: true });
+mkdirSync(blockstatesDir, { recursive: true });
+for (const file of readdirSync(modelsDir)) {
+  if (/^(creative_)?nuke_(segment|countdown|lever)_.*\.json$|^(creative_)?nuke_inventory\.json$/.test(file)) {
+    unlinkSync(resolve(modelsDir, file));
   }
-  if (seconds % 2 === 1) {
-    for (const { piece, tile } of lampPieces) {
-      const lit = retexture(inflate(piece), "lamp", "lamp_on");
+}
+
+function exportVariant(variant) {
+  const { prefix } = variant;
+  const include = cubes.filter(cube => !variant.exclude.has(cube.group));
+  const textureMap = (keys, particle = "body") => Object.fromEntries([
+    ["particle", textureLocation(particle, variant)],
+    ...[...keys].sort().map(key => [key, textureLocation(key, variant)]),
+  ]);
+  const modelJson = (elements, keys, display) => `${JSON.stringify({
+    parent: "minecraft:block/block",
+    ambientocclusion: false,
+    textures: textureMap(keys),
+    ...(display ? { display } : {}),
+    elements,
+  }, null, 2)}\n`;
+
+  // --- assemble ---------------------------------------------------------------------------------------------
+  const baseElements = new Map(allTiles.map(tile => [tileName(tile), []]));
+  const displayPieces = []; // { piece, tile }
+  const lampPieces = [];
+  const leverElements = { off: new Map(), on: new Map() }; // state -> tile name -> elements
+  const usedTextures = new Set();
+  for (const cube of include) {
+    for (const { piece, tile } of distribute(cube)) {
+      for (const face of Object.values(piece.faces)) usedTextures.add(face.texture);
+      const leverState = LEVER_GROUPS[cube.group];
+      if (leverState) {
+        const perTile = leverElements[leverState];
+        if (!perTile.has(tileName(tile))) perTile.set(tileName(tile), []);
+        perTile.get(tileName(tile)).push(toElement(piece, tile));
+        continue;
+      }
+      baseElements.get(tileName(tile)).push(toElement(piece, tile));
+      if (cube.group === "display") displayPieces.push({ piece, tile });
+      if (cube.group === "lamp") lampPieces.push({ piece, tile });
+    }
+  }
+
+  for (const tile of allTiles) {
+    const elements = baseElements.get(tileName(tile));
+    writeFileSync(resolve(modelsDir, `${prefix}_${tileName(tile)}.json`), modelJson(elements, keysOf(elements)));
+  }
+  for (const [state, perTile] of Object.entries(leverElements)) {
+    for (const [name, elements] of perTile) {
+      writeFileSync(resolve(modelsDir, `${prefix}_lever_${state}_${name}.json`), modelJson(elements, keysOf(elements)));
+    }
+  }
+
+  // --- countdown overlays -----------------------------------------------------------------------------------
+  const overlayTiles = new Map(); // tile name -> tile
+  for (let seconds = 1; seconds <= 10; seconds++) {
+    const perTile = new Map();
+    const add = (tile, element) => {
+      const name = tileName(tile);
+      if (!perTile.has(name)) perTile.set(name, []);
+      perTile.get(name).push(element);
+      overlayTiles.set(name, tile);
+    };
+    for (const { piece, tile } of displayPieces) {
+      const lit = retexture(pushOutward(piece), "display", `display_${seconds}`);
       add(tile, toElement(lit, tile, { neoforge_data: FULLBRIGHT }));
     }
+    if (seconds % 2 === 1) {
+      for (const { piece, tile } of lampPieces) {
+        const lit = retexture(inflate(piece), "lamp", "lamp_on");
+        add(tile, toElement(lit, tile, { neoforge_data: FULLBRIGHT }));
+      }
+    }
+    for (const [name, elements] of perTile) {
+      writeFileSync(resolve(modelsDir, `${prefix}_countdown_${seconds}_${name}.json`), modelJson(elements, keysOf(elements)));
+    }
   }
-  for (const [name, elements] of perTile) {
-    writeFileSync(resolve(modelsDir, `nuke_countdown_${seconds}_${name}.json`), modelJson(elements, keysOf(elements)));
+
+  // --- inventory model: the whole bomb shrunk into one block, lever at rest ----------------------------------
+  const INVENTORY_SCALE = 0.4;
+  const inventoryElements = include.filter(cube => cube.group !== "lever_on").map(cube => {
+    const scale = value => [
+      8 + (value[0] - 16) * INVENTORY_SCALE,
+      8 + (value[1] - 16) * INVENTORY_SCALE,
+      8 + (value[2] + 16) * INVENTORY_SCALE,
+    ];
+    const piece = { ...cube, from: scale(cube.from), to: scale(cube.to) };
+    if (cube.rot) piece.rot = { ...cube.rot, origin: scale(cube.rot.origin) };
+    return toElement(piece, { right: false, upper: false, segment: 0 });
+  });
+  writeFileSync(resolve(modelsDir, `${prefix}_inventory.json`), modelJson(inventoryElements, usedTextures, {
+    gui: { rotation: [25, 225, 0], translation: [0, 0, 0], scale: [0.58, 0.58, 0.58] },
+    ground: { translation: [0, 3, 0], scale: [0.3, 0.3, 0.3] },
+    fixed: { rotation: [0, 180, 0], scale: [0.5, 0.5, 0.5] },
+    firstperson_righthand: { rotation: [0, 225, 0], translation: [0, 2, 0], scale: [0.4, 0.4, 0.4] },
+    thirdperson_righthand: { rotation: [75, 225, 0], translation: [0, 2, 0], scale: [0.35, 0.35, 0.35] },
+  }));
+
+  // --- blockstate -------------------------------------------------------------------------------------------
+  const rotations = { north: 0, east: 90, south: 180, west: 270 };
+  const multipart = [];
+  for (const [facing, rotation] of Object.entries(rotations)) {
+    const apply = model => ({ model: `ultrasplosive:block/${model}`, ...(rotation ? { y: rotation } : {}) });
+    for (const tile of allTiles) {
+      const when = { facing, segment: String(tile.segment), right: String(tile.right), upper: String(tile.upper) };
+      multipart.push({ when, apply: apply(`${prefix}_${tileName(tile)}`) });
+      if (leverElements.off.has(tileName(tile))) {
+        multipart.push({ when: { ...when, fuse: "0" }, apply: apply(`${prefix}_lever_off_${tileName(tile)}`) });
+      }
+      if (leverElements.on.has(tileName(tile))) {
+        const counting = Array.from({ length: 10 }, (_, index) => index + 1).join("|");
+        multipart.push({ when: { ...when, fuse: counting }, apply: apply(`${prefix}_lever_on_${tileName(tile)}`) });
+      }
+      if (!overlayTiles.has(tileName(tile))) continue;
+      for (let seconds = 1; seconds <= 10; seconds++) {
+        if (!existsSync(resolve(modelsDir, `${prefix}_countdown_${seconds}_${tileName(tile)}.json`))) continue;
+        multipart.push({ when: { ...when, fuse: String(seconds) }, apply: apply(`${prefix}_countdown_${seconds}_${tileName(tile)}`) });
+      }
+    }
   }
+  writeFileSync(resolve(blockstatesDir, `${prefix}.json`), `${JSON.stringify({ multipart }, null, 2)}\n`);
+
+  const elementCount = [...baseElements.values()].reduce((sum, elements) => sum + elements.length, 0);
+  console.log(`${prefix}: ${include.length} cubes as ${elementCount} elements across ${allTiles.length} block models, `
+    + `${overlayTiles.size} tiles carry countdown overlays, ${leverElements.off.size} carry the lever, `
+    + `${usedTextures.size} textures used.`);
 }
 
-// --- inventory model: the whole bomb shrunk into one block, lever at rest ----------------------------------
-const INVENTORY_SCALE = 0.4;
-const inventoryElements = cubes.filter(cube => cube.group !== "lever_on").map(cube => {
-  const scale = value => [
-    8 + (value[0] - 16) * INVENTORY_SCALE,
-    8 + (value[1] - 16) * INVENTORY_SCALE,
-    8 + (value[2] + 16) * INVENTORY_SCALE,
-  ];
-  const piece = { ...cube, from: scale(cube.from), to: scale(cube.to) };
-  if (cube.rot) piece.rot = { ...cube.rot, origin: scale(cube.rot.origin) };
-  return toElement(piece, { right: false, upper: false, segment: 0 });
-});
-writeFileSync(resolve(modelsDir, "nuke_inventory.json"), modelJson(inventoryElements, usedTextures, {
-  gui: { rotation: [25, 225, 0], translation: [0, 0, 0], scale: [0.58, 0.58, 0.58] },
-  ground: { translation: [0, 3, 0], scale: [0.3, 0.3, 0.3] },
-  fixed: { rotation: [0, 180, 0], scale: [0.5, 0.5, 0.5] },
-  firstperson_righthand: { rotation: [0, 225, 0], translation: [0, 2, 0], scale: [0.4, 0.4, 0.4] },
-  thirdperson_righthand: { rotation: [75, 225, 0], translation: [0, 2, 0], scale: [0.35, 0.35, 0.35] },
-}));
-
-// --- blockstate -------------------------------------------------------------------------------------------
-const rotations = { north: 0, east: 90, south: 180, west: 270 };
-const multipart = [];
-for (const [facing, rotation] of Object.entries(rotations)) {
-  const apply = model => ({ model: `ultrasplosive:block/${model}`, ...(rotation ? { y: rotation } : {}) });
-  for (const tile of allTiles) {
-    const when = { facing, segment: String(tile.segment), right: String(tile.right), upper: String(tile.upper) };
-    multipart.push({ when, apply: apply(`nuke_${tileName(tile)}`) });
-    if (leverElements.off.has(tileName(tile))) {
-      multipart.push({ when: { ...when, fuse: "0" }, apply: apply(`nuke_lever_off_${tileName(tile)}`) });
-    }
-    if (leverElements.on.has(tileName(tile))) {
-      const counting = Array.from({ length: 10 }, (_, index) => index + 1).join("|");
-      multipart.push({ when: { ...when, fuse: counting }, apply: apply(`nuke_lever_on_${tileName(tile)}`) });
-    }
-    if (!overlayTiles.has(tileName(tile))) continue;
-    for (let seconds = 1; seconds <= 10; seconds++) {
-      if (!existsSync(resolve(modelsDir, `nuke_countdown_${seconds}_${tileName(tile)}.json`))) continue;
-      multipart.push({ when: { ...when, fuse: String(seconds) }, apply: apply(`nuke_countdown_${seconds}_${tileName(tile)}`) });
-    }
-  }
-}
-writeFileSync(blockstatePath, `${JSON.stringify({ multipart }, null, 2)}\n`);
-
-const elementCount = [...baseElements.values()].reduce((sum, elements) => sum + elements.length, 0);
-console.log(`Exported ${cubes.length} cubes as ${elementCount} elements across ${allTiles.length} block models, `
-  + `${overlayTiles.size} tiles carry countdown overlays, ${leverElements.off.size} carry the lever, `
-  + `${usedTextures.size} textures used.`);
+for (const variant of VARIANTS) exportVariant(variant);
 for (const warning of [...new Set(warnings)]) console.warn(`warning: ${warning}`);

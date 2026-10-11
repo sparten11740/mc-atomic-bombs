@@ -21,15 +21,22 @@ Rules the model has to follow (the exporter fails with a message otherwise):
 
 - Cubes rotate about at most one axis, by ±22.5° or ±45°. Rotated cubes are only cut along their rotation
   axis and may overhang into neighbouring blocks by up to 16 px.
-- Group names carry meaning: cubes in `display` get the lit countdown digits; the cube in `lamp` is the
-  beacon lens that blinks on odd seconds. Both render fullbright during the countdown.
+- Group names carry meaning: cubes in `display` get the lit countdown digits; cubes in `lamp` are beacon
+  lenses that blink on odd seconds. Both render fullbright during the countdown. `lever_off` and
+  `lever_on` are the arming lever's two positions, shown depending on the fuse. `console` (the lever's
+  box) belongs to the regular bomb only, `panel` (the control screen) to the creative bomb only.
 - Face UVs use the 16x16 project resolution. Faces that get cut have their UVs sliced proportionally.
+
+The same model is exported twice: as `nuke` and as `creative_nuke`, the latter with the pink creative
+textures swapped in (see `VARIANTS` in the exporter). `lever_on` and `panel` are hidden in Blockbench by
+default so the resting bomb is what you see; hidden cubes are still exported.
 
 ## Textures
 
 `generate_nuke_textures.mjs` writes the 16x16 block textures (casing, seams, steel, trefoil, hazard stripes,
-beacon lens and the ten countdown digit panels). The output is deterministic, so regenerate freely; the
-textures are ordinary PNGs and can also just be painted by hand.
+beacon lens, the ten countdown digit panels, the creative skin) and the GUI textures for the creative control
+panel. The output is deterministic and seeded per texture, so regenerate freely; the textures are ordinary
+PNGs and can also just be painted by hand.
 
 ## Audio
 

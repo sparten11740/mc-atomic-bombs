@@ -32,6 +32,22 @@ public final class ModBlocks {
         new Item.Properties()
     );
 
+    /** Pink-and-black creative variant with a control panel for yield, fuse and the rest. */
+    public static final DeferredBlock<CreativeNukeBlock> CREATIVE_NUKE = BLOCKS.registerBlock(
+        "creative_nuke",
+        CreativeNukeBlock::new,
+        BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_MAGENTA)
+            .strength(4.0F, 1200.0F)
+            .sound(SoundType.METAL)
+            .noOcclusion()
+    );
+    public static final DeferredItem<BlockItem> CREATIVE_NUKE_ITEM = ITEMS.registerSimpleBlockItem(
+        "creative_nuke",
+        CREATIVE_NUKE,
+        new Item.Properties()
+    );
+
     private ModBlocks() {
     }
 
@@ -44,6 +60,7 @@ public final class ModBlocks {
     private static void addToCreativeTab(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.REDSTONE_BLOCKS) {
             event.accept(NUKE_ITEM);
+            event.accept(CREATIVE_NUKE_ITEM);
         }
     }
 }
