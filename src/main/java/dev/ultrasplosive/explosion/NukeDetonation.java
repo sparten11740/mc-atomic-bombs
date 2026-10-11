@@ -3,8 +3,11 @@ package dev.ultrasplosive.explosion;
 import dev.ultrasplosive.block.NukeBlock;
 import dev.ultrasplosive.network.BlastGloomPayload;
 import dev.ultrasplosive.sound.ModSounds;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -25,6 +28,8 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Kicks off every part of a nuclear detonation at a point, sized by the given settings. */
@@ -40,11 +45,55 @@ public final class NukeDetonation {
     private static final int GLOOM_PER_YIELD_TICKS = 20 * 30;
     private static final int STORM_BASE_TICKS = 20 * 120;
     private static final int STORM_PER_YIELD_TICKS = 20 * 60;
+    /**
+     * Bombs set off by another blast. Each is consumed at once (its blocks are gone) but its own detonation waits
+     * for a later tick, one per tick: a field of bombs then goes off as a rapid ripple instead of every blast
+     * running inside the one before it, which froze the server and could overflow the stack.
+     */
+    private static final Map<ServerLevel, ArrayDeque<Queued>> QUEUED = new IdentityHashMap<>();
+    private static boolean detonating;
+
+    private record Queued(Vec3 center, NukeSettings settings) {
+    }
 
     private NukeDetonation() {
     }
 
     public static void detonate(ServerLevel level, Vec3 center, NukeSettings settings) {
+        if (detonating) {
+            QUEUED.computeIfAbsent(level, ignored -> new ArrayDeque<>()).add(new Queued(center, settings));
+            return;
+        }
+        detonating = true;
+        try {
+            run(level, center, settings);
+        } finally {
+            detonating = false;
+        }
+    }
+
+    public static void onLevelTick(LevelTickEvent.Post event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) {
+            return;
+        }
+        ArrayDeque<Queued> queue = QUEUED.get(level);
+        if (queue == null) {
+            return;
+        }
+        Queued next = queue.poll();
+        if (queue.isEmpty()) {
+            QUEUED.remove(level);
+        }
+        detonate(level, next.center(), next.settings());
+    }
+
+    public static void onLevelUnload(LevelEvent.Unload event) {
+        if (event.getLevel() instanceof ServerLevel level) {
+            QUEUED.remove(level);
+        }
+    }
+
+    private static void run(ServerLevel level, Vec3 center, NukeSettings settings) {
         BlastEnvironment environment = BlastEnvironment.measure(level, center, settings);
         BlastEffects.trigger(level, center, settings);
         // The vanilla explosion only hurts entities (no block damage); its power grows gently with yield.
@@ -143,7 +192,8 @@ public final class NukeDetonation {
                 }
             }
         }
-        // Each detonation removes its own sixteen blocks, so later entries for the same bomb find air and skip.
+        // Each bomb removes its own sixteen blocks as it is set off, so later entries for the same bomb find air
+        // and skip; its blast is queued (see QUEUED) rather than run inside this one.
         for (BlockPos pos : found) {
             BlockState state = level.getBlockState(pos);
             if (state.getBlock() instanceof NukeBlock nuke) {
