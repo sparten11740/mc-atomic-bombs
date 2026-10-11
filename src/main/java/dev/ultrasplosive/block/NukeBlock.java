@@ -21,6 +21,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -64,6 +65,8 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
 
     /** The display has panels for 1..10, so the FUSE property never shows more than that. */
     static final int FUSE_DISPLAY_MAX = 10;
+    /** Projectiles at least this fast (blocks per tick) count as shells; arrows top out around 3. */
+    private static final double SHELL_SPEED = 3.5;
     private static final int REMOVE_FLAGS = Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS;
     private static final ThreadLocal<Boolean> REMOVING = ThreadLocal.withInitial(() -> false);
     // The casing is 27.5 px across and sits on a cradle that reaches the ground, so each half-tile is solid from
@@ -262,6 +265,25 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
     @Override
     public void onCaughtFire(BlockState state, Level level, BlockPos pos, @Nullable Direction face, @Nullable LivingEntity igniter) {
         ignite(level, pos, state);
+    }
+
+    /**
+     * Like TNT, a burning projectile arms the bomb. Anything heavy and fast, a cannon shell rather than an arrow,
+     * sets it off outright.
+     */
+    @Override
+    protected void onProjectileHit(Level level, BlockState state, BlockHitResult hit, Projectile projectile) {
+        if (!(level instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        BlockPos pos = hit.getBlockPos();
+        double speed = projectile.getDeltaMovement().length();
+        boolean heavy = projectile.getBbWidth() >= 0.5F || speed >= SHELL_SPEED;
+        if (heavy) {
+            detonateNow(serverLevel, pos, state);
+        } else if (projectile.isOnFire()) {
+            ignite(level, pos, state);
+        }
     }
 
     private boolean hasIgnitionSource(Level level, BlockPos pos) {
