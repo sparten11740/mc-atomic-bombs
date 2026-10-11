@@ -62,6 +62,8 @@ public final class Tsunami {
     private static final int RUNUP_HEIGHT = 3;
     private static final int RUNUP_LEVEL = 2;
     private static final int MAX_ACTIVE = 3;
+    /** Length of ring the entity search covers with one box. */
+    private static final double ARC_LENGTH = 32.0;
     private static final Map<ServerLevel, List<Wave>> ACTIVE = new IdentityHashMap<>();
 
     private Tsunami() {
@@ -236,20 +238,35 @@ public final class Tsunami {
             }
         }
 
-        /** Anything afloat in the band the crest just crossed is carried outward and lifted. */
+        /**
+         * Anything afloat in the band the crest just crossed is carried outward and lifted. The band is searched
+         * as a chain of small boxes along the ring rather than one box over the whole disc, which at full range
+         * meant walking every entity section in a square 560 blocks across.
+         */
         private void shoveEntities(ServerLevel level, double previous) {
-            AABB band = new AABB(center.x - radius, seaLevel - 3, center.z - radius, center.x + radius, seaLevel + 6, center.z + radius);
-            for (Entity entity : level.getEntities((Entity) null, band, e -> !pushed.contains(e.getUUID()))) {
-                double dx = entity.getX() - center.x;
-                double dz = entity.getZ() - center.z;
-                double distance = Math.hypot(dx, dz);
-                if (distance < previous - 2 || distance > radius + 2 || entity.isSpectator()) {
-                    continue;
+            double inner = Math.max(0.0, previous - 2);
+            double outer = radius + 2;
+            // A multiple of four keeps every arc inside one quadrant, so its corners bound it.
+            int arcs = 4 * Math.max(2, (int) Math.ceil(Mth.TWO_PI * outer / ARC_LENGTH / 4));
+            for (int i = 0; i < arcs; i++) {
+                double from = i * Mth.TWO_PI / arcs;
+                double to = (i + 1) * Mth.TWO_PI / arcs;
+                double x0 = Math.min(Math.min(Math.cos(from) * inner, Math.cos(to) * inner), Math.min(Math.cos(from) * outer, Math.cos(to) * outer));
+                double x1 = Math.max(Math.max(Math.cos(from) * inner, Math.cos(to) * inner), Math.max(Math.cos(from) * outer, Math.cos(to) * outer));
+                double z0 = Math.min(Math.min(Math.sin(from) * inner, Math.sin(to) * inner), Math.min(Math.sin(from) * outer, Math.sin(to) * outer));
+                double z1 = Math.max(Math.max(Math.sin(from) * inner, Math.sin(to) * inner), Math.max(Math.sin(from) * outer, Math.sin(to) * outer));
+                AABB box = new AABB(center.x + x0, seaLevel - 3, center.z + z0, center.x + x1, seaLevel + 6, center.z + z1);
+                for (Entity entity : level.getEntities((Entity) null, box, e -> !e.isSpectator() && !pushed.contains(e.getUUID()))) {
+                    double dx = entity.getX() - center.x;
+                    double dz = entity.getZ() - center.z;
+                    double distance = Math.hypot(dx, dz);
+                    if (distance < inner || distance > outer || !pushed.add(entity.getUUID())) {
+                        continue;
+                    }
+                    double push = 0.9 * heightScale;
+                    entity.push(dx / distance * push, 0.45 * heightScale, dz / distance * push);
+                    entity.hurtMarked = true;
                 }
-                pushed.add(entity.getUUID());
-                double push = 0.9 * heightScale;
-                entity.push(dx / distance * push, 0.45 * heightScale, dz / distance * push);
-                entity.hurtMarked = true;
             }
         }
     }
