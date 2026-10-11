@@ -79,6 +79,12 @@ public final class CraterDestruction {
     /** Wall time per tick, whatever the crater size: larger craters get more blocks per tick, never more time. */
     private static final long WORK_BUDGET_NANOS = 15_000_000L;
     private static final int UPDATE_FLAGS = Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS;
+    /**
+     * Inside the bowl a removed block's neighbours are removed too, a tick or two later, so telling them about it
+     * is wasted work. Only the bowl's outer wall and each column's top block notify their neighbours, so the
+     * terrain around the crater (water, sand, torches on the edge) still reacts.
+     */
+    private static final int INTERIOR_FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
     private static final Logger LOGGER = LogUtils.getLogger();
     /**
      * Columns around ground zero, nearest first, each packed as two signed 16-bit offsets. One table serves every
@@ -204,6 +210,8 @@ public final class CraterDestruction {
         private int columnIndex;
         private int waveTicks;
         private int y = Integer.MAX_VALUE;
+        /** The y the current column started at; its first block is the top of the cut and updates neighbours. */
+        private int columnTop;
         /** Top water block of the column being dug, or MIN_VALUE on dry land; the bowl refills up to it. */
         private int columnWaterTop = Integer.MIN_VALUE;
         private int removedBlocks;
@@ -301,6 +309,7 @@ public final class CraterDestruction {
                 int columnZ = center.getZ() + column.dz();
                 if (y == Integer.MAX_VALUE) {
                     y = center.getY() + Math.max(3, (int) Math.round(upwardHeight * falloff));
+                    columnTop = y;
                     columnWaterTop = waterTopAt(level, columnX, columnZ);
                 }
                 if (y < center.getY() - columnDepth) {
@@ -326,9 +335,10 @@ public final class CraterDestruction {
                         boolean alreadyWater = underWater && state.getFluidState().is(FluidTags.WATER) && state.getBlock() == Blocks.WATER;
                         if (!state.isAir() && !alreadyWater) {
                             BlockState replacement = underWater ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState();
+                            boolean wall = y == columnTop || column.distanceSquared() > (radius - 2) * (radius - 2);
                             if (state.getDestroySpeed(level, pos) < 0) {
                                 unbreakableBlocks++;
-                            } else if (level.setBlock(pos, replacement, UPDATE_FLAGS)) {
+                            } else if (level.setBlock(pos, replacement, wall ? UPDATE_FLAGS : INTERIOR_FLAGS)) {
                                 changed++;
                                 removedBlocks++;
                             }
