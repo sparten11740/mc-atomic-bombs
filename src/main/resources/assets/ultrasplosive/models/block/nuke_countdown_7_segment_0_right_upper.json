@@ -1,0 +1,101 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "ultrasplosive:block/nuke_body",
+    "display_7": "ultrasplosive:block/nuke_display_7",
+    "lamp_on": "ultrasplosive:block/nuke_lamp_on"
+  },
+  "elements": [
+    {
+      "from": [
+        11.05,
+        0,
+        0
+      ],
+      "to": [
+        11.35,
+        6.5,
+        2.5
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            0,
+            4,
+            10.4
+          ],
+          "texture": "#display_7"
+        }
+      },
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      }
+    },
+    {
+      "from": [
+        -0.05,
+        13.45,
+        3.95
+      ],
+      "to": [
+        1.05,
+        15.55,
+        6.05
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            8,
+            16
+          ],
+          "texture": "#lamp_on"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#lamp_on"
+        },
+        "south": {
+          "uv": [
+            8,
+            0,
+            16,
+            16
+          ],
+          "texture": "#lamp_on"
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            16,
+            16
+          ],
+          "texture": "#lamp_on"
+        },
+        "down": {
+          "uv": [
+            8,
+            0,
+            16,
+            16
+          ],
+          "texture": "#lamp_on"
+        }
+      },
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      }
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "ultrasplosive:block/nuke_body",
+    "display_8": "ultrasplosive:block/nuke_display_8"
+  },
+  "elements": [
+    {
+      "from": [
+        4.65,
+        0,
+        0
+      ],
+      "to": [
+        4.95,
+        6.5,
+        2.5
+      ],
+      "faces": {
+        "west": {
+          "uv": [
+            12,
+            0,
+            16,
+            10.4
+          ],
+          "texture": "#display_8"
+        }
+      },
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      }
+    }
+  ]
+}

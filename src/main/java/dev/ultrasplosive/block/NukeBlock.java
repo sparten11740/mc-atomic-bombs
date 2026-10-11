@@ -54,14 +54,16 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
     private static final int FUSE_SECONDS = 10;
     private static final int REMOVE_FLAGS = Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS;
     private static final ThreadLocal<Boolean> REMOVING = ThreadLocal.withInitial(() -> false);
-    private static final VoxelShape WEST_LOWER = Block.box(4, 2, 1, 16, 16, 15);
-    private static final VoxelShape EAST_LOWER = Block.box(0, 2, 1, 12, 16, 15);
-    private static final VoxelShape NORTH_LOWER = Block.box(1, 2, 4, 15, 16, 16);
-    private static final VoxelShape SOUTH_LOWER = Block.box(1, 2, 0, 15, 16, 12);
-    private static final VoxelShape WEST_UPPER = Block.box(4, 0, 1, 16, 13, 15);
-    private static final VoxelShape EAST_UPPER = Block.box(0, 0, 1, 12, 13, 15);
-    private static final VoxelShape NORTH_UPPER = Block.box(1, 0, 4, 15, 13, 16);
-    private static final VoxelShape SOUTH_UPPER = Block.box(1, 0, 0, 15, 13, 12);
+    // The casing is 27.5 px across and sits on a cradle that reaches the ground, so each half-tile is solid from
+    // the floor up, inset 2 px on the outer side, and the upper tiles stop just above the casing's top.
+    private static final VoxelShape WEST_LOWER = Block.box(2, 0, 0, 16, 16, 16);
+    private static final VoxelShape EAST_LOWER = Block.box(0, 0, 0, 14, 16, 16);
+    private static final VoxelShape NORTH_LOWER = Block.box(0, 0, 2, 16, 16, 16);
+    private static final VoxelShape SOUTH_LOWER = Block.box(0, 0, 0, 16, 16, 14);
+    private static final VoxelShape WEST_UPPER = Block.box(2, 0, 0, 16, 15, 16);
+    private static final VoxelShape EAST_UPPER = Block.box(0, 0, 0, 14, 15, 16);
+    private static final VoxelShape NORTH_UPPER = Block.box(0, 0, 2, 16, 15, 16);
+    private static final VoxelShape SOUTH_UPPER = Block.box(0, 0, 0, 16, 15, 14);
 
     public NukeBlock(BlockBehaviour.Properties properties) {
         super(properties);
