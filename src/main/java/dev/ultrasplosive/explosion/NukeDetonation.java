@@ -12,9 +12,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Interaction;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Marker;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -85,7 +88,7 @@ public final class NukeDetonation {
                     if (!living.hurt(level.damageSources().explosion(null, null), 1000.0F)) {
                         continue;
                     }
-                } else if (!(entity instanceof Player)) {
+                } else if (!(entity instanceof Player) && !isTechnical(entity)) {
                     entity.discard();
                 }
                 level.sendParticles(ParticleTypes.LARGE_SMOKE, entity.getX(), entity.getY(0.5), entity.getZ(),
@@ -95,6 +98,11 @@ public final class NukeDetonation {
                 living.igniteForSeconds(seconds);
             }
         }
+    }
+
+    /** Invisible helper entities that maps and command setups rely on; the fireball is not meant to wipe those. */
+    private static boolean isTechnical(Entity entity) {
+        return entity instanceof Marker || entity instanceof Display || entity instanceof Interaction;
     }
 
     /**
