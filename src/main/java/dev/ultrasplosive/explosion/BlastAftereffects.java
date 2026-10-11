@@ -6,10 +6,13 @@ import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.core.Holder;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -23,6 +26,8 @@ public final class BlastAftereffects {
     // Matches the visual blast wave in MushroomCloud so entities are thrown as the dust wall reaches them.
     private static final double KNOCKBACK_RADIUS = 160.0;
     private static final double DISTANT_SOUND_RADIUS = 192.0;
+    private static final double RUMBLE_RADIUS = 400.0;
+    private static final int RUMBLE_LAG_TICKS = 25;
     private static final int SHOCKWAVE_TICKS = 70;
     private static final int MAX_ACTIVE_BLASTS = 4;
     private static final int MAX_TARGET_ENTITIES = 512;
@@ -62,7 +67,7 @@ public final class BlastAftereffects {
         }
     }
 
-    private record DelayedSound(ServerPlayer player, int tick) {
+    private record DelayedSound(ServerPlayer player, int tick, Holder<SoundEvent> sound, float volume, float pitch, boolean atListener) {
     }
 
     private static final class Blast {
@@ -82,10 +87,18 @@ public final class BlastAftereffects {
             if (targets.size() > MAX_TARGET_ENTITIES) {
                 targets.subList(MAX_TARGET_ENTITIES, targets.size()).clear();
             }
+            double rumbleRadius = settings.scale(RUMBLE_RADIUS);
             for (ServerPlayer player : level.players()) {
                 double distance = player.position().distanceTo(center);
                 if (distance >= 16.0 && distance <= distantSoundRadius) {
-                    pendingSounds.add(new DelayedSound(player, (int) Math.ceil(distance / 8.0)));
+                    pendingSounds.add(new DelayedSound(player, (int) Math.ceil(distance / 8.0), ModSounds.NUKE_BLAST_DISTANT, 1.0F, 1.0F, false));
+                }
+                if (distance <= rumbleRadius) {
+                    // Sound lags light: the rumble rolls in a beat after the crack, and the further out the listener
+                    // the more the rumble dominates what they hear.
+                    float volume = (float) Mth.clamp(0.45 + 0.75 * (distance / rumbleRadius), 0.45, 1.2);
+                    int delay = (int) Math.ceil(distance / 8.0) + RUMBLE_LAG_TICKS;
+                    pendingSounds.add(new DelayedSound(player, delay, ModSounds.NUKE_RUMBLE, volume, 0.9F + level.random.nextFloat() * 0.2F, true));
                 }
             }
         }
@@ -125,10 +138,14 @@ public final class BlastAftereffects {
             for (Iterator<DelayedSound> iterator = pendingSounds.iterator(); iterator.hasNext();) {
                 DelayedSound sound = iterator.next();
                 if (sound.tick() <= age) {
-                    if (sound.player().level() == level && !sound.player().isRemoved()) {
-                        sound.player().connection.send(new ClientboundSoundPacket(
-                            ModSounds.NUKE_BLAST_DISTANT, SoundSource.BLOCKS,
-                            center.x, center.y, center.z, 1.0F, 1.0F, level.random.nextLong()
+                    ServerPlayer player = sound.player();
+                    if (player.level() == level && !player.isRemoved()) {
+                        // Positional sounds play from ground zero; the rumble is felt everywhere and plays at the ear.
+                        double x = sound.atListener() ? player.getX() : center.x;
+                        double y = sound.atListener() ? player.getEyeY() : center.y;
+                        double z = sound.atListener() ? player.getZ() : center.z;
+                        player.connection.send(new ClientboundSoundPacket(
+                            sound.sound(), SoundSource.BLOCKS, x, y, z, sound.volume(), sound.pitch(), level.random.nextLong()
                         ));
                     }
                     iterator.remove();

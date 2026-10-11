@@ -1,0 +1,98 @@
+package dev.ultrasplosive.client;
+
+import javax.annotation.Nullable;
+import net.minecraft.client.resources.sounds.Sound;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.sounds.SoundManager;
+import net.minecraft.client.sounds.WeighedSoundEvents;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundSource;
+
+/** A sound as heard through blast-deafened ears: the original, quieter and a touch lower. */
+final class MuffledSound implements SoundInstance {
+    private final SoundInstance original;
+    private final float volumeScale;
+    private final float pitchScale;
+
+    MuffledSound(SoundInstance original, float volumeScale, float pitchScale) {
+        this.original = original;
+        this.volumeScale = volumeScale;
+        this.pitchScale = pitchScale;
+    }
+
+    @Override
+    public ResourceLocation getLocation() {
+        return original.getLocation();
+    }
+
+    @Nullable
+    @Override
+    public WeighedSoundEvents resolve(SoundManager manager) {
+        return original.resolve(manager);
+    }
+
+    @Override
+    public Sound getSound() {
+        return original.getSound();
+    }
+
+    @Override
+    public SoundSource getSource() {
+        return original.getSource();
+    }
+
+    @Override
+    public boolean isLooping() {
+        return original.isLooping();
+    }
+
+    @Override
+    public boolean isRelative() {
+        return original.isRelative();
+    }
+
+    @Override
+    public int getDelay() {
+        return original.getDelay();
+    }
+
+    @Override
+    public float getVolume() {
+        return original.getVolume() * volumeScale;
+    }
+
+    @Override
+    public float getPitch() {
+        return original.getPitch() * pitchScale;
+    }
+
+    @Override
+    public double getX() {
+        return original.getX();
+    }
+
+    @Override
+    public double getY() {
+        return original.getY();
+    }
+
+    @Override
+    public double getZ() {
+        return original.getZ();
+    }
+
+    @Override
+    public Attenuation getAttenuation() {
+        return original.getAttenuation();
+    }
+
+    @Override
+    public boolean canStartSilent() {
+        return original.canStartSilent();
+    }
+
+    @Override
+    public boolean canPlaySound() {
+        return original.canPlaySound();
+    }
+}

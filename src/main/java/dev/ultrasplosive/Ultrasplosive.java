@@ -51,6 +51,7 @@ public final class Ultrasplosive {
             modEventBus.addListener(GloomOverworldEffects::register);
             NeoForge.EVENT_BUS.addListener(BlastEffectsClient::onCameraAngles);
             NeoForge.EVENT_BUS.addListener(BlastEffectsClient::onRenderGui);
+            NeoForge.EVENT_BUS.addListener(BlastEffectsClient::onPlaySound);
             NeoForge.EVENT_BUS.addListener(BlastFogClient::onRenderFog);
             NeoForge.EVENT_BUS.addListener(BlastFogClient::onFogColor);
             NeoForge.EVENT_BUS.addListener(BlastGloomClient::onFogColor);

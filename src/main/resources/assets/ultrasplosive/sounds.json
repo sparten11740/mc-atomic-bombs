@@ -37,5 +37,30 @@
         "name": "ultrasplosive:nuke_geiger"
       }
     ]
+  },
+  "nuke_wind": {
+    "subtitle": "subtitles.ultrasplosive.nuke_wind",
+    "sounds": [
+      {
+        "name": "ultrasplosive:nuke_wind"
+      }
+    ]
+  },
+  "nuke_rumble": {
+    "subtitle": "subtitles.ultrasplosive.nuke_rumble",
+    "sounds": [
+      {
+        "name": "ultrasplosive:nuke_rumble",
+        "stream": true
+      }
+    ]
+  },
+  "nuke_tinnitus": {
+    "subtitle": "subtitles.ultrasplosive.nuke_tinnitus",
+    "sounds": [
+      {
+        "name": "ultrasplosive:nuke_tinnitus"
+      }
+    ]
   }
 }

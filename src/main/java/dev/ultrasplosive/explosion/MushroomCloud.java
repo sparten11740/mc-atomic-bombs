@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import dev.ultrasplosive.particle.ModParticles;
+import dev.ultrasplosive.sound.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
@@ -17,6 +18,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -160,7 +162,7 @@ public final class MushroomCloud {
             RandomSource random = level.random;
             if (age <= SHOCKWAVE_TICKS) {
                 emitShockwave(level, viewers, random);
-                pushPlayers(viewers);
+                pushPlayers(level, viewers);
             }
             if (age >= WILSON_START_TICKS && age <= WILSON_END_TICKS) {
                 emitWilsonCloud(level, viewers, random);
@@ -529,13 +531,22 @@ public final class MushroomCloud {
             return Mth.clamp(surface, center.y - down, center.y + up);
         }
 
-        private void pushPlayers(List<ServerPlayer> viewers) {
+        private void pushPlayers(ServerLevel level, List<ServerPlayer> viewers) {
             double waveRadius = waveRadius();
             double reach = SHOCKWAVE_RADIUS * s;
             for (ServerPlayer player : viewers) {
                 double distance = player.position().distanceTo(center);
-                if (player.isSpectator() || distance <= 12.0 || distance >= reach
-                    || distance > waveRadius || pushedPlayers.contains(player.getUUID())) {
+                if (player.isSpectator() || distance >= reach || distance > waveRadius || pushedPlayers.contains(player.getUUID())) {
+                    continue;
+                }
+                pushedPlayers.add(player.getUUID());
+                double falloff = 1.0 - distance / reach;
+                // The front arrives: wind roars past, louder the closer they stood.
+                player.connection.send(new ClientboundSoundPacket(
+                    ModSounds.NUKE_WIND, SoundSource.WEATHER, player.getX(), player.getEyeY(), player.getZ(),
+                    (float) (0.5 + 0.7 * falloff), 0.85F + level.random.nextFloat() * 0.3F, level.random.nextLong()
+                ));
+                if (distance <= 12.0) {
                     continue;
                 }
                 double dx = player.getX() - center.x;
@@ -544,8 +555,6 @@ public final class MushroomCloud {
                 if (horizontalDistance < 0.001) {
                     continue;
                 }
-                pushedPlayers.add(player.getUUID());
-                double falloff = 1.0 - distance / reach;
                 double push = 2.8 * falloff;
                 player.push(dx / horizontalDistance * push, 0.65 * falloff, dz / horizontalDistance * push);
                 player.connection.send(new ClientboundSetEntityMotionPacket(player));

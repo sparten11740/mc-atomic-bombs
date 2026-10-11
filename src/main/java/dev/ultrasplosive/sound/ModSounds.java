@@ -32,6 +32,24 @@ public final class ModSounds {
         () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(Ultrasplosive.MOD_ID, "nuke_geiger"))
     );
 
+    /** Blast wind roaring past a player as the dust wall reaches them. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> NUKE_WIND = SOUNDS.register(
+        "nuke_wind",
+        () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(Ultrasplosive.MOD_ID, "nuke_wind"))
+    );
+
+    /** The long low rumble that reaches distant observers seconds after the flash. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> NUKE_RUMBLE = SOUNDS.register(
+        "nuke_rumble",
+        () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(Ultrasplosive.MOD_ID, "nuke_rumble"))
+    );
+
+    /** Ringing ears after a close blast; client only. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> NUKE_TINNITUS = SOUNDS.register(
+        "nuke_tinnitus",
+        () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(Ultrasplosive.MOD_ID, "nuke_tinnitus"))
+    );
+
     private ModSounds() {
     }
 

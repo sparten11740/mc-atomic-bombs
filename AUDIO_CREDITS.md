@@ -37,3 +37,8 @@ Commons user Techtonic (2008), released into the **public domain** (PD-self).
 
 Synthesised from scratch by `tools/generate_nuke_geiger.mjs`; no third-party
 recordings are used.
+
+## `nuke_wind.ogg`, `nuke_rumble.ogg`, `nuke_tinnitus.ogg`
+
+Synthesised from scratch by `tools/generate_nuke_ambience.mjs` (filtered noise
+and sine tones); no third-party recordings are used.

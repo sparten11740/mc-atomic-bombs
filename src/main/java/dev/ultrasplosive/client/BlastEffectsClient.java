@@ -2,14 +2,19 @@ package dev.ultrasplosive.client;
 
 import dev.ultrasplosive.effect.ModEffects;
 import dev.ultrasplosive.network.BlastEffectsPayload;
+import dev.ultrasplosive.sound.ModSounds;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 
@@ -24,6 +29,11 @@ public final class BlastEffectsClient {
     private static final float FLASH_MAX_ALPHA = 0.95F;
     /** 0..1 strength of the flash this frame; the lightmap hook blows the world out white with it. */
     private static float currentFlash;
+    // Deafening: shake intensity at or above this (roughly within 40% of the shake radius) rings the ears.
+    private static final float DEAFEN_THRESHOLD = 0.6F;
+    private static final int DEAFEN_TICKS = 160;
+    private static long deafUntil;
+    private static float deafStrength;
     private static final List<Effect> EFFECTS = new ArrayList<>();
     private static ClientLevel activeLevel;
 
@@ -44,6 +54,33 @@ public final class BlastEffectsClient {
         }
         EFFECTS.add(new Effect(level.getGameTime(), Math.max(0, Math.min(1, payload.intensity())),
             Math.max(0, Math.min(1, payload.flash()))));
+
+        // Close enough and the blast takes your hearing for a while: a ring, and everything else muffled.
+        if (payload.intensity() >= DEAFEN_THRESHOLD) {
+            float strength = Math.min(1.0F, (payload.intensity() - DEAFEN_THRESHOLD) / (1.0F - DEAFEN_THRESHOLD) + 0.35F);
+            deafStrength = Math.max(deafStrength, strength);
+            deafUntil = level.getGameTime() + (long) (DEAFEN_TICKS * strength);
+            Minecraft.getInstance().getSoundManager().play(
+                SimpleSoundInstance.forUI(ModSounds.NUKE_TINNITUS.get(), 1.0F, 0.35F + 0.5F * strength));
+        }
+    }
+
+    /** Every other sound that starts while deafened arrives quiet and dull. */
+    public static void onPlaySound(PlaySoundEvent event) {
+        ClientLevel level = Minecraft.getInstance().level;
+        SoundInstance sound = event.getSound();
+        if (level == null || sound == null || deafUntil <= level.getGameTime()) {
+            return;
+        }
+        if (sound.getLocation().equals(ModSounds.NUKE_TINNITUS.get().getLocation()) || sound.getSource() == SoundSource.MUSIC) {
+            return;
+        }
+        float remaining = (deafUntil - level.getGameTime()) / (float) DEAFEN_TICKS;
+        float muffle = Mth.clamp(deafStrength * Math.min(1.0F, remaining * 1.5F), 0.0F, 1.0F);
+        if (muffle <= 0.02F) {
+            return;
+        }
+        event.setSound(new MuffledSound(sound, 1.0F - 0.75F * muffle, 1.0F - 0.15F * muffle));
     }
 
     public static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
