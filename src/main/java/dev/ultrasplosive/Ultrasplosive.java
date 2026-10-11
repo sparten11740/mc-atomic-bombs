@@ -9,6 +9,7 @@ import dev.ultrasplosive.client.BlastEffectsClient;
 import dev.ultrasplosive.client.BlastFogClient;
 import dev.ultrasplosive.client.BlastGloomClient;
 import dev.ultrasplosive.client.CreativeNukeClient;
+import dev.ultrasplosive.client.DevAutoJoin;
 import dev.ultrasplosive.client.GloomOverworldEffects;
 import dev.ultrasplosive.effect.ModEffects;
 import dev.ultrasplosive.explosion.BlastAftereffects;
@@ -56,6 +57,7 @@ public final class Ultrasplosive {
             NeoForge.EVENT_BUS.addListener(BlastFogClient::onFogColor);
             NeoForge.EVENT_BUS.addListener(BlastGloomClient::onFogColor);
             NeoForge.EVENT_BUS.addListener(BlastGloomClient::onClientTick);
+            NeoForge.EVENT_BUS.addListener(DevAutoJoin::onScreenOpening);
         }
         NeoForge.EVENT_BUS.addListener(BlastDebris::onLevelTick);
         NeoForge.EVENT_BUS.addListener(BlastDebris::onLevelUnload);
