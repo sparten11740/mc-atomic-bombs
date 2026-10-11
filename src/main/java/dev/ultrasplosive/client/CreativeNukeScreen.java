@@ -176,10 +176,10 @@ public final class CreativeNukeScreen extends Screen {
 
     private void update(NukeSettings updated) {
         settings = updated;
-        send(CreativeNukeBlock.ACTION_SAVE);
+        send(CreativeNukeBlock.PanelAction.SAVE);
     }
 
-    private void send(int action) {
+    private void send(CreativeNukeBlock.PanelAction action) {
         PacketDistributor.sendToServer(new CreativeNukePayload(anchor, settings, action));
     }
 
@@ -457,10 +457,10 @@ public final class CreativeNukeScreen extends Screen {
         @Override
         public void onPress() {
             if (armed()) {
-                send(CreativeNukeBlock.ACTION_ABORT);
+                send(CreativeNukeBlock.PanelAction.ABORT);
                 Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BEACON_DEACTIVATE, 0.7F, 1.3F));
             } else {
-                send(CreativeNukeBlock.ACTION_LAUNCH);
+                send(CreativeNukeBlock.PanelAction.LAUNCH);
                 Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.LEVER_CLICK, 1.0F, 0.5F));
             }
         }

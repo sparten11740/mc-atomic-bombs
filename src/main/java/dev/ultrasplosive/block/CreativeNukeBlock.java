@@ -2,13 +2,18 @@ package dev.ultrasplosive.block;
 
 import com.mojang.serialization.MapCodec;
 import dev.ultrasplosive.explosion.NukeSettings;
+import io.netty.buffer.ByteBuf;
 import java.util.function.Consumer;
+import java.util.function.IntFunction;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.ByIdMap;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -27,10 +32,14 @@ import net.minecraft.world.phys.BlockHitResult;
 public final class CreativeNukeBlock extends NukeBlock implements EntityBlock {
     public static final MapCodec<CreativeNukeBlock> CREATIVE_CODEC = simpleCodec(CreativeNukeBlock::new);
 
-    /** What the control panel asked the server to do. */
-    public static final int ACTION_SAVE = 0;
-    public static final int ACTION_LAUNCH = 1;
-    public static final int ACTION_ABORT = 2;
+    /** What the control panel asks the server to do with the settings it sends. */
+    public enum PanelAction {
+        SAVE, LAUNCH, ABORT;
+
+        private static final IntFunction<PanelAction> BY_ID = ByIdMap.continuous(Enum::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
+        /** Unknown ids from a mismatched client read as SAVE, which only stores the settings. */
+        public static final StreamCodec<ByteBuf, PanelAction> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, Enum::ordinal);
+    }
 
     /** Opens the control panel screen; installed by the client at startup so this class never touches client code. */
     private static Consumer<BlockPos> panelOpener = anchor -> {};
@@ -94,7 +103,7 @@ public final class CreativeNukeBlock extends NukeBlock implements EntityBlock {
     }
 
     /** Applies a request from the control panel screen; called on the server after validation. */
-    public void applyPanelRequest(ServerLevel level, BlockPos anchor, NukeSettings settings, int action) {
+    public void applyPanelRequest(ServerLevel level, BlockPos anchor, NukeSettings settings, PanelAction action) {
         BlockState state = level.getBlockState(anchor);
         CreativeNukeBlockEntity entity = entity(level, anchor);
         if (entity == null || !state.is(this) || !isAnchor(state)) {
@@ -102,19 +111,19 @@ public final class CreativeNukeBlock extends NukeBlock implements EntityBlock {
         }
         entity.setSettings(settings);
         switch (action) {
-            case ACTION_LAUNCH -> {
+            case LAUNCH -> {
                 if (state.getValue(FUSE) == 0) {
                     level.playSound(null, anchor, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.7F, 0.5F);
                     ignite(level, anchor, state);
                 }
             }
-            case ACTION_ABORT -> {
+            case ABORT -> {
                 if (state.getValue(FUSE) > 0) {
                     level.playSound(null, anchor, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 0.6F, 1.2F);
                     disarm(level, anchor, state);
                 }
             }
-            default -> {
+            case SAVE -> {
             }
         }
     }
