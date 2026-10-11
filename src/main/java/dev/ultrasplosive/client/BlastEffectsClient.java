@@ -167,7 +167,9 @@ public final class BlastEffectsClient {
         MobEffectInstance radiation = minecraft.player != null ? minecraft.player.getEffect(ModEffects.RADIATION) : null;
         if (radiation != null) {
             float stage = radiation.getAmplifier() + 1;
-            float pulse = 0.85F + 0.15F * Mth.sin((now + event.getPartialTick().getGameTimeDeltaPartialTick(false)) * 0.25F);
+            // The phase is wrapped in double precision: as a float, game time loses its fraction after ~10 days.
+            double phase = (now + event.getPartialTick().getGameTimeDeltaPartialTick(false)) * 0.25 % Mth.TWO_PI;
+            float pulse = 0.85F + 0.15F * Mth.sin((float) phase);
             vignette(graphics, width, height, 0x3CFF2A, (0.06F + 0.045F * stage) * pulse, 0.006F * stage, 5);
         }
     }
