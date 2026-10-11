@@ -20,9 +20,10 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 public final class BlastAftereffects {
-    private static final double KNOCKBACK_RADIUS = 120.0;
+    // Matches the visual blast wave in MushroomCloud so entities are thrown as the dust wall reaches them.
+    private static final double KNOCKBACK_RADIUS = 160.0;
     private static final double DISTANT_SOUND_RADIUS = 192.0;
-    private static final int SHOCKWAVE_TICKS = 60;
+    private static final int SHOCKWAVE_TICKS = 70;
     private static final int MAX_ACTIVE_BLASTS = 4;
     private static final int MAX_TARGET_ENTITIES = 512;
     private static final Map<ServerLevel, List<Blast>> ACTIVE = new IdentityHashMap<>();

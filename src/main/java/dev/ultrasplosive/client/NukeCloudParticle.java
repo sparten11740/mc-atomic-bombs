@@ -35,12 +35,14 @@ public final class NukeCloudParticle extends TextureSheetParticle {
     ) {
         static Look of(Kind kind, RandomSource random) {
             return switch (kind) {
-                case SMOKE -> new Look(320 + random.nextInt(240), 2.2F + random.nextFloat() * 2.0F, 0.7F, 0.72F,
-                    0.08F, 0.55F, 0.985F, 0.996F, 0.42F + random.nextFloat() * 0.33F);
-                case FIRE -> new Look(120 + random.nextInt(60), 1.8F + random.nextFloat() * 1.4F, 0.7F, 0.95F,
-                    0.08F, 0.55F, 0.985F, 0.996F, 0.0F);
-                case WAVE -> new Look(32 + random.nextInt(16), 2.4F + random.nextFloat() * 1.6F, 1.2F, 0.80F,
-                    0.10F, 0.45F, 0.965F, 0.97F, 0.70F + random.nextFloat() * 0.18F);
+                // Big, dark, slow and long-lived: the cloud should dominate the sky for the better part of a minute.
+                case SMOKE -> new Look(420 + random.nextInt(340), 3.0F + random.nextFloat() * 2.6F, 0.8F, 0.82F,
+                    0.08F, 0.55F, 0.985F, 0.996F, 0.30F + random.nextFloat() * 0.32F);
+                // The fire lives 13-18 s so the red afterglow lingers in the lower cloud long after the flash.
+                case FIRE -> new Look(260 + random.nextInt(100), 2.4F + random.nextFloat() * 2.0F, 0.9F, 0.95F,
+                    0.06F, 0.60F, 0.985F, 0.996F, 0.0F);
+                case WAVE -> new Look(40 + random.nextInt(20), 3.5F + random.nextFloat() * 2.0F, 1.2F, 0.88F,
+                    0.10F, 0.45F, 0.965F, 0.97F, 0.66F + random.nextFloat() * 0.18F);
             };
         }
     }
@@ -98,18 +100,23 @@ public final class NukeCloudParticle extends TextureSheetParticle {
 
         switch (kind) {
             case FIRE -> {
-                // White-hot -> orange -> dark red -> soot over the first 60% of life.
-                float heat = 1.0F - Mth.clamp(t / 0.6F, 0.0F, 1.0F);
-                if (heat > 0.5F) {
-                    float k = (heat - 0.5F) * 2.0F;
+                // White-hot -> orange in the first 12% of life, then a long slide through deep red that only
+                // chokes into soot over the last 20%. The red stage is where the cloud looks most threatening.
+                if (t < 0.12F) {
+                    float k = 1.0F - t / 0.12F;
                     rCol = 1.0F;
-                    gCol = Mth.lerp(k, 0.42F, 0.85F);
-                    bCol = Mth.lerp(k, 0.08F, 0.45F);
+                    gCol = Mth.lerp(k, 0.45F, 0.88F);
+                    bCol = Mth.lerp(k, 0.08F, 0.50F);
+                } else if (t < 0.8F) {
+                    float k = (t - 0.12F) / 0.68F;
+                    rCol = Mth.lerp(k, 1.0F, 0.62F);
+                    gCol = Mth.lerp(k, 0.45F, 0.10F);
+                    bCol = Mth.lerp(k, 0.08F, 0.06F);
                 } else {
-                    float k = heat * 2.0F;
-                    rCol = Mth.lerp(k, 0.22F, 1.0F);
-                    gCol = Mth.lerp(k, 0.20F, 0.42F);
-                    bCol = Mth.lerp(k, 0.20F, 0.08F);
+                    float k = (t - 0.8F) / 0.2F;
+                    rCol = Mth.lerp(k, 0.62F, 0.20F);
+                    gCol = Mth.lerp(k, 0.10F, 0.18F);
+                    bCol = Mth.lerp(k, 0.06F, 0.18F);
                 }
             }
             case SMOKE -> {
@@ -131,7 +138,7 @@ public final class NukeCloudParticle extends TextureSheetParticle {
 
     @Override
     protected int getLightColor(float partialTick) {
-        if (kind == Kind.FIRE && age < lifetime * 0.6F) {
+        if (kind == Kind.FIRE && age < lifetime * 0.8F) {
             return FULL_BRIGHT;
         }
         // Never let the cloud go fully black at night: floor the block-light term, keep the sky-light term.

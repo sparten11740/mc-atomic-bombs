@@ -9,8 +9,8 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 public final class BlastEffects {
-    private static final double SHAKE_RADIUS = 120.0;
-    private static final double FLASH_RADIUS = 96.0;
+    private static final double SHAKE_RADIUS = 160.0;
+    private static final double FLASH_RADIUS = 120.0;
     private static final double LOOK_THRESHOLD = 0.7;
 
     private BlastEffects() {

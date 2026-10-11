@@ -30,33 +30,34 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 public final class MushroomCloud {
     // Timeline in ticks. The column takes RISE_TICKS to reach full height and emission stops at EMIT_TICKS;
     // puffs then live another 15-30 s on the client, so the cloud lingers well past the end of emission.
-    private static final int RISE_TICKS = 420;
-    private static final int EMIT_TICKS = 640;
-    private static final int FADE_TICKS = 140;
-    private static final int FIREBALL_TICKS = 70;
-    private static final int SKIRT_TICKS = 180;
-    private static final int SHOCKWAVE_TICKS = 60;
-    private static final int CAP_START_TICKS = 50;
+    private static final int RISE_TICKS = 520;
+    private static final int EMIT_TICKS = 900;
+    private static final int FADE_TICKS = 200;
+    private static final int FIREBALL_TICKS = 110;
+    private static final int SKIRT_TICKS = 240;
+    private static final int SHOCKWAVE_TICKS = 70;
+    private static final int CAP_START_TICKS = 60;
 
     // Shape in blocks.
-    private static final double STEM_HEIGHT = 100.0;
-    private static final double STEM_RADIUS_BASE = 7.0;
-    private static final double STEM_RADIUS_TOP = 9.5;
-    private static final double CAP_RADIUS = 42.0;
+    private static final double STEM_HEIGHT = 130.0;
+    private static final double STEM_RADIUS_BASE = 9.0;
+    private static final double STEM_RADIUS_TOP = 13.0;
+    private static final double CAP_RADIUS = 60.0;
     private static final double CAP_HEIGHT_RATIO = 0.42;
-    private static final double SHOCKWAVE_RADIUS = 120.0;
+    private static final double SHOCKWAVE_RADIUS = 160.0;
     private static final double WAVE_TERRAIN_FOLLOW = 24.0;
     // How far below the detonation point the column base may sink to follow the crater floor as it is dug.
     private static final double CRATER_FOLLOW = 40.0;
 
-    // Budget. One puff is one packet per viewer and lives 15-30 s, so ~9/tick settles around 3-4k live
-    // particles per client. The level-wide budget is split across clouds so stacked nukes stay bounded.
-    private static final double PUFFS_PER_TICK = 9.0;
-    private static final double MIN_PUFFS_PER_CLOUD = 3.0;
+    // Budget. One puff is one packet per viewer and lives 20-40 s, so ~14/tick settles around 7-8k live
+    // particles per client, still under the 16k particle cap. The level-wide budget is split across clouds so
+    // stacked nukes stay bounded.
+    private static final double PUFFS_PER_TICK = 14.0;
+    private static final double MIN_PUFFS_PER_CLOUD = 4.0;
     private static final int MAX_CLOUDS_PER_LEVEL = 4;
-    private static final double VIEW_DISTANCE = 256.0;
-    // The blast wave has its own short-lived budget: wave puffs die in ~2 s, so even 22/tick peaks near 1k live.
-    private static final int WAVE_PUFFS_PER_TICK = 22;
+    private static final double VIEW_DISTANCE = 320.0;
+    // The blast wave has its own short-lived budget: wave puffs die in ~2-3 s, so even 32/tick peaks near 2k live.
+    private static final int WAVE_PUFFS_PER_TICK = 32;
 
     private static final Map<ServerLevel, List<Cloud>> ACTIVE = new IdentityHashMap<>();
 
@@ -198,7 +199,7 @@ public final class MushroomCloud {
 
         private void emitFireballPuff(ServerLevel level, List<ServerPlayer> viewers, RandomSource random, double top) {
             double grow = age / (double) FIREBALL_TICKS;
-            double radius = (5.0 + 10.0 * grow) * (0.85 + 0.15 * random.nextDouble());
+            double radius = (6.0 + 16.0 * grow) * (0.85 + 0.15 * random.nextDouble());
             // Random direction on the upper hemisphere so the ball swells upward rather than into the ground.
             double dirY = random.nextDouble();
             double horizontal = Math.sqrt(1.0 - dirY * dirY);
@@ -219,7 +220,9 @@ public final class MushroomCloud {
             double sin = Math.sin(angle);
             double upward = 0.02 + 0.09 * f;
             double swirl = 0.012;
-            boolean glowing = age < FIREBALL_TICKS * 2 && f < 0.3;
+            // The lower stem keeps glowing well after the fireball has lifted, so the column reads as a pillar of
+            // fire that only slowly chokes into smoke.
+            boolean glowing = age < FIREBALL_TICKS * 3 && f < 0.4;
             send(level, viewers, glowing ? ModParticles.NUKE_FIRE.get() : ModParticles.NUKE_SMOKE.get(),
                 center.x + cos * radius, columnBase() + top * f, center.z + sin * radius,
                 cos * 0.006 - sin * swirl, upward, sin * 0.006 + cos * swirl);
@@ -267,7 +270,7 @@ public final class MushroomCloud {
             // Ground dust surging outward from the base during the first seconds. It hugs the terrain, so it
             // rolls across the crater bowl as that is dug out rather than hovering at the old ground level.
             double grow = age / (double) SKIRT_TICKS;
-            double radius = (10.0 + 24.0 * grow) * (0.85 + 0.15 * random.nextDouble());
+            double radius = (12.0 + 40.0 * grow) * (0.85 + 0.15 * random.nextDouble());
             double angle = random.nextDouble() * Mth.TWO_PI;
             double cos = Math.cos(angle);
             double sin = Math.sin(angle);
@@ -284,9 +287,9 @@ public final class MushroomCloud {
             double radius = 4.0 + 8.0 * grow;
             double fireballY = fireballY(columnHeight() * riseFraction());
             sendBatch(level, viewers, ParticleTypes.FLAME,
-                center.x, fireballY + radius * 0.4, center.z, 14, radius * 0.5, radius * 0.35, 0.08);
+                center.x, fireballY + radius * 0.4, center.z, 20, radius * 0.5, radius * 0.35, 0.10);
             if (age % 4 == 0) {
-                sendBatch(level, viewers, ParticleTypes.LAVA, center.x, fireballY - 0.5, center.z, 4, radius * 0.4, 1.0, 0.0);
+                sendBatch(level, viewers, ParticleTypes.LAVA, center.x, fireballY - 0.5, center.z, 6, radius * 0.4, 1.0, 0.0);
             }
         }
 
@@ -320,10 +323,10 @@ public final class MushroomCloud {
                 double distance = radius * (0.95 + 0.07 * random.nextDouble());
                 double x = center.x + cos * distance;
                 double z = center.z + sin * distance;
-                double y = surfaceY(level, x, z) + 0.5 + random.nextDouble() * 4.5;
+                double y = surfaceY(level, x, z) + 0.5 + random.nextDouble() * 7.0;
                 double outward = speed * (0.85 + 0.3 * random.nextDouble());
                 // Every third puff is thrown higher so the wall has a rolling, tumbling top edge.
-                double lift = i % 3 == 0 ? 0.20 : 0.06 + random.nextDouble() * 0.06;
+                double lift = i % 3 == 0 ? 0.28 : 0.08 + random.nextDouble() * 0.08;
                 send(level, viewers, ModParticles.NUKE_WAVE.get(), x, y, z,
                     cos * outward - sin * 0.02, lift, sin * outward + cos * 0.02);
             }
@@ -363,8 +366,8 @@ public final class MushroomCloud {
                 }
                 pushedPlayers.add(player.getUUID());
                 double falloff = 1.0 - distance / SHOCKWAVE_RADIUS;
-                double push = 2.3 * falloff;
-                player.push(dx / horizontalDistance * push, 0.55 * falloff, dz / horizontalDistance * push);
+                double push = 2.8 * falloff;
+                player.push(dx / horizontalDistance * push, 0.65 * falloff, dz / horizontalDistance * push);
                 player.connection.send(new ClientboundSetEntityMotionPacket(player));
             }
         }

@@ -102,7 +102,7 @@ public final class BlastFogClient {
             }
             BlockPos center = entry.getKey();
             double distance = camera.distanceTo(center.getCenter());
-            float range = (float) Math.max(0, Math.min(1, (110 - distance) / 35));
+            float range = (float) Math.max(0, Math.min(1, (140 - distance) / 40));
             float fadeIn = Math.min(1, (now - fog.started + 1) / 3.0F);
             float fadeOut = fog.fadeBy == Long.MAX_VALUE ? 1 : Math.min(1, (fog.fadeBy - now) / 20.0F);
             float strength = range * fadeIn * fadeOut;
