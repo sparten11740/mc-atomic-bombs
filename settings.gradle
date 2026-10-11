@@ -12,3 +12,4 @@ rootProject.name = 'ultrasplosive-monorepo'
 
 // The Fat Man mod itself, and add-ons that integrate it with other mods.
 include 'ultrasplosive'
+include 'ultrasplosive-cbc'

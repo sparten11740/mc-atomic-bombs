@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "createbigcannons:he_shell"
+    },
+    {
+      "item": "ultrasplosive:nuke"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "ultrasplosive_cbc:nuclear_shell"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "parent": "createbigcannons:block/projectile_block",
+  "textures": {
+    "side": "ultrasplosive:block/nuke_trefoil",
+    "top": "ultrasplosive:block/nuke_body",
+    "bottom": "ultrasplosive:block/nuke_metal_dark",
+    "particle": "ultrasplosive:block/nuke_body"
+  }
+}

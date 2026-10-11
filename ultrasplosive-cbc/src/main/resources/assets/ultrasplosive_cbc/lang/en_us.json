@@ -1,0 +1,8 @@
+{
+  "block.ultrasplosive_cbc.nuclear_shell": "Nuclear Shell",
+  "entity.ultrasplosive_cbc.nuclear_shell": "Nuclear Shell",
+  "block.ultrasplosive_cbc.nuclear_shell.tooltip": "NUCLEAR SHELL",
+  "block.ultrasplosive_cbc.nuclear_shell.tooltip.summary": "A _Fat Man_ packed into a big cannon shell.",
+  "block.ultrasplosive_cbc.nuclear_shell.tooltip.condition1": "On Impact",
+  "block.ultrasplosive_cbc.nuclear_shell.tooltip.behaviour1": "Sets off a _full nuclear detonation_, with or without a fuze."
+}

@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0,
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "ultrasplosive_cbc:nuclear_shell",
+          "functions": [
+            {
+              "function": "minecraft:copy_name",
+              "source": "block_entity"
+            },
+            {
+              "function": "minecraft:copy_components",
+              "source": "block_entity",
+              "include": [
+                "createbigcannons:tracer",
+                "createbigcannons:fuze"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "random_sequence": "ultrasplosive_cbc:blocks/nuclear_shell"
+}
