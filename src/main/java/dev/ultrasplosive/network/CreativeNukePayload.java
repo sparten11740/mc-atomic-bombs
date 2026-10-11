@@ -2,6 +2,7 @@ package dev.ultrasplosive.network;
 
 import dev.ultrasplosive.Ultrasplosive;
 import dev.ultrasplosive.block.CreativeNukeBlock;
+import dev.ultrasplosive.block.NukeBlock;
 import dev.ultrasplosive.explosion.NukeSettings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -49,7 +50,7 @@ public record CreativeNukePayload(BlockPos anchor, NukeSettings settings, int ac
             return;
         }
         BlockState state = level.getBlockState(anchor);
-        if (state.getBlock() instanceof CreativeNukeBlock block && CreativeNukeBlock.isAnchor(state)) {
+        if (state.getBlock() instanceof CreativeNukeBlock block && NukeBlock.isAnchor(state)) {
             block.applyPanelRequest(level, anchor, payload.settings().clamped(), payload.action());
         }
     }

@@ -7,6 +7,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -25,6 +26,8 @@ public final class ModBlocks {
             .strength(4.0F, 1200.0F)
             .sound(SoundType.METAL)
             .noOcclusion()
+            // A piston moving one part would tear the 16-block assembly apart.
+            .pushReaction(PushReaction.BLOCK)
     );
     public static final DeferredItem<BlockItem> NUKE_ITEM = ITEMS.registerSimpleBlockItem(
         "nuke",
@@ -41,6 +44,7 @@ public final class ModBlocks {
             .strength(4.0F, 1200.0F)
             .sound(SoundType.METAL)
             .noOcclusion()
+            .pushReaction(PushReaction.BLOCK)
     );
     public static final DeferredItem<BlockItem> CREATIVE_NUKE_ITEM = ITEMS.registerSimpleBlockItem(
         "creative_nuke",

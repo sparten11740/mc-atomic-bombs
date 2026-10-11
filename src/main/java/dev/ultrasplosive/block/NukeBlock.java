@@ -354,7 +354,7 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
 
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        if (state.getValue(SEGMENT) != 0 || state.getValue(RIGHT) || state.getValue(UPPER) || state.getValue(FUSE) == 0) {
+        if (!isAnchor(state) || state.getValue(FUSE) == 0) {
             return;
         }
         int remaining = remainingSeconds(level, pos, state) - 1;
@@ -425,6 +425,10 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
             .above(upper ? 1 : 0);
     }
 
+    public static boolean isAnchor(BlockState state) {
+        return state.getValue(SEGMENT) == 0 && !state.getValue(RIGHT) && !state.getValue(UPPER);
+    }
+
     static BlockPos anchorPos(BlockPos pos, BlockState state) {
         Direction facing = state.getValue(FACING);
         return pos.below(state.getValue(UPPER) ? 1 : 0)
@@ -434,11 +438,12 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
 
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide && !player.isCreative()
-            && (state.getValue(SEGMENT) != 0 || state.getValue(RIGHT) || state.getValue(UPPER))) {
+        if (!level.isClientSide && !player.isCreative() && !isAnchor(state)) {
             BlockPos anchor = anchorPos(pos, state);
             BlockState anchorState = level.getBlockState(anchor);
-            if (anchorState.is(this)) {
+            // Only this bomb's own anchor pays out: a stray part must not drop the item for a neighbouring bomb
+            // whose anchor happens to sit where this part's anchor would be.
+            if (anchorState.is(this) && isAnchor(anchorState) && anchorState.getValue(FACING) == state.getValue(FACING)) {
                 Block.dropResources(anchorState, level, anchor, null, player, player.getMainHandItem());
             }
         }

@@ -48,9 +48,6 @@ public final class CreativeNukeBlock extends NukeBlock implements EntityBlock {
         return CREATIVE_CODEC;
     }
 
-    public static boolean isAnchor(BlockState state) {
-        return state.getValue(SEGMENT) == 0 && !state.getValue(RIGHT) && !state.getValue(UPPER);
-    }
 
     @Nullable
     @Override
