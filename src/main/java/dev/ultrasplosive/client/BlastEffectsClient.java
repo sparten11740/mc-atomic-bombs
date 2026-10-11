@@ -11,6 +11,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.resources.sounds.TickableSoundInstance;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -41,13 +42,9 @@ public final class BlastEffectsClient {
     }
 
     public static void receive(BlastEffectsPayload payload) {
-        ClientLevel level = Minecraft.getInstance().level;
+        ClientLevel level = currentLevel();
         if (level == null) {
             return;
-        }
-        if (activeLevel != level) {
-            EFFECTS.clear();
-            activeLevel = level;
         }
         if (EFFECTS.size() == 4) {
             EFFECTS.removeFirst();
@@ -58,24 +55,37 @@ public final class BlastEffectsClient {
         // Close enough and the blast takes your hearing for a while: a ring, and everything else muffled.
         if (payload.intensity() >= DEAFEN_THRESHOLD) {
             float strength = Math.min(1.0F, (payload.intensity() - DEAFEN_THRESHOLD) / (1.0F - DEAFEN_THRESHOLD) + 0.35F);
-            deafStrength = Math.max(deafStrength, strength);
-            deafUntil = level.getGameTime() + (long) (DEAFEN_TICKS * strength);
+            long until = level.getGameTime() + (long) (DEAFEN_TICKS * strength);
+            // A weaker second blast neither cuts the ringing short nor turns it down.
+            if (until > deafUntil) {
+                deafUntil = until;
+                deafStrength = strength;
+            }
             Minecraft.getInstance().getSoundManager().play(
                 SimpleSoundInstance.forUI(ModSounds.NUKE_TINNITUS.get(), 1.0F, 0.35F + 0.5F * strength));
         }
     }
 
-    /** Every other sound that starts while deafened arrives quiet and dull. */
+    /**
+     * Every other sound that starts while deafened arrives quiet and dull. Sounds the game keeps a handle on are left
+     * alone: the engine ticks, stops and re-queues them by instance, which a wrapper would break (a looping elytra
+     * wind that never stops, a record that plays on after its jukebox is gone).
+     */
     public static void onPlaySound(PlaySoundEvent event) {
-        ClientLevel level = Minecraft.getInstance().level;
+        ClientLevel level = currentLevel();
         SoundInstance sound = event.getSound();
         if (level == null || sound == null || deafUntil <= level.getGameTime()) {
             return;
         }
-        if (sound.getLocation().equals(ModSounds.NUKE_TINNITUS.get().getLocation()) || sound.getSource() == SoundSource.MUSIC) {
+        if (sound instanceof TickableSoundInstance || sound instanceof MuffledSound || sound.isLooping() || sound.getDelay() > 0) {
             return;
         }
-        float remaining = (deafUntil - level.getGameTime()) / (float) DEAFEN_TICKS;
+        SoundSource source = sound.getSource();
+        if (source == SoundSource.MUSIC || source == SoundSource.RECORDS
+            || sound.getLocation().equals(ModSounds.NUKE_TINNITUS.get().getLocation())) {
+            return;
+        }
+        float remaining = Math.min(1.0F, (deafUntil - level.getGameTime()) / (float) DEAFEN_TICKS);
         float muffle = Mth.clamp(deafStrength * Math.min(1.0F, remaining * 1.5F), 0.0F, 1.0F);
         if (muffle <= 0.02F) {
             return;
@@ -196,10 +206,13 @@ public final class BlastEffectsClient {
         }
     }
 
+    /** The level the effects belong to; switching worlds or dimensions drops them, deafness included. */
     private static ClientLevel currentLevel() {
         ClientLevel level = Minecraft.getInstance().level;
         if (level != activeLevel) {
             EFFECTS.clear();
+            deafUntil = 0;
+            deafStrength = 0;
             activeLevel = level;
         }
         return level;

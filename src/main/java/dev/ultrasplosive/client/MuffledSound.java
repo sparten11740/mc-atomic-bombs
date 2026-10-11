@@ -1,14 +1,20 @@
 package dev.ultrasplosive.client;
 
+import java.util.concurrent.CompletableFuture;
 import javax.annotation.Nullable;
 import net.minecraft.client.resources.sounds.Sound;
 import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.sounds.AudioStream;
+import net.minecraft.client.sounds.SoundBufferLibrary;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.client.sounds.WeighedSoundEvents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 
-/** A sound as heard through blast-deafened ears: the original, quieter and a touch lower. */
+/**
+ * A sound as heard through blast-deafened ears: the original, quieter and a touch lower. Only for fire-and-forget
+ * sounds; anything ticked, looped or stopped by instance must not be wrapped (see BlastEffectsClient.onPlaySound).
+ */
 final class MuffledSound implements SoundInstance {
     private final SoundInstance original;
     private final float volumeScale;
@@ -34,6 +40,11 @@ final class MuffledSound implements SoundInstance {
     @Override
     public Sound getSound() {
         return original.getSound();
+    }
+
+    @Override
+    public CompletableFuture<AudioStream> getStream(SoundBufferLibrary soundBuffers, Sound sound, boolean looping) {
+        return original.getStream(soundBuffers, sound, looping);
     }
 
     @Override
