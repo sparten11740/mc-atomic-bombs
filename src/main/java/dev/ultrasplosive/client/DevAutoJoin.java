@@ -69,6 +69,8 @@ public final class DevAutoJoin {
             return;
         }
         LOGGER.info("Auto-joining world '{}' as configured in {}", world, file);
-        QuickPlay.connect(minecraft, new GameConfig.QuickPlayData(null, world, null, null), RealmsClient.create(minecraft));
+        // Deferred to the next frame: connecting right here would load the world inside the title screen's own
+        // setScreen, which then finishes by putting the title screen over the loading screen.
+        minecraft.tell(() -> QuickPlay.connect(minecraft, new GameConfig.QuickPlayData(null, world, null, null), RealmsClient.create(minecraft)));
     }
 }
