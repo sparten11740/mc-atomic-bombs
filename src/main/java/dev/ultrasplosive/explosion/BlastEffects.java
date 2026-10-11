@@ -3,8 +3,7 @@ package dev.ultrasplosive.explosion;
 import dev.ultrasplosive.network.BlastEffectsPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -40,10 +39,9 @@ public final class BlastEffects {
             if (distance < flashRadius) {
                 flash = (float) (1 - distance / flashRadius);
                 boolean inView = distance < 1 || player.getLookAngle().dot(towardBlast.scale(1.0 / distance)) >= LOOK_THRESHOLD;
-                boolean visible = canSee(level, player, from, center.add(0, 8, 0)) || canSee(level, player, from, center.add(0, 40, 0));
                 if (!inView) {
                     flash *= PERIPHERAL_FLASH;
-                } else if (!visible) {
+                } else if (!canSee(level, from, center.add(0, 8, 0)) && !canSee(level, from, center.add(0, 40, 0))) {
                     flash *= OCCLUDED_FLASH;
                 }
             }
@@ -51,8 +49,18 @@ public final class BlastEffects {
         }
     }
 
-    private static boolean canSee(ServerLevel level, ServerPlayer player, Vec3 from, Vec3 to) {
-        return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player))
-            .getType() == HitResult.Type.MISS;
+    /**
+     * Whether nothing solid lies between the two points. Walks the blocks itself rather than calling level.clip,
+     * which would load (or even generate) any unloaded chunk the line crosses, on the server thread; unloaded
+     * stretches count as clear.
+     */
+    private static boolean canSee(ServerLevel level, Vec3 from, Vec3 to) {
+        Boolean blocked = BlockGetter.traverseBlocks(from, to, null, (ignored, pos) -> {
+            if (!level.isLoaded(pos)) {
+                return null;
+            }
+            return level.getBlockState(pos).getCollisionShape(level, pos).isEmpty() ? null : Boolean.TRUE;
+        }, ignored -> Boolean.FALSE);
+        return !blocked;
     }
 }
