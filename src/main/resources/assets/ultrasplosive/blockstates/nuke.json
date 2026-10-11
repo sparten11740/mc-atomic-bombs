@@ -278,126 +278,6 @@
         "facing": "north",
         "segment": "0",
         "right": "true",
-        "upper": "false",
-        "fuse": "1"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_1_segment_0_right_lower"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "segment": "0",
-        "right": "true",
-        "upper": "false",
-        "fuse": "2"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_2_segment_0_right_lower"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "segment": "0",
-        "right": "true",
-        "upper": "false",
-        "fuse": "3"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_3_segment_0_right_lower"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "segment": "0",
-        "right": "true",
-        "upper": "false",
-        "fuse": "4"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_4_segment_0_right_lower"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "segment": "0",
-        "right": "true",
-        "upper": "false",
-        "fuse": "5"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_5_segment_0_right_lower"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "segment": "0",
-        "right": "true",
-        "upper": "false",
-        "fuse": "6"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_6_segment_0_right_lower"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "segment": "0",
-        "right": "true",
-        "upper": "false",
-        "fuse": "7"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_7_segment_0_right_lower"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "segment": "0",
-        "right": "true",
-        "upper": "false",
-        "fuse": "8"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_8_segment_0_right_lower"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "segment": "0",
-        "right": "true",
-        "upper": "false",
-        "fuse": "9"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_9_segment_0_right_lower"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "segment": "0",
-        "right": "true",
-        "upper": "false",
-        "fuse": "10"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_10_segment_0_right_lower"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "segment": "0",
-        "right": "true",
         "upper": "true"
       },
       "apply": {
@@ -422,34 +302,10 @@
         "segment": "0",
         "right": "true",
         "upper": "true",
-        "fuse": "2"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_2_segment_0_right_upper"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "segment": "0",
-        "right": "true",
-        "upper": "true",
         "fuse": "3"
       },
       "apply": {
         "model": "ultrasplosive:block/nuke_countdown_3_segment_0_right_upper"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "segment": "0",
-        "right": "true",
-        "upper": "true",
-        "fuse": "4"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_4_segment_0_right_upper"
       }
     },
     {
@@ -470,18 +326,6 @@
         "segment": "0",
         "right": "true",
         "upper": "true",
-        "fuse": "6"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_6_segment_0_right_upper"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "segment": "0",
-        "right": "true",
-        "upper": "true",
         "fuse": "7"
       },
       "apply": {
@@ -494,34 +338,10 @@
         "segment": "0",
         "right": "true",
         "upper": "true",
-        "fuse": "8"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_8_segment_0_right_upper"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "segment": "0",
-        "right": "true",
-        "upper": "true",
         "fuse": "9"
       },
       "apply": {
         "model": "ultrasplosive:block/nuke_countdown_9_segment_0_right_upper"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "segment": "0",
-        "right": "true",
-        "upper": "true",
-        "fuse": "10"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_10_segment_0_right_upper"
       }
     },
     {
@@ -802,126 +622,6 @@
         "facing": "north",
         "segment": "1",
         "right": "true",
-        "upper": "false",
-        "fuse": "1"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_1_segment_1_right_lower"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "segment": "1",
-        "right": "true",
-        "upper": "false",
-        "fuse": "2"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_2_segment_1_right_lower"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "segment": "1",
-        "right": "true",
-        "upper": "false",
-        "fuse": "3"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_3_segment_1_right_lower"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "segment": "1",
-        "right": "true",
-        "upper": "false",
-        "fuse": "4"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_4_segment_1_right_lower"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "segment": "1",
-        "right": "true",
-        "upper": "false",
-        "fuse": "5"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_5_segment_1_right_lower"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "segment": "1",
-        "right": "true",
-        "upper": "false",
-        "fuse": "6"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_6_segment_1_right_lower"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "segment": "1",
-        "right": "true",
-        "upper": "false",
-        "fuse": "7"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_7_segment_1_right_lower"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "segment": "1",
-        "right": "true",
-        "upper": "false",
-        "fuse": "8"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_8_segment_1_right_lower"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "segment": "1",
-        "right": "true",
-        "upper": "false",
-        "fuse": "9"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_9_segment_1_right_lower"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "segment": "1",
-        "right": "true",
-        "upper": "false",
-        "fuse": "10"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_10_segment_1_right_lower"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "segment": "1",
-        "right": "true",
         "upper": "true"
       },
       "apply": {
@@ -934,10 +634,10 @@
         "segment": "1",
         "right": "true",
         "upper": "true",
-        "fuse": "1"
+        "fuse": "0"
       },
       "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_1_segment_1_right_upper"
+        "model": "ultrasplosive:block/nuke_lever_off_segment_1_right_upper"
       }
     },
     {
@@ -946,106 +646,10 @@
         "segment": "1",
         "right": "true",
         "upper": "true",
-        "fuse": "2"
+        "fuse": "1|2|3|4|5|6|7|8|9|10"
       },
       "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_2_segment_1_right_upper"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "segment": "1",
-        "right": "true",
-        "upper": "true",
-        "fuse": "3"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_3_segment_1_right_upper"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "segment": "1",
-        "right": "true",
-        "upper": "true",
-        "fuse": "4"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_4_segment_1_right_upper"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "segment": "1",
-        "right": "true",
-        "upper": "true",
-        "fuse": "5"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_5_segment_1_right_upper"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "segment": "1",
-        "right": "true",
-        "upper": "true",
-        "fuse": "6"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_6_segment_1_right_upper"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "segment": "1",
-        "right": "true",
-        "upper": "true",
-        "fuse": "7"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_7_segment_1_right_upper"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "segment": "1",
-        "right": "true",
-        "upper": "true",
-        "fuse": "8"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_8_segment_1_right_upper"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "segment": "1",
-        "right": "true",
-        "upper": "true",
-        "fuse": "9"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_9_segment_1_right_upper"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "segment": "1",
-        "right": "true",
-        "upper": "true",
-        "fuse": "10"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_10_segment_1_right_upper"
+        "model": "ultrasplosive:block/nuke_lever_on_segment_1_right_upper"
       }
     },
     {
@@ -1437,136 +1041,6 @@
         "facing": "east",
         "segment": "0",
         "right": "true",
-        "upper": "false",
-        "fuse": "1"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_1_segment_0_right_lower",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "segment": "0",
-        "right": "true",
-        "upper": "false",
-        "fuse": "2"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_2_segment_0_right_lower",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "segment": "0",
-        "right": "true",
-        "upper": "false",
-        "fuse": "3"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_3_segment_0_right_lower",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "segment": "0",
-        "right": "true",
-        "upper": "false",
-        "fuse": "4"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_4_segment_0_right_lower",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "segment": "0",
-        "right": "true",
-        "upper": "false",
-        "fuse": "5"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_5_segment_0_right_lower",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "segment": "0",
-        "right": "true",
-        "upper": "false",
-        "fuse": "6"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_6_segment_0_right_lower",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "segment": "0",
-        "right": "true",
-        "upper": "false",
-        "fuse": "7"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_7_segment_0_right_lower",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "segment": "0",
-        "right": "true",
-        "upper": "false",
-        "fuse": "8"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_8_segment_0_right_lower",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "segment": "0",
-        "right": "true",
-        "upper": "false",
-        "fuse": "9"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_9_segment_0_right_lower",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "segment": "0",
-        "right": "true",
-        "upper": "false",
-        "fuse": "10"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_10_segment_0_right_lower",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "segment": "0",
-        "right": "true",
         "upper": "true"
       },
       "apply": {
@@ -1593,36 +1067,10 @@
         "segment": "0",
         "right": "true",
         "upper": "true",
-        "fuse": "2"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_2_segment_0_right_upper",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "segment": "0",
-        "right": "true",
-        "upper": "true",
         "fuse": "3"
       },
       "apply": {
         "model": "ultrasplosive:block/nuke_countdown_3_segment_0_right_upper",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "segment": "0",
-        "right": "true",
-        "upper": "true",
-        "fuse": "4"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_4_segment_0_right_upper",
         "y": 90
       }
     },
@@ -1645,19 +1093,6 @@
         "segment": "0",
         "right": "true",
         "upper": "true",
-        "fuse": "6"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_6_segment_0_right_upper",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "segment": "0",
-        "right": "true",
-        "upper": "true",
         "fuse": "7"
       },
       "apply": {
@@ -1671,36 +1106,10 @@
         "segment": "0",
         "right": "true",
         "upper": "true",
-        "fuse": "8"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_8_segment_0_right_upper",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "segment": "0",
-        "right": "true",
-        "upper": "true",
         "fuse": "9"
       },
       "apply": {
         "model": "ultrasplosive:block/nuke_countdown_9_segment_0_right_upper",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "segment": "0",
-        "right": "true",
-        "upper": "true",
-        "fuse": "10"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_10_segment_0_right_upper",
         "y": 90
       }
     },
@@ -2005,136 +1414,6 @@
         "facing": "east",
         "segment": "1",
         "right": "true",
-        "upper": "false",
-        "fuse": "1"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_1_segment_1_right_lower",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "segment": "1",
-        "right": "true",
-        "upper": "false",
-        "fuse": "2"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_2_segment_1_right_lower",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "segment": "1",
-        "right": "true",
-        "upper": "false",
-        "fuse": "3"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_3_segment_1_right_lower",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "segment": "1",
-        "right": "true",
-        "upper": "false",
-        "fuse": "4"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_4_segment_1_right_lower",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "segment": "1",
-        "right": "true",
-        "upper": "false",
-        "fuse": "5"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_5_segment_1_right_lower",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "segment": "1",
-        "right": "true",
-        "upper": "false",
-        "fuse": "6"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_6_segment_1_right_lower",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "segment": "1",
-        "right": "true",
-        "upper": "false",
-        "fuse": "7"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_7_segment_1_right_lower",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "segment": "1",
-        "right": "true",
-        "upper": "false",
-        "fuse": "8"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_8_segment_1_right_lower",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "segment": "1",
-        "right": "true",
-        "upper": "false",
-        "fuse": "9"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_9_segment_1_right_lower",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "segment": "1",
-        "right": "true",
-        "upper": "false",
-        "fuse": "10"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_10_segment_1_right_lower",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "segment": "1",
-        "right": "true",
         "upper": "true"
       },
       "apply": {
@@ -2148,10 +1427,10 @@
         "segment": "1",
         "right": "true",
         "upper": "true",
-        "fuse": "1"
+        "fuse": "0"
       },
       "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_1_segment_1_right_upper",
+        "model": "ultrasplosive:block/nuke_lever_off_segment_1_right_upper",
         "y": 90
       }
     },
@@ -2161,114 +1440,10 @@
         "segment": "1",
         "right": "true",
         "upper": "true",
-        "fuse": "2"
+        "fuse": "1|2|3|4|5|6|7|8|9|10"
       },
       "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_2_segment_1_right_upper",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "segment": "1",
-        "right": "true",
-        "upper": "true",
-        "fuse": "3"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_3_segment_1_right_upper",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "segment": "1",
-        "right": "true",
-        "upper": "true",
-        "fuse": "4"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_4_segment_1_right_upper",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "segment": "1",
-        "right": "true",
-        "upper": "true",
-        "fuse": "5"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_5_segment_1_right_upper",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "segment": "1",
-        "right": "true",
-        "upper": "true",
-        "fuse": "6"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_6_segment_1_right_upper",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "segment": "1",
-        "right": "true",
-        "upper": "true",
-        "fuse": "7"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_7_segment_1_right_upper",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "segment": "1",
-        "right": "true",
-        "upper": "true",
-        "fuse": "8"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_8_segment_1_right_upper",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "segment": "1",
-        "right": "true",
-        "upper": "true",
-        "fuse": "9"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_9_segment_1_right_upper",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "segment": "1",
-        "right": "true",
-        "upper": "true",
-        "fuse": "10"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_10_segment_1_right_upper",
+        "model": "ultrasplosive:block/nuke_lever_on_segment_1_right_upper",
         "y": 90
       }
     },
@@ -2669,136 +1844,6 @@
         "facing": "south",
         "segment": "0",
         "right": "true",
-        "upper": "false",
-        "fuse": "1"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_1_segment_0_right_lower",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "segment": "0",
-        "right": "true",
-        "upper": "false",
-        "fuse": "2"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_2_segment_0_right_lower",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "segment": "0",
-        "right": "true",
-        "upper": "false",
-        "fuse": "3"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_3_segment_0_right_lower",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "segment": "0",
-        "right": "true",
-        "upper": "false",
-        "fuse": "4"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_4_segment_0_right_lower",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "segment": "0",
-        "right": "true",
-        "upper": "false",
-        "fuse": "5"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_5_segment_0_right_lower",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "segment": "0",
-        "right": "true",
-        "upper": "false",
-        "fuse": "6"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_6_segment_0_right_lower",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "segment": "0",
-        "right": "true",
-        "upper": "false",
-        "fuse": "7"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_7_segment_0_right_lower",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "segment": "0",
-        "right": "true",
-        "upper": "false",
-        "fuse": "8"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_8_segment_0_right_lower",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "segment": "0",
-        "right": "true",
-        "upper": "false",
-        "fuse": "9"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_9_segment_0_right_lower",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "segment": "0",
-        "right": "true",
-        "upper": "false",
-        "fuse": "10"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_10_segment_0_right_lower",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "segment": "0",
-        "right": "true",
         "upper": "true"
       },
       "apply": {
@@ -2825,36 +1870,10 @@
         "segment": "0",
         "right": "true",
         "upper": "true",
-        "fuse": "2"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_2_segment_0_right_upper",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "segment": "0",
-        "right": "true",
-        "upper": "true",
         "fuse": "3"
       },
       "apply": {
         "model": "ultrasplosive:block/nuke_countdown_3_segment_0_right_upper",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "segment": "0",
-        "right": "true",
-        "upper": "true",
-        "fuse": "4"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_4_segment_0_right_upper",
         "y": 180
       }
     },
@@ -2877,19 +1896,6 @@
         "segment": "0",
         "right": "true",
         "upper": "true",
-        "fuse": "6"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_6_segment_0_right_upper",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "segment": "0",
-        "right": "true",
-        "upper": "true",
         "fuse": "7"
       },
       "apply": {
@@ -2903,36 +1909,10 @@
         "segment": "0",
         "right": "true",
         "upper": "true",
-        "fuse": "8"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_8_segment_0_right_upper",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "segment": "0",
-        "right": "true",
-        "upper": "true",
         "fuse": "9"
       },
       "apply": {
         "model": "ultrasplosive:block/nuke_countdown_9_segment_0_right_upper",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "segment": "0",
-        "right": "true",
-        "upper": "true",
-        "fuse": "10"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_10_segment_0_right_upper",
         "y": 180
       }
     },
@@ -3237,136 +2217,6 @@
         "facing": "south",
         "segment": "1",
         "right": "true",
-        "upper": "false",
-        "fuse": "1"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_1_segment_1_right_lower",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "segment": "1",
-        "right": "true",
-        "upper": "false",
-        "fuse": "2"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_2_segment_1_right_lower",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "segment": "1",
-        "right": "true",
-        "upper": "false",
-        "fuse": "3"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_3_segment_1_right_lower",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "segment": "1",
-        "right": "true",
-        "upper": "false",
-        "fuse": "4"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_4_segment_1_right_lower",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "segment": "1",
-        "right": "true",
-        "upper": "false",
-        "fuse": "5"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_5_segment_1_right_lower",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "segment": "1",
-        "right": "true",
-        "upper": "false",
-        "fuse": "6"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_6_segment_1_right_lower",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "segment": "1",
-        "right": "true",
-        "upper": "false",
-        "fuse": "7"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_7_segment_1_right_lower",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "segment": "1",
-        "right": "true",
-        "upper": "false",
-        "fuse": "8"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_8_segment_1_right_lower",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "segment": "1",
-        "right": "true",
-        "upper": "false",
-        "fuse": "9"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_9_segment_1_right_lower",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "segment": "1",
-        "right": "true",
-        "upper": "false",
-        "fuse": "10"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_10_segment_1_right_lower",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "segment": "1",
-        "right": "true",
         "upper": "true"
       },
       "apply": {
@@ -3380,10 +2230,10 @@
         "segment": "1",
         "right": "true",
         "upper": "true",
-        "fuse": "1"
+        "fuse": "0"
       },
       "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_1_segment_1_right_upper",
+        "model": "ultrasplosive:block/nuke_lever_off_segment_1_right_upper",
         "y": 180
       }
     },
@@ -3393,114 +2243,10 @@
         "segment": "1",
         "right": "true",
         "upper": "true",
-        "fuse": "2"
+        "fuse": "1|2|3|4|5|6|7|8|9|10"
       },
       "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_2_segment_1_right_upper",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "segment": "1",
-        "right": "true",
-        "upper": "true",
-        "fuse": "3"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_3_segment_1_right_upper",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "segment": "1",
-        "right": "true",
-        "upper": "true",
-        "fuse": "4"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_4_segment_1_right_upper",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "segment": "1",
-        "right": "true",
-        "upper": "true",
-        "fuse": "5"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_5_segment_1_right_upper",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "segment": "1",
-        "right": "true",
-        "upper": "true",
-        "fuse": "6"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_6_segment_1_right_upper",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "segment": "1",
-        "right": "true",
-        "upper": "true",
-        "fuse": "7"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_7_segment_1_right_upper",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "segment": "1",
-        "right": "true",
-        "upper": "true",
-        "fuse": "8"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_8_segment_1_right_upper",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "segment": "1",
-        "right": "true",
-        "upper": "true",
-        "fuse": "9"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_9_segment_1_right_upper",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "segment": "1",
-        "right": "true",
-        "upper": "true",
-        "fuse": "10"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_10_segment_1_right_upper",
+        "model": "ultrasplosive:block/nuke_lever_on_segment_1_right_upper",
         "y": 180
       }
     },
@@ -3901,136 +2647,6 @@
         "facing": "west",
         "segment": "0",
         "right": "true",
-        "upper": "false",
-        "fuse": "1"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_1_segment_0_right_lower",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "segment": "0",
-        "right": "true",
-        "upper": "false",
-        "fuse": "2"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_2_segment_0_right_lower",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "segment": "0",
-        "right": "true",
-        "upper": "false",
-        "fuse": "3"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_3_segment_0_right_lower",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "segment": "0",
-        "right": "true",
-        "upper": "false",
-        "fuse": "4"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_4_segment_0_right_lower",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "segment": "0",
-        "right": "true",
-        "upper": "false",
-        "fuse": "5"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_5_segment_0_right_lower",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "segment": "0",
-        "right": "true",
-        "upper": "false",
-        "fuse": "6"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_6_segment_0_right_lower",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "segment": "0",
-        "right": "true",
-        "upper": "false",
-        "fuse": "7"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_7_segment_0_right_lower",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "segment": "0",
-        "right": "true",
-        "upper": "false",
-        "fuse": "8"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_8_segment_0_right_lower",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "segment": "0",
-        "right": "true",
-        "upper": "false",
-        "fuse": "9"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_9_segment_0_right_lower",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "segment": "0",
-        "right": "true",
-        "upper": "false",
-        "fuse": "10"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_10_segment_0_right_lower",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "segment": "0",
-        "right": "true",
         "upper": "true"
       },
       "apply": {
@@ -4057,36 +2673,10 @@
         "segment": "0",
         "right": "true",
         "upper": "true",
-        "fuse": "2"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_2_segment_0_right_upper",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "segment": "0",
-        "right": "true",
-        "upper": "true",
         "fuse": "3"
       },
       "apply": {
         "model": "ultrasplosive:block/nuke_countdown_3_segment_0_right_upper",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "segment": "0",
-        "right": "true",
-        "upper": "true",
-        "fuse": "4"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_4_segment_0_right_upper",
         "y": 270
       }
     },
@@ -4109,19 +2699,6 @@
         "segment": "0",
         "right": "true",
         "upper": "true",
-        "fuse": "6"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_6_segment_0_right_upper",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "segment": "0",
-        "right": "true",
-        "upper": "true",
         "fuse": "7"
       },
       "apply": {
@@ -4135,36 +2712,10 @@
         "segment": "0",
         "right": "true",
         "upper": "true",
-        "fuse": "8"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_8_segment_0_right_upper",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "segment": "0",
-        "right": "true",
-        "upper": "true",
         "fuse": "9"
       },
       "apply": {
         "model": "ultrasplosive:block/nuke_countdown_9_segment_0_right_upper",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "segment": "0",
-        "right": "true",
-        "upper": "true",
-        "fuse": "10"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_10_segment_0_right_upper",
         "y": 270
       }
     },
@@ -4469,136 +3020,6 @@
         "facing": "west",
         "segment": "1",
         "right": "true",
-        "upper": "false",
-        "fuse": "1"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_1_segment_1_right_lower",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "segment": "1",
-        "right": "true",
-        "upper": "false",
-        "fuse": "2"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_2_segment_1_right_lower",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "segment": "1",
-        "right": "true",
-        "upper": "false",
-        "fuse": "3"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_3_segment_1_right_lower",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "segment": "1",
-        "right": "true",
-        "upper": "false",
-        "fuse": "4"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_4_segment_1_right_lower",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "segment": "1",
-        "right": "true",
-        "upper": "false",
-        "fuse": "5"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_5_segment_1_right_lower",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "segment": "1",
-        "right": "true",
-        "upper": "false",
-        "fuse": "6"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_6_segment_1_right_lower",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "segment": "1",
-        "right": "true",
-        "upper": "false",
-        "fuse": "7"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_7_segment_1_right_lower",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "segment": "1",
-        "right": "true",
-        "upper": "false",
-        "fuse": "8"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_8_segment_1_right_lower",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "segment": "1",
-        "right": "true",
-        "upper": "false",
-        "fuse": "9"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_9_segment_1_right_lower",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "segment": "1",
-        "right": "true",
-        "upper": "false",
-        "fuse": "10"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_10_segment_1_right_lower",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "segment": "1",
-        "right": "true",
         "upper": "true"
       },
       "apply": {
@@ -4612,10 +3033,10 @@
         "segment": "1",
         "right": "true",
         "upper": "true",
-        "fuse": "1"
+        "fuse": "0"
       },
       "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_1_segment_1_right_upper",
+        "model": "ultrasplosive:block/nuke_lever_off_segment_1_right_upper",
         "y": 270
       }
     },
@@ -4625,114 +3046,10 @@
         "segment": "1",
         "right": "true",
         "upper": "true",
-        "fuse": "2"
+        "fuse": "1|2|3|4|5|6|7|8|9|10"
       },
       "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_2_segment_1_right_upper",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "segment": "1",
-        "right": "true",
-        "upper": "true",
-        "fuse": "3"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_3_segment_1_right_upper",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "segment": "1",
-        "right": "true",
-        "upper": "true",
-        "fuse": "4"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_4_segment_1_right_upper",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "segment": "1",
-        "right": "true",
-        "upper": "true",
-        "fuse": "5"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_5_segment_1_right_upper",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "segment": "1",
-        "right": "true",
-        "upper": "true",
-        "fuse": "6"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_6_segment_1_right_upper",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "segment": "1",
-        "right": "true",
-        "upper": "true",
-        "fuse": "7"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_7_segment_1_right_upper",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "segment": "1",
-        "right": "true",
-        "upper": "true",
-        "fuse": "8"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_8_segment_1_right_upper",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "segment": "1",
-        "right": "true",
-        "upper": "true",
-        "fuse": "9"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_9_segment_1_right_upper",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "segment": "1",
-        "right": "true",
-        "upper": "true",
-        "fuse": "10"
-      },
-      "apply": {
-        "model": "ultrasplosive:block/nuke_countdown_10_segment_1_right_upper",
+        "model": "ultrasplosive:block/nuke_lever_on_segment_1_right_upper",
         "y": 270
       }
     },

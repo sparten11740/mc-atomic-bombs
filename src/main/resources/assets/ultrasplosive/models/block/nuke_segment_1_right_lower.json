@@ -6,7 +6,6 @@
     "body": "ultrasplosive:block/nuke_body",
     "body_seam": "ultrasplosive:block/nuke_body_seam",
     "body_seam_h": "ultrasplosive:block/nuke_body_seam_h",
-    "display": "ultrasplosive:block/nuke_display",
     "hazard": "ultrasplosive:block/nuke_hazard",
     "metal": "ultrasplosive:block/nuke_metal",
     "metal_dark": "ultrasplosive:block/nuke_metal_dark",
@@ -940,23 +939,41 @@
     {
       "from": [
         11,
-        12.5,
-        8.5
+        12,
+        9.5
       ],
       "to": [
-        11.3,
+        13,
         16,
         16
       ],
       "faces": {
+        "north": {
+          "uv": [
+            3,
+            12,
+            5,
+            16
+          ],
+          "texture": "#metal_dark"
+        },
         "east": {
           "uv": [
-            4,
-            10.4,
+            9.5,
+            12,
             16,
             16
           ],
-          "texture": "#display"
+          "texture": "#hazard"
+        },
+        "down": {
+          "uv": [
+            11,
+            9.5,
+            13,
+            16
+          ],
+          "texture": "#metal_dark"
         }
       }
     },

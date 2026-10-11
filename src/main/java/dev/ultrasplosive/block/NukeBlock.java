@@ -15,11 +15,13 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundStopSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -50,6 +52,12 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
     public static final BooleanProperty RIGHT = BooleanProperty.create("right");
     public static final BooleanProperty UPPER = BooleanProperty.create("upper");
     public static final IntegerProperty FUSE = IntegerProperty.create("fuse", 0, 10);
+    /**
+     * Set on the anchor when the lever cancelled a countdown while its trigger (a redstone signal, fire) was still
+     * present. Passive ignition stays suppressed until that trigger goes away, so the bomb does not re-arm itself
+     * on the next block update; the lever, flint and steel and explosions always arm it.
+     */
+    public static final BooleanProperty SAFE = BooleanProperty.create("safe");
 
     private static final int FUSE_SECONDS = 10;
     private static final int REMOVE_FLAGS = Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS;
@@ -72,7 +80,8 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
             .setValue(SEGMENT, 0)
             .setValue(RIGHT, false)
             .setValue(UPPER, false)
-            .setValue(FUSE, 0));
+            .setValue(FUSE, 0)
+            .setValue(SAFE, false));
     }
 
     @Override
@@ -133,7 +142,22 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos, boolean isMoving) {
-        if (!level.isClientSide && state.getValue(FUSE) == 0 && hasIgnitionSource(level, pos)) {
+        if (level.isClientSide) {
+            return;
+        }
+        BlockPos anchor = anchorPos(pos, state);
+        BlockState anchorState = level.getBlockState(anchor);
+        if (!anchorState.is(this)) {
+            return;
+        }
+        if (anchorState.getValue(SAFE)) {
+            // A manual disarm holds until whatever was still triggering the bomb has gone away.
+            if (!anyPartHasIgnitionSource(level, anchor, anchorState.getValue(FACING))) {
+                level.setBlock(anchor, anchorState.setValue(SAFE, false), Block.UPDATE_CLIENTS);
+            }
+            return;
+        }
+        if (state.getValue(FUSE) == 0 && hasIgnitionSource(level, pos)) {
             ignite(level, pos, state);
         }
     }
@@ -156,6 +180,76 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
             player.awardStat(Stats.ITEM_USED.get(item));
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /**
+     * The arming lever on the console on top of the tail box. Throwing it (right-click with an empty hand or any
+     * non-igniter item) starts the countdown; throwing it again cancels a running countdown no matter what started
+     * it. Nothing else on the bomb reacts to a bare click, so brushing past it cannot arm it by accident.
+     */
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
+        if (!isArmingConsoleHit(state, pos, hitResult.getLocation())) {
+            return InteractionResult.PASS;
+        }
+        if (!level.isClientSide) {
+            if (state.getValue(FUSE) == 0) {
+                level.playSound(null, pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.7F, 0.5F);
+                ignite(level, pos, state);
+            } else {
+                level.playSound(null, pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.7F, 0.7F);
+                level.playSound(null, pos, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 0.6F, 1.2F);
+                disarm(level, pos, state);
+            }
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** Cancels a running countdown. Keeps passive triggers suppressed while whatever started it is still there. */
+    private void disarm(Level level, BlockPos pos, BlockState state) {
+        BlockPos anchor = anchorPos(pos, state);
+        BlockState anchorState = level.getBlockState(anchor);
+        if (!anchorState.is(this) || anchorState.getValue(FUSE) == 0) {
+            return;
+        }
+        Direction facing = anchorState.getValue(FACING);
+        setFuse(level, anchor, facing, 0);
+        anchorState = level.getBlockState(anchor);
+        level.setBlock(anchor, anchorState.setValue(SAFE, anyPartHasIgnitionSource(level, anchor, facing)), Block.UPDATE_CLIENTS);
+        if (level instanceof ServerLevel serverLevel) {
+            stopSiren(serverLevel, anchor);
+        }
+    }
+
+    private boolean anyPartHasIgnitionSource(Level level, BlockPos anchor, Direction facing) {
+        for (int segment = 0; segment < 4; segment++) {
+            for (int side = 0; side < 2; side++) {
+                for (int layer = 0; layer < 2; layer++) {
+                    if (hasIgnitionSource(level, partPos(anchor, facing, segment, side == 1, layer == 1))) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Whether a hit lands on the arming console: the breaker box on the right side of the tail box, which the model
+     * places at x 27..29, y 12..23, z -6.5..1.5 in model space (nose toward -z, the anchor block at the origin).
+     * The hit is converted into that frame for any facing, with a little slack so the lever handle counts too.
+     */
+    private static boolean isArmingConsoleHit(BlockState state, BlockPos pos, Vec3 hit) {
+        if (!state.getValue(RIGHT) || state.getValue(SEGMENT) > 1) {
+            return false;
+        }
+        Direction facing = state.getValue(FACING);
+        Direction right = facing.getClockWise();
+        Vec3 offset = hit.subtract(pos.getCenter());
+        double modelX = 8 + 16 * (offset.x * right.getStepX() + offset.z * right.getStepZ()) + 16;
+        double modelY = 8 + 16 * offset.y + (state.getValue(UPPER) ? 16 : 0);
+        double modelZ = 8 - 16 * (offset.x * facing.getStepX() + offset.z * facing.getStepZ()) - 16 * state.getValue(SEGMENT);
+        return modelX >= 26.5 && modelY >= 11.5 && modelY <= 23.5 && modelZ >= -7 && modelZ <= 2;
     }
 
     @Override
@@ -186,8 +280,15 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
         if (!anchorState.is(this) || anchorState.getValue(FUSE) > 0 || !isComplete(level, anchor, anchorState.getValue(FACING))) {
             return;
         }
+        if (anchorState.getValue(SAFE)) {
+            level.setBlock(anchor, anchorState.setValue(SAFE, false), Block.UPDATE_CLIENTS);
+        }
         setFuse(level, anchor, anchorState.getValue(FACING), FUSE_SECONDS);
-        level.scheduleTick(anchor, this, 20);
+        // A countdown cancelled and restarted within the same second still has its old tick pending; a second
+        // chain would make the fuse count twice as fast.
+        if (!level.getBlockTicks().hasScheduledTick(anchor, this)) {
+            level.scheduleTick(anchor, this, 20);
+        }
         level.playSound(null, anchor, ModSounds.NUKE_SIREN.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         level.gameEvent(null, GameEvent.PRIME_FUSE, anchor);
     }
@@ -336,6 +437,6 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, SEGMENT, RIGHT, UPPER, FUSE);
+        builder.add(FACING, SEGMENT, RIGHT, UPPER, FUSE, SAFE);
     }
 }

@@ -16,6 +16,9 @@ import { resolve } from "node:path";
 //            texture nuke_display_<n>, rendered fullbright.
 //   lamp     Warning beacon lens. Overlays for odd fuse values enclose it with a lit, fullbright copy so the
 //            beacon blinks once a second during the countdown.
+//   lever_off / lever_on
+//            The arming lever in its two positions. Neither is part of the base models; the "off" cubes
+//            render while the fuse is 0 and the "on" cubes while it is counting down.
 //
 // Rotated cubes may only rotate about one axis by a multiple of 22.5 deg within +-45 deg (Minecraft's limit).
 // They are only cut along their rotation axis; across the other two axes they stay whole in the block that
@@ -115,9 +118,12 @@ function parseElement(element) {
   };
 }
 
+// Viewport visibility is ignored on purpose: hiding the lever_on group in Blockbench to see the resting
+// lever must not drop it from the export. Only the explicit "export" flag excludes a cube.
 const cubes = bbmodel.elements
-  .filter(element => element.type === "cube" && element.visibility !== false && element.export !== false)
+  .filter(element => element.type === "cube" && element.export !== false)
   .map(parseElement);
+const LEVER_GROUPS = { lever_off: "off", lever_on: "on" };
 
 // --- cutting --------------------------------------------------------------------------------------------
 /** Re-maps the uv of a face when its cube is cut along `axis` from [o1,o2] down to [n1,n2]. */
@@ -236,11 +242,19 @@ for (let segment = 0; segment < SEGMENTS; segment++) {
   }
 }
 
+const leverElements = { off: new Map(), on: new Map() }; // state -> tile name -> elements
 const usedTextures = new Set();
 for (const cube of cubes) {
   for (const { piece, tile } of distribute(cube)) {
-    baseElements.get(tileName(tile)).push(toElement(piece, tile));
     for (const face of Object.values(piece.faces)) usedTextures.add(face.texture);
+    const leverState = LEVER_GROUPS[cube.group];
+    if (leverState) {
+      const perTile = leverElements[leverState];
+      if (!perTile.has(tileName(tile))) perTile.set(tileName(tile), []);
+      perTile.get(tileName(tile)).push(toElement(piece, tile));
+      continue;
+    }
+    baseElements.get(tileName(tile)).push(toElement(piece, tile));
     if (cube.group === "display") displayPieces.push({ piece, tile });
     if (cube.group === "lamp") lampPieces.push({ piece, tile });
   }
@@ -263,13 +277,18 @@ function modelJson(elements, keys, display) {
 
 mkdirSync(modelsDir, { recursive: true });
 for (const file of readdirSync(modelsDir)) {
-  if (/^nuke_(segment|countdown)_.*\.json$|^nuke_inventory\.json$/.test(file)) unlinkSync(resolve(modelsDir, file));
+  if (/^nuke_(segment|countdown|lever)_.*\.json$|^nuke_inventory\.json$/.test(file)) unlinkSync(resolve(modelsDir, file));
 }
 
+const keysOf = elements => new Set(elements.flatMap(element => Object.values(element.faces).map(face => face.texture.slice(1))));
 for (const tile of allTiles) {
   const elements = baseElements.get(tileName(tile));
-  const keys = new Set(elements.flatMap(element => Object.values(element.faces).map(face => face.texture.slice(1))));
-  writeFileSync(resolve(modelsDir, `nuke_${tileName(tile)}.json`), modelJson(elements, keys));
+  writeFileSync(resolve(modelsDir, `nuke_${tileName(tile)}.json`), modelJson(elements, keysOf(elements)));
+}
+for (const [state, perTile] of Object.entries(leverElements)) {
+  for (const [name, elements] of perTile) {
+    writeFileSync(resolve(modelsDir, `nuke_lever_${state}_${name}.json`), modelJson(elements, keysOf(elements)));
+  }
 }
 
 /** Moves a one-sided piece outward along its face normal so an overlay never shares a plane with the base. */
@@ -316,14 +335,13 @@ for (let seconds = 1; seconds <= 10; seconds++) {
     }
   }
   for (const [name, elements] of perTile) {
-    const keys = new Set(elements.flatMap(element => Object.values(element.faces).map(face => face.texture.slice(1))));
-    writeFileSync(resolve(modelsDir, `nuke_countdown_${seconds}_${name}.json`), modelJson(elements, keys));
+    writeFileSync(resolve(modelsDir, `nuke_countdown_${seconds}_${name}.json`), modelJson(elements, keysOf(elements)));
   }
 }
 
-// --- inventory model: the whole bomb shrunk into one block -------------------------------------------------
+// --- inventory model: the whole bomb shrunk into one block, lever at rest ----------------------------------
 const INVENTORY_SCALE = 0.4;
-const inventoryElements = cubes.map(cube => {
+const inventoryElements = cubes.filter(cube => cube.group !== "lever_on").map(cube => {
   const scale = value => [
     8 + (value[0] - 16) * INVENTORY_SCALE,
     8 + (value[1] - 16) * INVENTORY_SCALE,
@@ -349,6 +367,13 @@ for (const [facing, rotation] of Object.entries(rotations)) {
   for (const tile of allTiles) {
     const when = { facing, segment: String(tile.segment), right: String(tile.right), upper: String(tile.upper) };
     multipart.push({ when, apply: apply(`nuke_${tileName(tile)}`) });
+    if (leverElements.off.has(tileName(tile))) {
+      multipart.push({ when: { ...when, fuse: "0" }, apply: apply(`nuke_lever_off_${tileName(tile)}`) });
+    }
+    if (leverElements.on.has(tileName(tile))) {
+      const counting = Array.from({ length: 10 }, (_, index) => index + 1).join("|");
+      multipart.push({ when: { ...when, fuse: counting }, apply: apply(`nuke_lever_on_${tileName(tile)}`) });
+    }
     if (!overlayTiles.has(tileName(tile))) continue;
     for (let seconds = 1; seconds <= 10; seconds++) {
       if (!existsSync(resolve(modelsDir, `nuke_countdown_${seconds}_${tileName(tile)}.json`))) continue;
@@ -360,5 +385,6 @@ writeFileSync(blockstatePath, `${JSON.stringify({ multipart }, null, 2)}\n`);
 
 const elementCount = [...baseElements.values()].reduce((sum, elements) => sum + elements.length, 0);
 console.log(`Exported ${cubes.length} cubes as ${elementCount} elements across ${allTiles.length} block models, `
-  + `${overlayTiles.size} tiles carry countdown overlays, ${usedTextures.size} textures used.`);
+  + `${overlayTiles.size} tiles carry countdown overlays, ${leverElements.off.size} carry the lever, `
+  + `${usedTextures.size} textures used.`);
 for (const warning of [...new Set(warnings)]) console.warn(`warning: ${warning}`);
