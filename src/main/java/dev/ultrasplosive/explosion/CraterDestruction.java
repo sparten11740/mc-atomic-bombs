@@ -52,6 +52,12 @@ public final class CraterDestruction {
      */
     private static final int INSTANT_RADIUS = 80;
     private static final int INSTANT_BUDGET_MULTIPLIER = 4;
+    // Ground zero is molten: magma covers most of the floor at the centre and thins out toward half the radius,
+    // with a few lava pools in the deepest part. Shares are per thousand floor blocks.
+    private static final double MAGMA_EXTENT = 0.5;
+    private static final int MAGMA_SHARE_AT_CENTER = 450;
+    private static final double LAVA_EXTENT = 0.2;
+    private static final int LAVA_SHARE = 25;
     private static final long WORK_BUDGET_NANOS = 25_000_000L;
     private static final int UPDATE_FLAGS = Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS;
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -79,8 +85,9 @@ public final class CraterDestruction {
         if (crater != null && crater.advance(level)) {
             sendFog(level, crater.center, crater.settings, false);
             LOGGER.info("Nuke crater at {} finished: {} blocks removed, {} rim blocks placed, {} sand fused to glass, "
-                + "{} unloaded positions skipped, {} unbreakable blocks preserved",
-                crater.center, crater.removedBlocks, crater.rimBlocks, crater.glassBlocks, crater.unloadedPositions, crater.unbreakableBlocks);
+                + "{} magma and {} lava placed, {} unloaded positions skipped, {} unbreakable blocks preserved",
+                crater.center, crater.removedBlocks, crater.rimBlocks, crater.glassBlocks, crater.magmaBlocks, crater.lavaBlocks,
+                crater.unloadedPositions, crater.unbreakableBlocks);
             queue.remove();
         }
         if (queue.isEmpty()) {
@@ -142,6 +149,8 @@ public final class CraterDestruction {
         private int removedBlocks;
         private int rimBlocks;
         private int glassBlocks;
+        private int magmaBlocks;
+        private int lavaBlocks;
         private int unloadedPositions;
         private int unbreakableBlocks;
 
@@ -209,8 +218,9 @@ public final class CraterDestruction {
                     y = center.getY() + Math.max(3, (int) Math.round(upwardHeight * falloff));
                 }
                 if (y < center.getY() - columnDepth) {
-                    // Column done: whatever now forms the bowl's surface fuses if it is sand.
-                    changed += vitrify(level, new BlockPos(center.getX() + column.dx(), y, center.getZ() + column.dz()));
+                    // Column done: the block now forming the bowl's surface turns molten near ground zero or
+                    // fuses to glass if it is sand.
+                    changed += dressFloor(level, new BlockPos(center.getX() + column.dx(), y, center.getZ() + column.dz()), column.distanceSquared());
                     columnIndex++;
                     y = Integer.MAX_VALUE;
                     continue;
@@ -258,7 +268,6 @@ public final class CraterDestruction {
             int maxY = level.getMaxBuildHeight();
             int radiusSquared = radius * radius;
             BlockState air = Blocks.AIR.defaultBlockState();
-            BlockState glass = Blocks.GLASS.defaultBlockState();
             List<LevelChunk> touched = new ArrayList<>();
             List<BlockPos> lightChecks = new ArrayList<>();
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -307,13 +316,15 @@ public final class CraterDestruction {
                                 removedBlocks++;
                                 changed = true;
                             }
-                            // The new bowl surface fuses if it is sand.
+                            // The new bowl surface: molten near ground zero, glass where it was sand.
                             int floorY = bottom - 1;
                             if (floorY >= minY) {
                                 LevelChunkSection floor = chunk.getSection(chunk.getSectionIndex(floorY));
-                                if (floor.getBlockState(localX, floorY & 15, localZ).is(BlockTags.SAND)) {
-                                    floor.setBlockState(localX, floorY & 15, localZ, glass, false);
-                                    glassBlocks++;
+                                BlockState floorState = floor.getBlockState(localX, floorY & 15, localZ);
+                                pos.set(x, floorY, z);
+                                BlockState dressed = floorDressing(floorState, pos, distanceSquared, level);
+                                if (dressed != null) {
+                                    floor.setBlockState(localX, floorY & 15, localZ, dressed, false);
                                     changed = true;
                                 }
                             }
@@ -428,6 +439,42 @@ public final class CraterDestruction {
                 return 1;
             }
             return 0;
+        }
+
+        /** Applies {@link #floorDressing} to a finished column's floor block through the normal block API. */
+        private int dressFloor(ServerLevel level, BlockPos pos, int distanceSquared) {
+            if (pos.getY() < level.getMinBuildHeight() || pos.getY() >= level.getMaxBuildHeight()
+                || !level.isLoaded(pos) || !level.getWorldBorder().isWithinBounds(pos)) {
+                return 0;
+            }
+            BlockState dressed = floorDressing(level.getBlockState(pos), pos, distanceSquared, level);
+            return dressed != null && level.setBlock(pos, dressed, UPDATE_FLAGS) ? 1 : 0;
+        }
+
+        /**
+         * What the bowl's surface block becomes: lava in a few places at the very bottom, magma over much of the
+         * centre thinning outward, glass where it was sand, otherwise unchanged (null). Deterministic per position
+         * so the instant and animated paths agree.
+         */
+        private BlockState floorDressing(BlockState floor, BlockPos pos, int distanceSquared, ServerLevel level) {
+            if (floor.isAir() || !floor.getFluidState().isEmpty() || floor.getDestroySpeed(level, pos) < 0 || floor.hasBlockEntity()) {
+                return null;
+            }
+            double normalized = Math.sqrt(distanceSquared) / radius;
+            int roll = Math.floorMod(pos.getX() * 92821 + pos.getZ() * 68917 + center.getX() * 31 + center.getZ() * 17, 1000);
+            if (normalized < LAVA_EXTENT && roll < LAVA_SHARE) {
+                lavaBlocks++;
+                return Blocks.LAVA.defaultBlockState();
+            }
+            if (normalized < MAGMA_EXTENT && roll < MAGMA_SHARE_AT_CENTER * (1.0 - normalized / MAGMA_EXTENT)) {
+                magmaBlocks++;
+                return Blocks.MAGMA_BLOCK.defaultBlockState();
+            }
+            if (floor.is(BlockTags.SAND)) {
+                glassBlocks++;
+                return Blocks.GLASS.defaultBlockState();
+            }
+            return null;
         }
     }
 
