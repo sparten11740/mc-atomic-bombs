@@ -2,6 +2,7 @@ package dev.ultrasplosive.explosion;
 
 import com.mojang.logging.LogUtils;
 import dev.ultrasplosive.network.BlastFogPayload;
+import dev.ultrasplosive.util.WorldBounds;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -346,9 +347,7 @@ public final class CraterDestruction {
                 }
 
                 BlockPos pos = new BlockPos(columnX, y, columnZ);
-                if (pos.getY() >= level.getMinBuildHeight()
-                    && pos.getY() < level.getMaxBuildHeight()
-                    && level.getWorldBorder().isWithinBounds(pos)) {
+                if (WorldBounds.contains(level, pos)) {
                     if (!level.isLoaded(pos)) {
                         unloadedPositions++;
                     } else {
@@ -528,8 +527,7 @@ public final class CraterDestruction {
 
                 for (int step = 1; step <= height; step++) {
                     BlockPos destination = surface.above(step);
-                    if (destination.getY() >= level.getMaxBuildHeight() || !level.isLoaded(destination)
-                        || !level.getWorldBorder().isWithinBounds(destination)) {
+                    if (!WorldBounds.containsLoaded(level, destination)) {
                         return 0;
                     }
                     BlockState existing = level.getBlockState(destination);
@@ -675,8 +673,7 @@ public final class CraterDestruction {
 
         /** Applies {@link #floorDressing} to a finished column's floor block through the normal block API. */
         private int dressFloor(ServerLevel level, BlockPos pos, int distanceSquared) {
-            if (pos.getY() < level.getMinBuildHeight() || pos.getY() >= level.getMaxBuildHeight()
-                || !level.isLoaded(pos) || !level.getWorldBorder().isWithinBounds(pos)) {
+            if (!WorldBounds.containsLoaded(level, pos)) {
                 return 0;
             }
             BlockState dressed = floorDressing(level.getBlockState(pos), pos, distanceSquared, level);

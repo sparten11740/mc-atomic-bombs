@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import dev.ultrasplosive.explosion.NukeDetonation;
 import dev.ultrasplosive.explosion.NukeSettings;
 import dev.ultrasplosive.sound.ModSounds;
+import dev.ultrasplosive.util.WorldBounds;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -107,10 +108,7 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
         Level level = context.getLevel();
         for (Part part : Part.ALL) {
             BlockPos pos = part.at(anchor, facing);
-            if (!level.getWorldBorder().isWithinBounds(pos)
-                || pos.getY() < level.getMinBuildHeight()
-                || pos.getY() >= level.getMaxBuildHeight()
-                || !level.getBlockState(pos).canBeReplaced(context)) {
+            if (!WorldBounds.contains(level, pos) || !level.getBlockState(pos).canBeReplaced(context)) {
                 return null;
             }
         }

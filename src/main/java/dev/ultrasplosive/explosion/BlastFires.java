@@ -1,6 +1,7 @@
 package dev.ultrasplosive.explosion;
 
 import com.mojang.logging.LogUtils;
+import dev.ultrasplosive.util.WorldBounds;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -183,8 +184,7 @@ public final class BlastFires {
                     y = MAX_Y_OFFSET;
                 }
                 checks++;
-                if (pos.getY() < level.getMinBuildHeight() || pos.getY() >= level.getMaxBuildHeight()
-                    || !level.getWorldBorder().isWithinBounds(pos) || !level.isLoaded(pos)) {
+                if (!WorldBounds.containsLoaded(level, pos)) {
                     continue;
                 }
                 positionsExamined++;
