@@ -29,7 +29,8 @@ public final class BlastEffects {
             Vec3 from = player.getEyePosition();
             Vec3 towardBlast = center.subtract(from);
             double distance = towardBlast.length();
-            if (distance >= shakeRadius) {
+            // The flash reaches further than the ground shakes; past the shake radius the shake is simply zero.
+            if (distance >= Math.max(shakeRadius, flashRadius)) {
                 continue;
             }
             // The flash is a client-side wash. Full strength needs the fireball in view with a clear line to it
@@ -45,7 +46,8 @@ public final class BlastEffects {
                     flash *= OCCLUDED_FLASH;
                 }
             }
-            PacketDistributor.sendToPlayer(player, new BlastEffectsPayload((float) (1 - distance / shakeRadius), flash));
+            float shake = (float) Math.max(0.0, 1 - distance / shakeRadius);
+            PacketDistributor.sendToPlayer(player, new BlastEffectsPayload(shake, flash));
         }
     }
 
