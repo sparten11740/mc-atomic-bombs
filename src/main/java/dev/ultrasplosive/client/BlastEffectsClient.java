@@ -149,15 +149,16 @@ public final class BlastEffectsClient {
         // Gloom under the cloud: a dusty brown vignette on top of the dimmed lightmap.
         float gloom = BlastGloomClient.strength(minecraft.gameRenderer.getMainCamera().getPosition());
         if (gloom > 0) {
-            vignette(graphics, width, height, 0x2A1E14, 0.55F * gloom, 0.12F * gloom);
+            vignette(graphics, width, height, 0x2A1E14, 0.55F * gloom, 0.12F * gloom, 3);
         }
 
-        // Radiation sickness: sickly green edges that pulse harder with the stage.
+        // Radiation sickness: a faint sickly green at the very edges that pulses harder with the stage. Kept
+        // narrow and thin on purpose: it has to be noticeable without washing the whole view green.
         MobEffectInstance radiation = minecraft.player != null ? minecraft.player.getEffect(ModEffects.RADIATION) : null;
         if (radiation != null) {
             float stage = radiation.getAmplifier() + 1;
             float pulse = 0.85F + 0.15F * Mth.sin((now + event.getPartialTick().getGameTimeDeltaPartialTick(false)) * 0.25F);
-            vignette(graphics, width, height, 0x3CFF2A, (0.22F + 0.14F * stage) * pulse, 0.04F * stage);
+            vignette(graphics, width, height, 0x3CFF2A, (0.06F + 0.045F * stage) * pulse, 0.006F * stage, 5);
         }
     }
 
@@ -165,12 +166,15 @@ public final class BlastEffectsClient {
         return currentFlash;
     }
 
-    /** Darkens the edges of the screen toward a colour, with a faint even tint over everything. */
-    private static void vignette(GuiGraphics graphics, int width, int height, int rgb, float edgeAlpha, float fillAlpha) {
+    /**
+     * Darkens the edges of the screen toward a colour, with a faint even tint over everything. The band is the
+     * shorter screen edge divided by bandDivisor: 3 reaches well into the view, 5 hugs the edges.
+     */
+    private static void vignette(GuiGraphics graphics, int width, int height, int rgb, float edgeAlpha, float fillAlpha, int bandDivisor) {
         float alpha = Mth.clamp(edgeAlpha, 0, 1);
         int edge = (int) (alpha * 255) << 24 | rgb;
         int clear = rgb;
-        int band = Math.max(24, Math.min(width, height) / 3);
+        int band = Math.max(24, Math.min(width, height) / bandDivisor);
         // fillGradient only fades top to bottom, so the side bands are built from slices with stepped alpha.
         graphics.fillGradient(0, 0, width, band, edge, clear);
         graphics.fillGradient(0, height - band, width, height, clear, edge);
