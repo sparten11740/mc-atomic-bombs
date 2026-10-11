@@ -1,4 +1,4 @@
-package dev.ultrasplosive.explosion;
+package dev.ultrasplosive.detonation;
 
 import java.util.ArrayDeque;
 import java.util.IdentityHashMap;

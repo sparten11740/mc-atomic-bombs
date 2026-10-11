@@ -1,7 +1,12 @@
-package dev.ultrasplosive.explosion;
+package dev.ultrasplosive.detonation.blast;
 
-import dev.ultrasplosive.particle.ModParticles;
-import dev.ultrasplosive.sound.ModSounds;
+import dev.ultrasplosive.detonation.BlastEnvironment;
+import dev.ultrasplosive.detonation.BlastScale;
+import dev.ultrasplosive.detonation.LevelTasks;
+import dev.ultrasplosive.detonation.NukeSettings;
+import dev.ultrasplosive.detonation.terrain.CraterDestruction;
+import dev.ultrasplosive.registry.ModParticles;
+import dev.ultrasplosive.registry.ModSounds;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;

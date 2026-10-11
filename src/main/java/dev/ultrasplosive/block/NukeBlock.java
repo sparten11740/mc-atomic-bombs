@@ -1,9 +1,9 @@
 package dev.ultrasplosive.block;
 
 import com.mojang.serialization.MapCodec;
-import dev.ultrasplosive.explosion.NukeDetonation;
-import dev.ultrasplosive.explosion.NukeSettings;
-import dev.ultrasplosive.sound.ModSounds;
+import dev.ultrasplosive.detonation.NukeDetonation;
+import dev.ultrasplosive.detonation.NukeSettings;
+import dev.ultrasplosive.registry.ModSounds;
 import dev.ultrasplosive.util.WorldBounds;
 import java.util.ArrayList;
 import java.util.List;

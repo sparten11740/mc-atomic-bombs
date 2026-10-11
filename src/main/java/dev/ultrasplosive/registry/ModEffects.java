@@ -1,6 +1,7 @@
-package dev.ultrasplosive.effect;
+package dev.ultrasplosive.registry;
 
 import dev.ultrasplosive.Ultrasplosive;
+import dev.ultrasplosive.radiation.RadiationEffect;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.effect.MobEffect;
 import net.neoforged.bus.api.IEventBus;

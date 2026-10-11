@@ -3,7 +3,7 @@ package dev.ultrasplosive.network;
 import dev.ultrasplosive.Ultrasplosive;
 import dev.ultrasplosive.block.CreativeNukeBlock;
 import dev.ultrasplosive.block.NukeBlock;
-import dev.ultrasplosive.explosion.NukeSettings;
+import dev.ultrasplosive.detonation.NukeSettings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;

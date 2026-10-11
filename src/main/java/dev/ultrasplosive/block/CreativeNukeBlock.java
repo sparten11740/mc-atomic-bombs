@@ -1,7 +1,7 @@
 package dev.ultrasplosive.block;
 
 import com.mojang.serialization.MapCodec;
-import dev.ultrasplosive.explosion.NukeSettings;
+import dev.ultrasplosive.detonation.NukeSettings;
 import io.netty.buffer.ByteBuf;
 import java.util.function.Consumer;
 import java.util.function.IntFunction;

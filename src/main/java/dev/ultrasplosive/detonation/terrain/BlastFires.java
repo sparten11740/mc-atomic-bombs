@@ -1,6 +1,9 @@
-package dev.ultrasplosive.explosion;
+package dev.ultrasplosive.detonation.terrain;
 
 import com.mojang.logging.LogUtils;
+import dev.ultrasplosive.detonation.BlastScale;
+import dev.ultrasplosive.detonation.LevelTasks;
+import dev.ultrasplosive.detonation.NukeSettings;
 import dev.ultrasplosive.util.WorldBounds;
 import java.util.ArrayList;
 import java.util.Arrays;

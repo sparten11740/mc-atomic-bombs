@@ -1,16 +1,20 @@
-package dev.ultrasplosive.explosion;
+package dev.ultrasplosive.detonation.terrain;
 
 import com.mojang.logging.LogUtils;
+import dev.ultrasplosive.detonation.BlastSavedData;
+import dev.ultrasplosive.detonation.BlastScale;
+import dev.ultrasplosive.detonation.LevelTasks;
+import dev.ultrasplosive.detonation.NukeSettings;
 import dev.ultrasplosive.network.BlastFogPayload;
 import dev.ultrasplosive.util.WorldBounds;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.IdentityHashMap;
-import java.util.Set;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -107,7 +111,7 @@ public final class CraterDestruction {
     }
 
     /** The level's craters still being dug, for {@link BlastSavedData}. */
-    static ListTag save(ServerLevel level) {
+    public static ListTag save(ServerLevel level) {
         ListTag list = new ListTag();
         for (Crater crater : CRATERS.in(level)) {
             list.add(crater.save());
@@ -115,7 +119,7 @@ public final class CraterDestruction {
         return list;
     }
 
-    static void load(ServerLevel level, ListTag list) {
+    public static void load(ServerLevel level, ListTag list) {
         for (int i = 0; i < list.size(); i++) {
             CRATERS.add(level, Crater.load(list.getCompound(i)));
         }

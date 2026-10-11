@@ -1,5 +1,7 @@
-package dev.ultrasplosive.explosion;
+package dev.ultrasplosive.detonation;
 
+import dev.ultrasplosive.detonation.terrain.CraterDestruction;
+import dev.ultrasplosive.radiation.FalloutGeiger;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;

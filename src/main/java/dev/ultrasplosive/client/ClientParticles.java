@@ -1,6 +1,6 @@
 package dev.ultrasplosive.client;
 
-import dev.ultrasplosive.particle.ModParticles;
+import dev.ultrasplosive.registry.ModParticles;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 
 /** Particle renderers for the mod's particle types; registered by UltrasplosiveClient. */

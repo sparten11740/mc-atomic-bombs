@@ -1,16 +1,16 @@
 package dev.ultrasplosive;
 
 import com.mojang.logging.LogUtils;
-import dev.ultrasplosive.block.ModBlockEntities;
-import dev.ultrasplosive.block.ModBlocks;
 import dev.ultrasplosive.block.TntIgnition;
-import dev.ultrasplosive.effect.ModEffects;
-import dev.ultrasplosive.explosion.BlastSavedData;
-import dev.ultrasplosive.explosion.FalloutGeiger;
-import dev.ultrasplosive.explosion.LevelTasks;
+import dev.ultrasplosive.detonation.BlastSavedData;
+import dev.ultrasplosive.detonation.LevelTasks;
 import dev.ultrasplosive.network.ModNetwork;
-import dev.ultrasplosive.particle.ModParticles;
-import dev.ultrasplosive.sound.ModSounds;
+import dev.ultrasplosive.radiation.FalloutGeiger;
+import dev.ultrasplosive.registry.ModBlockEntities;
+import dev.ultrasplosive.registry.ModBlocks;
+import dev.ultrasplosive.registry.ModEffects;
+import dev.ultrasplosive.registry.ModParticles;
+import dev.ultrasplosive.registry.ModSounds;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;

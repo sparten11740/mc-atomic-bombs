@@ -1,5 +1,7 @@
-package dev.ultrasplosive.explosion;
+package dev.ultrasplosive.detonation.blast;
 
+import dev.ultrasplosive.detonation.BlastScale;
+import dev.ultrasplosive.detonation.NukeSettings;
 import dev.ultrasplosive.network.BlastEffectsPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;

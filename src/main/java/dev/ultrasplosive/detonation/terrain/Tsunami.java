@@ -1,6 +1,9 @@
-package dev.ultrasplosive.explosion;
+package dev.ultrasplosive.detonation.terrain;
 
-import dev.ultrasplosive.particle.ModParticles;
+import dev.ultrasplosive.detonation.BlastEnvironment;
+import dev.ultrasplosive.detonation.LevelTasks;
+import dev.ultrasplosive.detonation.NukeSettings;
+import dev.ultrasplosive.registry.ModParticles;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;

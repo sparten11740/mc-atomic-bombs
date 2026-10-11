@@ -1,4 +1,4 @@
-package dev.ultrasplosive.explosion;
+package dev.ultrasplosive.detonation;
 
 /**
  * The blast's footprint at yield 1, shared by every part of it that has to agree: the crater the debris is

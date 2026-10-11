@@ -1,6 +1,8 @@
-package dev.ultrasplosive.block;
+package dev.ultrasplosive.registry;
 
 import dev.ultrasplosive.Ultrasplosive;
+import dev.ultrasplosive.block.CreativeNukeBlock;
+import dev.ultrasplosive.block.NukeBlock;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;

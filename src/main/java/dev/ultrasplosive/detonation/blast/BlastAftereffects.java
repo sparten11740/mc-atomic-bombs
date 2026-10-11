@@ -1,6 +1,9 @@
-package dev.ultrasplosive.explosion;
+package dev.ultrasplosive.detonation.blast;
 
-import dev.ultrasplosive.sound.ModSounds;
+import dev.ultrasplosive.detonation.BlastScale;
+import dev.ultrasplosive.detonation.LevelTasks;
+import dev.ultrasplosive.detonation.NukeSettings;
+import dev.ultrasplosive.registry.ModSounds;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.Holder;

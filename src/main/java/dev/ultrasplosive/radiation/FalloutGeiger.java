@@ -1,8 +1,12 @@
-package dev.ultrasplosive.explosion;
+package dev.ultrasplosive.radiation;
 
-import dev.ultrasplosive.effect.ModEffects;
-import dev.ultrasplosive.particle.ModParticles;
-import dev.ultrasplosive.sound.ModSounds;
+import dev.ultrasplosive.detonation.BlastSavedData;
+import dev.ultrasplosive.detonation.BlastScale;
+import dev.ultrasplosive.detonation.LevelTasks;
+import dev.ultrasplosive.detonation.NukeSettings;
+import dev.ultrasplosive.registry.ModEffects;
+import dev.ultrasplosive.registry.ModParticles;
+import dev.ultrasplosive.registry.ModSounds;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -64,7 +68,7 @@ public final class FalloutGeiger {
     }
 
     /** The level's fallout zones, for {@link BlastSavedData}. */
-    static ListTag save(ServerLevel level) {
+    public static ListTag save(ServerLevel level) {
         ListTag list = new ListTag();
         for (Fallout zone : ZONES.in(level)) {
             CompoundTag tag = new CompoundTag();
@@ -80,7 +84,7 @@ public final class FalloutGeiger {
         return list;
     }
 
-    static void load(ServerLevel level, ListTag list) {
+    public static void load(ServerLevel level, ListTag list) {
         for (int i = 0; i < list.size(); i++) {
             CompoundTag tag = list.getCompound(i);
             Fallout zone = new Fallout(new Vec3(tag.getDouble("x"), tag.getDouble("y"), tag.getDouble("z")),

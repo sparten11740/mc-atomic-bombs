@@ -1,13 +1,21 @@
-package dev.ultrasplosive.explosion;
+package dev.ultrasplosive.detonation;
 
 import dev.ultrasplosive.block.NukeBlock;
+import dev.ultrasplosive.detonation.blast.BlastAftereffects;
+import dev.ultrasplosive.detonation.blast.BlastDebris;
+import dev.ultrasplosive.detonation.blast.BlastEffects;
+import dev.ultrasplosive.detonation.blast.MushroomCloud;
+import dev.ultrasplosive.detonation.terrain.BlastFires;
+import dev.ultrasplosive.detonation.terrain.CraterDestruction;
+import dev.ultrasplosive.detonation.terrain.Tsunami;
 import dev.ultrasplosive.network.BlastGloomPayload;
-import dev.ultrasplosive.sound.ModSounds;
+import dev.ultrasplosive.radiation.FalloutGeiger;
+import dev.ultrasplosive.registry.ModSounds;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
-import java.util.Set;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.ParticleTypes;

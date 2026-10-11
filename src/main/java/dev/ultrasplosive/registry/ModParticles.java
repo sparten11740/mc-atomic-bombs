@@ -1,4 +1,4 @@
-package dev.ultrasplosive.particle;
+package dev.ultrasplosive.registry;
 
 import dev.ultrasplosive.Ultrasplosive;
 import net.minecraft.core.particles.ParticleType;

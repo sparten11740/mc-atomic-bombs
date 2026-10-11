@@ -1,4 +1,4 @@
-package dev.ultrasplosive.effect;
+package dev.ultrasplosive.radiation;
 
 import dev.ultrasplosive.Ultrasplosive;
 import net.minecraft.core.registries.Registries;
@@ -25,7 +25,7 @@ public final class RadiationEffect extends MobEffect {
     private static final ResourceKey<DamageType> DAMAGE_TYPE =
         ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(Ultrasplosive.MOD_ID, "radiation"));
 
-    RadiationEffect() {
+    public RadiationEffect() {
         super(MobEffectCategory.HARMFUL, 0x7CFF3A);
     }
 

@@ -1,6 +1,7 @@
-package dev.ultrasplosive.block;
+package dev.ultrasplosive.registry;
 
 import dev.ultrasplosive.Ultrasplosive;
+import dev.ultrasplosive.block.CreativeNukeBlockEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;

@@ -1,6 +1,7 @@
 package dev.ultrasplosive.block;
 
-import dev.ultrasplosive.explosion.NukeSettings;
+import dev.ultrasplosive.detonation.NukeSettings;
+import dev.ultrasplosive.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;

@@ -1,5 +1,8 @@
-package dev.ultrasplosive.explosion;
+package dev.ultrasplosive.detonation.blast;
 
+import dev.ultrasplosive.detonation.BlastScale;
+import dev.ultrasplosive.detonation.LevelTasks;
+import dev.ultrasplosive.detonation.NukeSettings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;

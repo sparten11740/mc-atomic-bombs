@@ -1,4 +1,4 @@
-package dev.ultrasplosive.explosion;
+package dev.ultrasplosive.detonation;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;

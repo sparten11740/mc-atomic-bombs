@@ -1,8 +1,8 @@
 package dev.ultrasplosive.client;
 
-import dev.ultrasplosive.effect.ModEffects;
 import dev.ultrasplosive.network.BlastEffectsPayload;
-import dev.ultrasplosive.sound.ModSounds;
+import dev.ultrasplosive.registry.ModEffects;
+import dev.ultrasplosive.registry.ModSounds;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;

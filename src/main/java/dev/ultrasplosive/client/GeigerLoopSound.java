@@ -1,6 +1,6 @@
 package dev.ultrasplosive.client;
 
-import dev.ultrasplosive.sound.ModSounds;
+import dev.ultrasplosive.registry.ModSounds;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
