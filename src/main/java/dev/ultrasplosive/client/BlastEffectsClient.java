@@ -1,20 +1,29 @@
 package dev.ultrasplosive.client;
 
+import dev.ultrasplosive.effect.ModEffects;
 import dev.ultrasplosive.network.BlastEffectsPayload;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 
 public final class BlastEffectsClient {
     private static final int SHAKE_TICKS = 70;
-    private static final int FLASH_TICKS = 30;
-    // The wash is deliberately capped short of opaque so the fireball and shockwave stay visible through it.
-    private static final float FLASH_MIN_ALPHA = 0.30F;
-    private static final float FLASH_MAX_ALPHA = 0.72F;
+    private static final int FLASH_TICKS = 45;
+    private static final int SECOND_FLASH_START = 22;
+    private static final int SECOND_FLASH_TICKS = 30;
+    // The wash is capped just short of opaque so the fireball and shockwave stay visible through it, but it is
+    // meant to be blinding: a nuclear flash is the one part of the event nobody fails to notice.
+    private static final float FLASH_MIN_ALPHA = 0.55F;
+    private static final float FLASH_MAX_ALPHA = 0.95F;
+    /** 0..1 strength of the flash this frame; the lightmap hook blows the world out white with it. */
+    private static float currentFlash;
     private static final List<Effect> EFFECTS = new ArrayList<>();
     private static ClientLevel activeLevel;
 
@@ -72,18 +81,74 @@ public final class BlastEffectsClient {
             long elapsed = now - effect.started;
             if (elapsed >= SHAKE_TICKS) {
                 iterator.remove();
-            } else if (effect.flash > 0 && elapsed >= 0 && elapsed < FLASH_TICKS) {
-                // Quadratic fade: a hard initial hit that clears quickly, leaving a soft glare for the rest.
-                float fade = 1 - elapsed / (float) FLASH_TICKS;
+            } else if (effect.flash > 0 && elapsed >= 0) {
                 float peak = FLASH_MIN_ALPHA + (FLASH_MAX_ALPHA - FLASH_MIN_ALPHA) * effect.flash;
-                whiteness = Math.max(whiteness, peak * fade * fade);
+                if (elapsed < FLASH_TICKS) {
+                    // Hard initial hit that holds for a few ticks, then clears, leaving a glare for the rest.
+                    float fade = 1 - elapsed / (float) FLASH_TICKS;
+                    whiteness = Math.max(whiteness, peak * fade * Mth.sqrt(fade));
+                }
+                if (elapsed >= SECOND_FLASH_START && elapsed < SECOND_FLASH_START + SECOND_FLASH_TICKS) {
+                    // The double flash: the shock front hides the fireball for a moment, then it blazes again.
+                    float t = (elapsed - SECOND_FLASH_START) / (float) SECOND_FLASH_TICKS;
+                    float pulse = Mth.sin(t * Mth.PI);
+                    whiteness = Math.max(whiteness, peak * 0.6F * pulse * pulse);
+                }
             }
         }
+        currentFlash = Mth.clamp(whiteness / FLASH_MAX_ALPHA, 0, 1);
+        Minecraft minecraft = Minecraft.getInstance();
+        int width = minecraft.getWindow().getGuiScaledWidth();
+        int height = minecraft.getWindow().getGuiScaledHeight();
+        GuiGraphics graphics = event.getGuiGraphics();
         if (whiteness > 0) {
             int alpha = Math.min((int) (FLASH_MAX_ALPHA * 255), (int) (whiteness * 255));
-            Minecraft minecraft = Minecraft.getInstance();
-            event.getGuiGraphics().fill(0, 0, minecraft.getWindow().getGuiScaledWidth(),
-                minecraft.getWindow().getGuiScaledHeight(), (alpha << 24) | 0xFFFFFF);
+            graphics.fill(0, 0, width, height, (alpha << 24) | 0xFFFFFF);
+        }
+
+        // Gloom under the cloud: a dusty brown vignette on top of the dimmed lightmap.
+        float gloom = BlastGloomClient.strength(minecraft.gameRenderer.getMainCamera().getPosition());
+        if (gloom > 0) {
+            vignette(graphics, width, height, 0x2A1E14, 0.55F * gloom, 0.12F * gloom);
+        }
+
+        // Radiation sickness: sickly green edges that pulse harder with the stage.
+        MobEffectInstance radiation = minecraft.player != null ? minecraft.player.getEffect(ModEffects.RADIATION) : null;
+        if (radiation != null) {
+            float stage = radiation.getAmplifier() + 1;
+            float pulse = 0.85F + 0.15F * Mth.sin((now + event.getPartialTick().getGameTimeDeltaPartialTick(false)) * 0.25F);
+            vignette(graphics, width, height, 0x3CFF2A, (0.22F + 0.14F * stage) * pulse, 0.04F * stage);
+        }
+    }
+
+    public static float flashLight() {
+        return currentFlash;
+    }
+
+    /** Darkens the edges of the screen toward a colour, with a faint even tint over everything. */
+    private static void vignette(GuiGraphics graphics, int width, int height, int rgb, float edgeAlpha, float fillAlpha) {
+        float alpha = Mth.clamp(edgeAlpha, 0, 1);
+        int edge = (int) (alpha * 255) << 24 | rgb;
+        int clear = rgb;
+        int band = Math.max(24, Math.min(width, height) / 3);
+        // fillGradient only fades top to bottom, so the side bands are built from slices with stepped alpha.
+        graphics.fillGradient(0, 0, width, band, edge, clear);
+        graphics.fillGradient(0, height - band, width, height, clear, edge);
+        int slices = 16;
+        for (int i = 0; i < slices; i++) {
+            float inner = (i + 1) / (float) slices;
+            int sliceAlpha = (int) (alpha * (1 - inner) * 255);
+            if (sliceAlpha <= 0) {
+                continue;
+            }
+            int color = sliceAlpha << 24 | rgb;
+            int x0 = band * i / slices;
+            int x1 = band * (i + 1) / slices;
+            graphics.fill(x0, 0, x1, height, color);
+            graphics.fill(width - x1, 0, width - x0, height, color);
+        }
+        if (fillAlpha > 0) {
+            graphics.fill(0, 0, width, height, (int) (fillAlpha * 255) << 24 | rgb);
         }
     }
 

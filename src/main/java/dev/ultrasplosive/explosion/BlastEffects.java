@@ -10,8 +10,12 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 public final class BlastEffects {
     private static final double SHAKE_RADIUS = 160.0;
-    private static final double FLASH_RADIUS = 120.0;
-    private static final double LOOK_THRESHOLD = 0.7;
+    private static final double FLASH_RADIUS = 260.0;
+    /** Cosine of the half-angle inside which the fireball counts as "in view": about 70 degrees. */
+    private static final double LOOK_THRESHOLD = 0.35;
+    /** The flash still lights everything when the fireball itself is out of view or behind terrain. */
+    private static final float PERIPHERAL_FLASH = 0.45F;
+    private static final float OCCLUDED_FLASH = 0.3F;
 
     private BlastEffects() {
     }
@@ -29,15 +33,26 @@ public final class BlastEffects {
             if (distance >= shakeRadius) {
                 continue;
             }
-            // The flash is purely a client-side wash that never fully covers the screen, so a player facing the
-            // blast is dazzled but still sees the fireball and shockwave through it. Its strength falls off with
-            // distance and it only triggers with a clear line of sight while looking roughly toward the blast.
-            boolean facing = distance < flashRadius
-                && (distance < 1 || player.getLookAngle().dot(towardBlast.scale(1.0 / distance)) >= LOOK_THRESHOLD)
-                && level.clip(new ClipContext(from, center, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player))
-                    .getType() == HitResult.Type.MISS;
-            float flash = facing ? (float) (1 - distance / flashRadius) : 0;
+            // The flash is a client-side wash. Full strength needs the fireball in view with a clear line to it
+            // (checked low and high, since the fireball is tens of blocks tall); otherwise the light that floods
+            // the sky and the ground still delivers a weaker one. Strength falls off with distance.
+            float flash = 0;
+            if (distance < flashRadius) {
+                flash = (float) (1 - distance / flashRadius);
+                boolean inView = distance < 1 || player.getLookAngle().dot(towardBlast.scale(1.0 / distance)) >= LOOK_THRESHOLD;
+                boolean visible = canSee(level, player, from, center.add(0, 8, 0)) || canSee(level, player, from, center.add(0, 40, 0));
+                if (!inView) {
+                    flash *= PERIPHERAL_FLASH;
+                } else if (!visible) {
+                    flash *= OCCLUDED_FLASH;
+                }
+            }
             PacketDistributor.sendToPlayer(player, new BlastEffectsPayload((float) (1 - distance / shakeRadius), flash));
         }
+    }
+
+    private static boolean canSee(ServerLevel level, ServerPlayer player, Vec3 from, Vec3 to) {
+        return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player))
+            .getType() == HitResult.Type.MISS;
     }
 }
