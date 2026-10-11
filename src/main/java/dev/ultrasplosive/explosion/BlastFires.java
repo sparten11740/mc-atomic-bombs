@@ -1,12 +1,9 @@
 package dev.ultrasplosive.explosion;
 
 import com.mojang.logging.LogUtils;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -16,8 +13,6 @@ import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.level.LevelEvent;
-import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import org.slf4j.Logger;
 
 public final class BlastFires {
@@ -41,34 +36,13 @@ public final class BlastFires {
     private static final Direction[] FACES = Direction.values();
 
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final Map<ServerLevel, ArrayDeque<FireTask>> ACTIVE = new IdentityHashMap<>();
+    private static final LevelTasks<FireTask> FIRES = LevelTasks.concurrent(Integer.MAX_VALUE);
 
     private BlastFires() {
     }
 
     public static void start(ServerLevel level, BlockPos center, NukeSettings settings) {
-        ACTIVE.computeIfAbsent(level, ignored -> new ArrayDeque<>())
-            .add(new FireTask(level, center.immutable(), settings));
-    }
-
-    public static void onLevelTick(LevelTickEvent.Post event) {
-        if (!(event.getLevel() instanceof ServerLevel level)) {
-            return;
-        }
-        ArrayDeque<FireTask> tasks = ACTIVE.get(level);
-        if (tasks == null) {
-            return;
-        }
-        tasks.removeIf(task -> task.advance(level));
-        if (tasks.isEmpty()) {
-            ACTIVE.remove(level);
-        }
-    }
-
-    public static void onLevelUnload(LevelEvent.Unload event) {
-        if (event.getLevel() instanceof ServerLevel level) {
-            ACTIVE.remove(level);
-        }
+        FIRES.add(level, new FireTask(level, center.immutable(), settings));
     }
 
     /**
@@ -98,7 +72,7 @@ public final class BlastFires {
         return a;
     }
 
-    private static final class FireTask {
+    private static final class FireTask implements LevelTasks.Task {
         private final BlockPos center;
         private final int outerRadius;
         private final int[] columns;
@@ -134,7 +108,8 @@ public final class BlastFires {
         }
 
         /** Places fires until the budget is spent, then keeps the smoke columns going; true when all done. */
-        private boolean advance(ServerLevel level) {
+        @Override
+        public boolean tick(ServerLevel level) {
             if (!placed) {
                 placed = place(level);
                 if (placed) {

@@ -5,8 +5,6 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashSet;
-import java.util.IdentityHashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -32,8 +30,6 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.level.LevelEvent;
-import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 /**
  * A tsunami faked out of blocks: a ring of water raised above the sea surface races outward from ground zero and
@@ -64,40 +60,13 @@ public final class Tsunami {
     private static final int MAX_ACTIVE = 3;
     /** Length of ring the entity search covers with one box. */
     private static final double ARC_LENGTH = 32.0;
-    private static final Map<ServerLevel, List<Wave>> ACTIVE = new IdentityHashMap<>();
+    private static final LevelTasks<Wave> WAVES = LevelTasks.concurrent(MAX_ACTIVE);
 
     private Tsunami() {
     }
 
     public static void start(ServerLevel level, Vec3 center, NukeSettings settings, BlastEnvironment environment) {
-        List<Wave> waves = ACTIVE.computeIfAbsent(level, ignored -> new ArrayList<>());
-        if (waves.size() < MAX_ACTIVE) {
-            waves.add(new Wave(level, center, settings, environment));
-        }
-    }
-
-    public static void onLevelTick(LevelTickEvent.Post event) {
-        if (!(event.getLevel() instanceof ServerLevel level)) {
-            return;
-        }
-        List<Wave> waves = ACTIVE.get(level);
-        if (waves == null) {
-            return;
-        }
-        for (Iterator<Wave> iterator = waves.iterator(); iterator.hasNext();) {
-            if (iterator.next().tick(level)) {
-                iterator.remove();
-            }
-        }
-        if (waves.isEmpty()) {
-            ACTIVE.remove(level);
-        }
-    }
-
-    public static void onLevelUnload(LevelEvent.Unload event) {
-        if (event.getLevel() instanceof ServerLevel level) {
-            ACTIVE.remove(level);
-        }
+        WAVES.add(level, new Wave(level, center, settings, environment));
     }
 
     /**
@@ -126,7 +95,7 @@ public final class Tsunami {
         level.getChunkSource().blockChanged(pos);
     }
 
-    private static final class Wave {
+    private static final class Wave implements LevelTasks.Task {
         private final Vec3 center;
         private final double startRadius;
         private final double range;
@@ -147,7 +116,8 @@ public final class Tsunami {
             this.radius = startRadius;
         }
 
-        private boolean tick(ServerLevel level) {
+        @Override
+        public boolean tick(ServerLevel level) {
             age++;
             if (age < START_DELAY_TICKS || (age - START_DELAY_TICKS) % STEP_TICKS != 0) {
                 return false;

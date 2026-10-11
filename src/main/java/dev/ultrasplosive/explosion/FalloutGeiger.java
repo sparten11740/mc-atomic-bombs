@@ -3,9 +3,7 @@ package dev.ultrasplosive.explosion;
 import dev.ultrasplosive.effect.ModEffects;
 import dev.ultrasplosive.particle.ModParticles;
 import dev.ultrasplosive.sound.ModSounds;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -22,7 +20,6 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
@@ -51,7 +48,7 @@ public final class FalloutGeiger {
     private static final double GLOW_RADIUS = 30.0;
     private static final double GLOW_VIEW_DISTANCE = 192.0;
     private static final int EMBERS_PER_TICK = 3;
-    private static final Map<ServerLevel, List<Fallout>> ACTIVE = new IdentityHashMap<>();
+    private static final LevelTasks<Fallout> ZONES = LevelTasks.concurrent(MAX_ACTIVE);
     /** Dose belongs to the player, not the level: it travels through portals and only ends with death or logout. */
     private static final Map<UUID, Float> DOSES = new HashMap<>();
 
@@ -62,33 +59,24 @@ public final class FalloutGeiger {
         if (settings.falloutMinutes() <= 0) {
             return;
         }
-        List<Fallout> zones = ACTIVE.computeIfAbsent(level, ignored -> new ArrayList<>());
-        if (zones.size() < MAX_ACTIVE) {
-            zones.add(new Fallout(center, settings.scale(RADIUS), settings.scale(GLOW_RADIUS), settings.falloutMinutes() * TICKS_PER_MINUTE));
-        }
+        ZONES.add(level, new Fallout(center, settings.scale(RADIUS), settings.scale(GLOW_RADIUS), settings.falloutMinutes() * TICKS_PER_MINUTE));
     }
 
+    /** Dose and the Geiger clicks; the zones themselves age and glow as level tasks. */
     public static void onLevelTick(LevelTickEvent.Post event) {
         if (!(event.getLevel() instanceof ServerLevel level)) {
             return;
         }
-        List<Fallout> zones = ACTIVE.getOrDefault(level, List.of());
-        if (zones.isEmpty() && DOSES.isEmpty()) {
+        boolean anyZone = ZONES.count(level) > 0;
+        if (!anyZone && DOSES.isEmpty()) {
             return;
         }
-        if (!zones.isEmpty() && zones.removeIf(zone -> ++zone.age > START_DELAY_TICKS + zone.durationTicks) && zones.isEmpty()) {
-            ACTIVE.remove(level);
-        }
-
+        Iterable<Fallout> zones = ZONES.in(level);
         if (level.getGameTime() % 20 == 0) {
             updateDoses(level, zones);
         }
-
-        if (zones.isEmpty()) {
+        if (!anyZone) {
             return;
-        }
-        for (Fallout zone : zones) {
-            zone.emitAfterglow(level);
         }
         for (ServerPlayer player : level.players()) {
             // Stagger players so a crowd does not all restart the clip on the same tick.
@@ -113,7 +101,7 @@ public final class FalloutGeiger {
     }
 
     /** Once a second: accumulate dose inside zones, bleed it off outside, and keep the Radiation effect in step. */
-    private static void updateDoses(ServerLevel level, List<Fallout> zones) {
+    private static void updateDoses(ServerLevel level, Iterable<Fallout> zones) {
         for (ServerPlayer player : level.players()) {
             // A body lying at ground zero does not keep soaking up dose for the player who respawns.
             if (!player.isAlive()) {
@@ -149,11 +137,6 @@ public final class FalloutGeiger {
         }
     }
 
-    public static void onLevelUnload(LevelEvent.Unload event) {
-        if (event.getLevel() instanceof ServerLevel level) {
-            ACTIVE.remove(level);
-        }
-    }
 
     /** Death ends the dose: the respawned player starts clean instead of dying again from the old body's reading. */
     public static void onPlayerDeath(LivingDeathEvent event) {
@@ -171,7 +154,7 @@ public final class FalloutGeiger {
         DOSES.clear();
     }
 
-    private static final class Fallout {
+    private static final class Fallout implements LevelTasks.Task {
         private final Vec3 center;
         private final double radius;
         private final double glowRadius;
@@ -186,6 +169,15 @@ public final class FalloutGeiger {
             this.glowRadius = glowRadius;
             this.durationTicks = durationTicks;
             this.decayTicks = Math.min(TICKS_PER_MINUTE, Math.max(1, durationTicks / 4));
+        }
+
+        @Override
+        public boolean tick(ServerLevel level) {
+            if (++age > START_DELAY_TICKS + durationTicks) {
+                return true;
+            }
+            emitAfterglow(level);
+            return false;
         }
 
         /** Embers off the crater floor, fading with the fallout; only sent to players close enough to see them. */

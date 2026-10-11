@@ -1,10 +1,5 @@
 package dev.ultrasplosive.explosion;
 
-import java.util.ArrayList;
-import java.util.IdentityHashMap;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -13,8 +8,6 @@ import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.level.LevelEvent;
-import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 /**
  * Hurls chunks of the ground from around the crater's edge as falling blocks. They arc outward, hurt whatever
@@ -26,43 +19,16 @@ public final class BlastDebris {
     private static final int MAX_PIECES_PER_BLAST = 320;
     private static final double CRATER_RADIUS = 60.0;
     private static final int MAX_ACTIVE = 4;
-    private static final Map<ServerLevel, List<Throw>> ACTIVE = new IdentityHashMap<>();
+    private static final LevelTasks<Throw> THROWS = LevelTasks.concurrent(MAX_ACTIVE);
 
     private BlastDebris() {
     }
 
     public static void start(ServerLevel level, Vec3 center, NukeSettings settings) {
-        List<Throw> throwsInLevel = ACTIVE.computeIfAbsent(level, ignored -> new ArrayList<>());
-        if (throwsInLevel.size() < MAX_ACTIVE) {
-            throwsInLevel.add(new Throw(center, settings));
-        }
+        THROWS.add(level, new Throw(center, settings));
     }
 
-    public static void onLevelTick(LevelTickEvent.Post event) {
-        if (!(event.getLevel() instanceof ServerLevel level)) {
-            return;
-        }
-        List<Throw> throwsInLevel = ACTIVE.get(level);
-        if (throwsInLevel == null) {
-            return;
-        }
-        for (Iterator<Throw> iterator = throwsInLevel.iterator(); iterator.hasNext();) {
-            if (iterator.next().tick(level)) {
-                iterator.remove();
-            }
-        }
-        if (throwsInLevel.isEmpty()) {
-            ACTIVE.remove(level);
-        }
-    }
-
-    public static void onLevelUnload(LevelEvent.Unload event) {
-        if (event.getLevel() instanceof ServerLevel level) {
-            ACTIVE.remove(level);
-        }
-    }
-
-    private static final class Throw {
+    private static final class Throw implements LevelTasks.Task {
         private final Vec3 center;
         private final double craterRadius;
         private final int piecesPerTick;
@@ -81,7 +47,8 @@ public final class BlastDebris {
             this.maxPieces = (int) (MAX_PIECES_PER_BLAST * budget / 2.0);
         }
 
-        private boolean tick(ServerLevel level) {
+        @Override
+        public boolean tick(ServerLevel level) {
             age++;
             RandomSource random = level.random;
             for (int i = 0; i < piecesPerTick && pieces < maxPieces; i++) {

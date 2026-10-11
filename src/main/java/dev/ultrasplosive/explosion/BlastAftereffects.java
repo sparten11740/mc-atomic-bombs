@@ -2,10 +2,7 @@ package dev.ultrasplosive.explosion;
 
 import dev.ultrasplosive.sound.ModSounds;
 import java.util.ArrayList;
-import java.util.IdentityHashMap;
-import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
 import net.minecraft.core.Holder;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
@@ -19,8 +16,6 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.level.LevelEvent;
-import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 public final class BlastAftereffects {
     // Matches the visual blast wave in MushroomCloud so entities are thrown as the dust wall reaches them.
@@ -29,48 +24,21 @@ public final class BlastAftereffects {
     private static final double RUMBLE_RADIUS = 400.0;
     private static final int RUMBLE_LAG_TICKS = 25;
     private static final int SHOCKWAVE_TICKS = 70;
-    private static final int MAX_ACTIVE_BLASTS = 4;
+    private static final int MAX_ACTIVE = 4;
     private static final int MAX_TARGET_ENTITIES = 512;
-    private static final Map<ServerLevel, List<Blast>> ACTIVE = new IdentityHashMap<>();
+    private static final LevelTasks<Blast> BLASTS = LevelTasks.concurrent(MAX_ACTIVE);
 
     private BlastAftereffects() {
     }
 
     public static void start(ServerLevel level, Vec3 center, NukeSettings settings) {
-        List<Blast> blasts = ACTIVE.computeIfAbsent(level, ignored -> new ArrayList<>());
-        if (blasts.size() < MAX_ACTIVE_BLASTS) {
-            blasts.add(new Blast(level, center, settings));
-        }
-    }
-
-    public static void onLevelTick(LevelTickEvent.Post event) {
-        if (!(event.getLevel() instanceof ServerLevel level)) {
-            return;
-        }
-        List<Blast> blasts = ACTIVE.get(level);
-        if (blasts == null) {
-            return;
-        }
-        for (Iterator<Blast> iterator = blasts.iterator(); iterator.hasNext();) {
-            if (iterator.next().tick(level)) {
-                iterator.remove();
-            }
-        }
-        if (blasts.isEmpty()) {
-            ACTIVE.remove(level);
-        }
-    }
-
-    public static void onLevelUnload(LevelEvent.Unload event) {
-        if (event.getLevel() instanceof ServerLevel level) {
-            ACTIVE.remove(level);
-        }
+        BLASTS.add(level, new Blast(level, center, settings));
     }
 
     private record DelayedSound(ServerPlayer player, int tick, Holder<SoundEvent> sound, float volume, float pitch, boolean atListener) {
     }
 
-    private static final class Blast {
+    private static final class Blast implements LevelTasks.Task {
         private final Vec3 center;
         private final List<Entity> targets;
         private final List<DelayedSound> pendingSounds = new ArrayList<>();
@@ -103,7 +71,8 @@ public final class BlastAftereffects {
             }
         }
 
-        private boolean tick(ServerLevel level) {
+        @Override
+        public boolean tick(ServerLevel level) {
             age++;
             if (age <= SHOCKWAVE_TICKS) {
                 double progress = age / (double) SHOCKWAVE_TICKS;

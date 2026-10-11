@@ -6,9 +6,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
-import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.network.protocol.Packet;
@@ -30,8 +28,6 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.level.LevelEvent;
-import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.slf4j.Logger;
 
@@ -92,44 +88,15 @@ public final class CraterDestruction {
      */
     private static int[] columnOrder = new int[0];
     private static int columnOrderRadius = -1;
-    private static final Map<ServerLevel, ArrayDeque<Crater>> ACTIVE = new IdentityHashMap<>();
+    /** Craters are dug one after another: each gets the whole work budget while it runs. */
+    private static final LevelTasks<Crater> CRATERS = LevelTasks.queued();
 
     private CraterDestruction() {
     }
 
     public static void start(ServerLevel level, BlockPos center, NukeSettings settings) {
-        ACTIVE.computeIfAbsent(level, ignored -> new ArrayDeque<>()).add(new Crater(center.immutable(), settings));
+        CRATERS.add(level, new Crater(center.immutable(), settings));
         sendFog(level, center, settings, true);
-    }
-
-    public static void onLevelTick(LevelTickEvent.Post event) {
-        if (!(event.getLevel() instanceof ServerLevel level)) {
-            return;
-        }
-        ArrayDeque<Crater> queue = ACTIVE.get(level);
-        if (queue == null) {
-            return;
-        }
-
-        Crater crater = queue.peek();
-        if (crater != null && crater.advance(level)) {
-            sendFog(level, crater.center, crater.settings, false);
-            LOGGER.debug("Nuke crater at {} finished: {} blocks removed, {} rim blocks placed, {} sand fused to glass, "
-                + "{} magma and {} lava placed, {} blocks scorched ({} columns kept in shadow), {} unloaded positions skipped, "
-                + "{} unbreakable blocks preserved",
-                crater.center, crater.removedBlocks, crater.rimBlocks, crater.glassBlocks, crater.magmaBlocks, crater.lavaBlocks,
-                crater.scorchedBlocks, crater.shadowedColumns, crater.unloadedPositions, crater.unbreakableBlocks);
-            queue.remove();
-        }
-        if (queue.isEmpty()) {
-            ACTIVE.remove(level);
-        }
-    }
-
-    public static void onLevelUnload(LevelEvent.Unload event) {
-        if (event.getLevel() instanceof ServerLevel level) {
-            ACTIVE.remove(level);
-        }
     }
 
     private static void sendFog(ServerLevel level, BlockPos center, NukeSettings settings, boolean active) {
@@ -190,7 +157,7 @@ public final class CraterDestruction {
         }
     }
 
-    private static final class Crater {
+    private static final class Crater implements LevelTasks.Task {
         private final BlockPos center;
         private final NukeSettings settings;
         private final int radius;
@@ -260,6 +227,20 @@ public final class CraterDestruction {
             ChunkPos middle = new ChunkPos(center);
             chunks.sort(Comparator.comparingInt(chunk -> chunk.distanceSquared(middle)));
             return chunks.stream().mapToLong(ChunkPos::toLong).toArray();
+        }
+
+        @Override
+        public boolean tick(ServerLevel level) {
+            if (!advance(level)) {
+                return false;
+            }
+            sendFog(level, center, settings, false);
+            LOGGER.debug("Nuke crater at {} finished: {} blocks removed, {} rim blocks placed, {} sand fused to glass, "
+                + "{} magma and {} lava placed, {} blocks scorched ({} columns kept in shadow), {} unloaded positions skipped, "
+                + "{} unbreakable blocks preserved",
+                center, removedBlocks, rimBlocks, glassBlocks, magmaBlocks, lavaBlocks,
+                scorchedBlocks, shadowedColumns, unloadedPositions, unbreakableBlocks);
+            return true;
         }
 
         private boolean advance(ServerLevel level) {

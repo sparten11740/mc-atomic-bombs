@@ -3,11 +3,8 @@ package dev.ultrasplosive.explosion;
 import dev.ultrasplosive.block.NukeBlock;
 import dev.ultrasplosive.network.BlastGloomPayload;
 import dev.ultrasplosive.sound.ModSounds;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -28,8 +25,6 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.level.LevelEvent;
-import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Kicks off every part of a nuclear detonation at a point, sized by the given settings. */
@@ -50,19 +45,32 @@ public final class NukeDetonation {
      * height, and vanilla then fades the rain in over a few seconds.
      */
     private static final int STORM_DELAY_TICKS = 20 * 30;
-    private static final Map<ServerLevel, List<PendingStorm>> STORMS = new IdentityHashMap<>();
+    private static final LevelTasks<PendingStorm> STORMS = LevelTasks.concurrent(Integer.MAX_VALUE);
     /**
      * Bombs set off by another blast. Each is consumed at once (its blocks are gone) but its own detonation waits
      * for a later tick, one per tick: a field of bombs then goes off as a rapid ripple instead of every blast
      * running inside the one before it, which froze the server and could overflow the stack.
      */
-    private static final Map<ServerLevel, ArrayDeque<Queued>> QUEUED = new IdentityHashMap<>();
+    private static final LevelTasks<Queued> QUEUED = LevelTasks.queued();
     private static boolean detonating;
 
-    private record Queued(Vec3 center, NukeSettings settings) {
+    private record Queued(Vec3 center, NukeSettings settings) implements LevelTasks.Task {
+        @Override
+        public boolean tick(ServerLevel level) {
+            detonate(level, center, settings);
+            return true;
+        }
     }
 
-    private record PendingStorm(long dueGameTime, int durationTicks) {
+    private record PendingStorm(long dueGameTime, int durationTicks) implements LevelTasks.Task {
+        @Override
+        public boolean tick(ServerLevel level) {
+            if (level.getGameTime() < dueGameTime) {
+                return false;
+            }
+            level.setWeatherParameters(0, durationTicks, true, true);
+            return true;
+        }
     }
 
     private NukeDetonation() {
@@ -70,7 +78,7 @@ public final class NukeDetonation {
 
     public static void detonate(ServerLevel level, Vec3 center, NukeSettings settings) {
         if (detonating) {
-            QUEUED.computeIfAbsent(level, ignored -> new ArrayDeque<>()).add(new Queued(center, settings));
+            QUEUED.add(level, new Queued(center, settings));
             return;
         }
         detonating = true;
@@ -78,42 +86,6 @@ public final class NukeDetonation {
             run(level, center, settings);
         } finally {
             detonating = false;
-        }
-    }
-
-    public static void onLevelTick(LevelTickEvent.Post event) {
-        if (!(event.getLevel() instanceof ServerLevel level)) {
-            return;
-        }
-        List<PendingStorm> storms = STORMS.get(level);
-        if (storms != null) {
-            long now = level.getGameTime();
-            storms.removeIf(storm -> {
-                if (storm.dueGameTime() > now) {
-                    return false;
-                }
-                level.setWeatherParameters(0, storm.durationTicks(), true, true);
-                return true;
-            });
-            if (storms.isEmpty()) {
-                STORMS.remove(level);
-            }
-        }
-        ArrayDeque<Queued> queue = QUEUED.get(level);
-        if (queue == null) {
-            return;
-        }
-        Queued next = queue.poll();
-        if (queue.isEmpty()) {
-            QUEUED.remove(level);
-        }
-        detonate(level, next.center(), next.settings());
-    }
-
-    public static void onLevelUnload(LevelEvent.Unload event) {
-        if (event.getLevel() instanceof ServerLevel level) {
-            QUEUED.remove(level);
-            STORMS.remove(level);
         }
     }
 
@@ -249,7 +221,6 @@ public final class NukeDetonation {
             }
         }
         int storm = (int) (STORM_BASE_TICKS + STORM_PER_YIELD_TICKS * settings.yield());
-        STORMS.computeIfAbsent(level, ignored -> new ArrayList<>())
-            .add(new PendingStorm(level.getGameTime() + STORM_DELAY_TICKS, storm));
+        STORMS.add(level, new PendingStorm(level.getGameTime() + STORM_DELAY_TICKS, storm));
     }
 }

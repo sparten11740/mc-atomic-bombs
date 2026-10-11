@@ -4,10 +4,7 @@ import dev.ultrasplosive.particle.ModParticles;
 import dev.ultrasplosive.sound.ModSounds;
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.IdentityHashMap;
-import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -32,8 +29,6 @@ import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.level.LevelEvent;
-import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 /**
  * Server-side driver for the nuke's mushroom cloud. It places a small number of very large, long-lived puff
@@ -67,7 +62,7 @@ public final class MushroomCloud {
     // clouds so stacked nukes stay bounded.
     private static final double PUFFS_PER_TICK = 14.0;
     private static final double MIN_PUFFS_PER_CLOUD = 4.0;
-    private static final int MAX_CLOUDS_PER_LEVEL = 4;
+    private static final int MAX_ACTIVE = 4;
     private static final double VIEW_DISTANCE = 320.0;
     /** Clients drop forced particles further away than this, so they are not sent beyond it. */
     private static final double PARTICLE_SEND_DISTANCE = 512.0;
@@ -89,45 +84,16 @@ public final class MushroomCloud {
     private static final int LIGHTNING_END_TICKS = 700;
     private static final double LIGHTNING_CHANCE_PER_TICK = 0.04;
 
-    private static final Map<ServerLevel, List<Cloud>> ACTIVE = new IdentityHashMap<>();
+    private static final LevelTasks<Cloud> CLOUDS = LevelTasks.concurrent(MAX_ACTIVE);
 
     private MushroomCloud() {
     }
 
     public static void start(ServerLevel level, Vec3 center, NukeSettings settings, BlastEnvironment environment) {
-        List<Cloud> clouds = ACTIVE.computeIfAbsent(level, ignored -> new ArrayList<>());
-        if (clouds.size() < MAX_CLOUDS_PER_LEVEL) {
-            clouds.add(new Cloud(center, settings.yield(), environment));
-        }
+        CLOUDS.add(level, new Cloud(center, settings.yield(), environment));
     }
 
-    public static void onLevelTick(LevelTickEvent.Post event) {
-        if (!(event.getLevel() instanceof ServerLevel level)) {
-            return;
-        }
-        List<Cloud> clouds = ACTIVE.get(level);
-        if (clouds == null) {
-            return;
-        }
-
-        double puffsPerCloud = Math.max(MIN_PUFFS_PER_CLOUD, PUFFS_PER_TICK / clouds.size());
-        for (Iterator<Cloud> iterator = clouds.iterator(); iterator.hasNext();) {
-            if (iterator.next().tick(level, puffsPerCloud)) {
-                iterator.remove();
-            }
-        }
-        if (clouds.isEmpty()) {
-            ACTIVE.remove(level);
-        }
-    }
-
-    public static void onLevelUnload(LevelEvent.Unload event) {
-        if (event.getLevel() instanceof ServerLevel level) {
-            ACTIVE.remove(level);
-        }
-    }
-
-    private static final class Cloud {
+    private static final class Cloud implements LevelTasks.Task {
         private final Vec3 center;
         /** Size multiplier from the bomb's yield; every length in the shape constants is multiplied by it. */
         private final double scale;
@@ -156,8 +122,11 @@ public final class MushroomCloud {
             return wet > 0.3 ? SKIRT_TICKS * 2 : SKIRT_TICKS;
         }
 
-        private boolean tick(ServerLevel level, double puffsPerTick) {
+        @Override
+        public boolean tick(ServerLevel level) {
             age++;
+            // The level-wide puff budget is shared between the clouds in it.
+            double puffsPerTick = Math.max(MIN_PUFFS_PER_CLOUD, PUFFS_PER_TICK / CLOUDS.count(level));
             double viewDistance = VIEW_DISTANCE * scale;
             List<ServerPlayer> viewers = level.players().stream()
                 .filter(player -> player.position().distanceToSqr(center) <= viewDistance * viewDistance)
