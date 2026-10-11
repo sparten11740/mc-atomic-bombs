@@ -58,6 +58,7 @@ public final class Tsunami {
     private static final int RUNUP_HEIGHT = 3;
     private static final int RUNUP_LEVEL = 2;
     private static final int MAX_ACTIVE = 3;
+    private static final double SPRAY_VIEW_DISTANCE = 256.0;
     /** Length of ring the entity search covers with one box. */
     private static final double ARC_LENGTH = 32.0;
     private static final LevelTasks<Wave> WAVES = LevelTasks.concurrent(MAX_ACTIVE);
@@ -170,41 +171,53 @@ public final class Tsunami {
             return false;
         }
 
+        /** The crest at one column of the ring: raised water over the sea, a run-up sheet on a low shore. */
         private void raiseColumn(ServerLevel level, RandomSource random, int x, int z, int height, double cos, double sin, List<BlockPos> raisedNow) {
             BlockPos probe = new BlockPos(x, seaLevel, z);
             if (!level.isLoaded(probe) || !level.getWorldBorder().isWithinBounds(probe)) {
                 return;
             }
-            int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
-            BlockPos top = new BlockPos(x, surface - 1, z);
+            BlockPos top = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1, z);
             BlockState topState = level.getBlockState(top);
             if (topState.getFluidState().is(FluidTags.WATER)) {
                 seaLevel = top.getY();
-                // Open water: stack water on the surface to form the crest.
-                BlockState crest = Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, CREST_LEVEL);
-                for (int dy = 0; dy < height; dy++) {
-                    BlockPos pos = top.above(1 + dy);
-                    if (pos.getY() >= level.getMaxBuildHeight() || !level.getBlockState(pos).isAir()) {
-                        break;
-                    }
-                    setQuietly(level, pos, crest);
-                    raisedNow.add(pos);
-                }
+                raiseCrest(level, top, height, raisedNow);
                 if (random.nextInt(10) == 0) {
-                    double y = top.getY() + height + 0.5;
-                    for (ServerPlayer player : level.players()) {
-                        if (player.position().distanceToSqr(x, y, z) < 256 * 256) {
-                            level.sendParticles(player, ModParticles.NUKE_STEAM.get(), true, x + 0.5, y, z + 0.5, 0, cos * 0.2, 0.15, sin * 0.2, 1.0);
-                            level.sendParticles(player, ParticleTypes.SPLASH, true, x + 0.5, y, z + 0.5, 12, 1.2, 0.4, 1.2, 0.3);
-                        }
-                    }
+                    sprayCrest(level, x, top.getY() + height + 0.5, z, cos, sin);
                 }
             } else if (!topState.isAir() && topState.getFluidState().isEmpty() && top.getY() <= seaLevel + RUNUP_HEIGHT) {
-                // Low shore: the wave runs up as a sheet of flowing water that drains on its own.
-                BlockPos pos = top.above();
-                if (pos.getY() < level.getMaxBuildHeight() && level.getBlockState(pos).isAir()) {
-                    level.setBlock(pos, Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, RUNUP_LEVEL), Block.UPDATE_ALL);
+                runUp(level, top);
+            }
+        }
+
+        /** Open water: stacks water on the surface to form the crest. */
+        private static void raiseCrest(ServerLevel level, BlockPos top, int height, List<BlockPos> raisedNow) {
+            BlockState crest = Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, CREST_LEVEL);
+            for (int dy = 0; dy < height; dy++) {
+                BlockPos pos = top.above(1 + dy);
+                if (pos.getY() >= level.getMaxBuildHeight() || !level.getBlockState(pos).isAir()) {
+                    break;
                 }
+                setQuietly(level, pos, crest);
+                raisedNow.add(pos);
+            }
+        }
+
+        /** Spray and steam thrown forward off the crest, toward the direction the wave travels. */
+        private static void sprayCrest(ServerLevel level, int x, double y, int z, double cos, double sin) {
+            for (ServerPlayer player : level.players()) {
+                if (player.position().distanceToSqr(x, y, z) < SPRAY_VIEW_DISTANCE * SPRAY_VIEW_DISTANCE) {
+                    level.sendParticles(player, ModParticles.NUKE_STEAM.get(), true, x + 0.5, y, z + 0.5, 0, cos * 0.2, 0.15, sin * 0.2, 1.0);
+                    level.sendParticles(player, ParticleTypes.SPLASH, true, x + 0.5, y, z + 0.5, 12, 1.2, 0.4, 1.2, 0.3);
+                }
+            }
+        }
+
+        /** Low shore: the wave runs up as a sheet of flowing water that drains on its own. */
+        private static void runUp(ServerLevel level, BlockPos top) {
+            BlockPos pos = top.above();
+            if (pos.getY() < level.getMaxBuildHeight() && level.getBlockState(pos).isAir()) {
+                level.setBlock(pos, Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, RUNUP_LEVEL), Block.UPDATE_ALL);
             }
         }
 
