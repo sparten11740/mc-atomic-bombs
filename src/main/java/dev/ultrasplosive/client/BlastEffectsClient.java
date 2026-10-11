@@ -14,7 +14,7 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 
 public final class BlastEffectsClient {
-    private static final int SHAKE_TICKS = 70;
+    private static final int SHAKE_TICKS = 90;
     private static final int FLASH_TICKS = 45;
     private static final int SECOND_FLASH_START = 22;
     private static final int SECOND_FLASH_TICKS = 30;
@@ -58,15 +58,18 @@ public final class BlastEffectsClient {
         for (Effect effect : EFFECTS) {
             double elapsed = now - effect.started;
             if (elapsed >= 0 && elapsed < SHAKE_TICKS) {
-                double amplitude = effect.intensity * Math.pow(1 - elapsed / SHAKE_TICKS, 1.5);
-                yaw += Math.sin(elapsed * 1.8) * 1.6 * amplitude;
-                pitch += Math.sin(elapsed * 2.2) * 1.3 * amplitude;
-                roll += Math.sin(elapsed * 1.4) * 0.6 * amplitude;
+                // Even the edge of the shake radius gets a solid jolt; the decay is slow at first, then quick.
+                double strength = 0.35 + 0.65 * effect.intensity;
+                double amplitude = strength * Math.pow(1 - elapsed / SHAKE_TICKS, 1.3);
+                // Two frequencies per axis: a heavy sway with a fast rattle riding on it.
+                yaw += (Math.sin(elapsed * 1.8) * 3.2 + Math.sin(elapsed * 5.1) * 0.9) * amplitude;
+                pitch += (Math.sin(elapsed * 2.2) * 2.6 + Math.sin(elapsed * 6.3) * 0.8) * amplitude;
+                roll += (Math.sin(elapsed * 1.4) * 1.3 + Math.sin(elapsed * 4.4) * 0.4) * amplitude;
             }
         }
-        event.setYaw(event.getYaw() + (float) Math.max(-3, Math.min(3, yaw)));
-        event.setPitch(event.getPitch() + (float) Math.max(-3, Math.min(3, pitch)));
-        event.setRoll(event.getRoll() + (float) Math.max(-2, Math.min(2, roll)));
+        event.setYaw(event.getYaw() + (float) Math.max(-6, Math.min(6, yaw)));
+        event.setPitch(event.getPitch() + (float) Math.max(-6, Math.min(6, pitch)));
+        event.setRoll(event.getRoll() + (float) Math.max(-4, Math.min(4, roll)));
     }
 
     public static void onRenderGui(RenderGuiEvent.Post event) {
