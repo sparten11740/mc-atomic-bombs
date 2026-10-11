@@ -28,15 +28,17 @@ public final class BlastEffectsClient {
     // meant to be blinding: a nuclear flash is the one part of the event nobody fails to notice.
     private static final float FLASH_MIN_ALPHA = 0.55F;
     private static final float FLASH_MAX_ALPHA = 0.95F;
-    /** 0..1 strength of the flash this frame; the lightmap hook blows the world out white with it. */
-    private static float currentFlash;
     // Deafening: shake intensity at or above this (roughly within 40% of the shake radius) rings the ears.
     private static final float DEAFEN_THRESHOLD = 0.6F;
     private static final int DEAFEN_TICKS = 160;
+    private static final List<Effect> EFFECTS = new ArrayList<>();
+
+    /** The level the effects belong to; see {@link #currentLevel}. */
+    private static ClientLevel activeLevel;
+    /** 0..1 strength of the flash this frame; the lightmap hook blows the world out white with it. */
+    private static float currentFlash;
     private static long deafUntil;
     private static float deafStrength;
-    private static final List<Effect> EFFECTS = new ArrayList<>();
-    private static ClientLevel activeLevel;
 
     private BlastEffectsClient() {
     }
