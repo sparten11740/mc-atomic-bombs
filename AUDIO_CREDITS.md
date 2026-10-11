@@ -12,3 +12,7 @@ and given a short echo tail.
 Regenerate it using `node tools/generate_nuke_blast.mjs` with FFmpeg available
 in `PATH` (or set `FFMPEG_PATH`). The public-domain status of this recording is
 independent of the mod's code license.
+
+`nuke_siren.ogg` and `nuke_geiger.ogg` are synthesized from scratch by
+`tools/generate_nuke_siren.mjs` and `tools/generate_nuke_geiger.mjs`; they use no
+third-party recordings.

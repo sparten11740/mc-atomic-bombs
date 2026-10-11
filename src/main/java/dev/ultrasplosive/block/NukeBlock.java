@@ -5,6 +5,7 @@ import dev.ultrasplosive.explosion.BlastAftereffects;
 import dev.ultrasplosive.explosion.BlastEffects;
 import dev.ultrasplosive.explosion.BlastFires;
 import dev.ultrasplosive.explosion.CraterDestruction;
+import dev.ultrasplosive.explosion.FalloutGeiger;
 import dev.ultrasplosive.explosion.MushroomCloud;
 import dev.ultrasplosive.sound.ModSounds;
 import javax.annotation.Nullable;
@@ -249,6 +250,7 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
         CraterDestruction.start(level, center);
         BlastFires.start(level, center);
         MushroomCloud.start(level, new Vec3(x, y, z));
+        FalloutGeiger.start(level, new Vec3(x, y, z));
     }
 
     private static BlockPos partPos(BlockPos anchor, Direction facing, int segment, boolean right, boolean upper) {

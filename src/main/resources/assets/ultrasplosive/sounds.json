@@ -29,5 +29,13 @@
         "attenuation_distance": 320
       }
     ]
+  },
+  "nuke_geiger": {
+    "subtitle": "subtitles.ultrasplosive.nuke_geiger",
+    "sounds": [
+      {
+        "name": "ultrasplosive:nuke_geiger"
+      }
+    ]
   }
 }

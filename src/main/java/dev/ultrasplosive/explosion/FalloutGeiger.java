@@ -1,0 +1,112 @@
+package dev.ultrasplosive.explosion;
+
+import dev.ultrasplosive.sound.ModSounds;
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+
+/**
+ * Lingering fallout: for a few minutes after a nuke, players inside the blast area hear a faint Geiger counter
+ * ticking. The clicks are played at the listener's own position (a hand-held counter rather than a sound source
+ * at ground zero), getting louder toward the crater and dying away as the fallout decays.
+ */
+public final class FalloutGeiger {
+    private static final double RADIUS = 110.0;
+    private static final int START_DELAY_TICKS = 80;
+    private static final int DURATION_TICKS = 20 * 60 * 4;
+    private static final int DECAY_TICKS = 20 * 60;
+    /** Length of the clip in ticks; the server re-sends it on this cadence so the ticking is continuous. */
+    private static final int CLIP_TICKS = 60;
+    private static final float MIN_VOLUME = 0.08F;
+    private static final float MAX_VOLUME = 0.45F;
+    private static final int MAX_ACTIVE = 4;
+    private static final Map<ServerLevel, List<Fallout>> ACTIVE = new IdentityHashMap<>();
+
+    private FalloutGeiger() {
+    }
+
+    public static void start(ServerLevel level, Vec3 center) {
+        List<Fallout> zones = ACTIVE.computeIfAbsent(level, ignored -> new ArrayList<>());
+        if (zones.size() < MAX_ACTIVE) {
+            zones.add(new Fallout(center));
+        }
+    }
+
+    public static void onLevelTick(LevelTickEvent.Post event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) {
+            return;
+        }
+        List<Fallout> zones = ACTIVE.get(level);
+        if (zones == null) {
+            return;
+        }
+        for (Iterator<Fallout> iterator = zones.iterator(); iterator.hasNext();) {
+            if (++iterator.next().age > START_DELAY_TICKS + DURATION_TICKS) {
+                iterator.remove();
+            }
+        }
+        if (zones.isEmpty()) {
+            ACTIVE.remove(level);
+            return;
+        }
+
+        for (ServerPlayer player : level.players()) {
+            // Stagger players so a crowd does not all restart the clip on the same tick.
+            if (Math.floorMod(level.getGameTime() + player.getId() * 7L, CLIP_TICKS) != 0) {
+                continue;
+            }
+            // Overlapping zones do not stack; the player hears the strongest reading.
+            float volume = 0;
+            for (Fallout zone : zones) {
+                volume = Math.max(volume, zone.volumeFor(player));
+            }
+            if (volume > 0) {
+                float pitch = 0.96F + level.random.nextFloat() * 0.08F;
+                player.connection.send(new ClientboundSoundPacket(
+                    ModSounds.NUKE_GEIGER, SoundSource.AMBIENT,
+                    player.getX(), player.getEyeY(), player.getZ(), volume, pitch, level.random.nextLong()
+                ));
+            }
+        }
+    }
+
+    public static void onLevelUnload(LevelEvent.Unload event) {
+        if (event.getLevel() instanceof ServerLevel level) {
+            ACTIVE.remove(level);
+        }
+    }
+
+    private static final class Fallout {
+        private final Vec3 center;
+        private int age;
+
+        private Fallout(Vec3 center) {
+            this.center = center;
+        }
+
+        private float volumeFor(ServerPlayer player) {
+            if (age < START_DELAY_TICKS || player.isSpectator()) {
+                return 0;
+            }
+            double distance = player.position().distanceTo(center);
+            if (distance >= RADIUS) {
+                return 0;
+            }
+            // Louder toward ground zero, then fading out over the last minute as the fallout decays.
+            double proximity = 1.0 - distance / RADIUS;
+            int remaining = START_DELAY_TICKS + DURATION_TICKS - age;
+            float decay = Mth.clamp(remaining / (float) DECAY_TICKS, 0.0F, 1.0F);
+            return (float) (MIN_VOLUME + (MAX_VOLUME - MIN_VOLUME) * proximity * proximity) * decay;
+        }
+    }
+}

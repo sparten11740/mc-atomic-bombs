@@ -26,6 +26,12 @@ public final class ModSounds {
         () -> SoundEvent.createFixedRangeEvent(ResourceLocation.fromNamespaceAndPath(Ultrasplosive.MOD_ID, "nuke_blast_distant"), 192.0F)
     );
 
+    /** Faint Geiger counter clicks played to players inside the fallout zone after a nuke. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> NUKE_GEIGER = SOUNDS.register(
+        "nuke_geiger",
+        () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(Ultrasplosive.MOD_ID, "nuke_geiger"))
+    );
+
     private ModSounds() {
     }
 

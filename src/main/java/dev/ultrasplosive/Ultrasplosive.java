@@ -8,6 +8,7 @@ import dev.ultrasplosive.client.BlastFogClient;
 import dev.ultrasplosive.explosion.BlastAftereffects;
 import dev.ultrasplosive.explosion.BlastFires;
 import dev.ultrasplosive.explosion.CraterDestruction;
+import dev.ultrasplosive.explosion.FalloutGeiger;
 import dev.ultrasplosive.explosion.MushroomCloud;
 import dev.ultrasplosive.network.BlastEffectsPayload;
 import dev.ultrasplosive.network.BlastFogPayload;
@@ -46,6 +47,8 @@ public final class Ultrasplosive {
         NeoForge.EVENT_BUS.addListener(BlastAftereffects::onLevelUnload);
         NeoForge.EVENT_BUS.addListener(MushroomCloud::onLevelTick);
         NeoForge.EVENT_BUS.addListener(MushroomCloud::onLevelUnload);
+        NeoForge.EVENT_BUS.addListener(FalloutGeiger::onLevelTick);
+        NeoForge.EVENT_BUS.addListener(FalloutGeiger::onLevelUnload);
         LOGGER.info("Ultrasplosive loaded");
     }
 }
