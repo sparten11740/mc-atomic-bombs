@@ -114,7 +114,7 @@ public final class CraterDestruction {
         Crater crater = queue.peek();
         if (crater != null && crater.advance(level)) {
             sendFog(level, crater.center, crater.settings, false);
-            LOGGER.info("Nuke crater at {} finished: {} blocks removed, {} rim blocks placed, {} sand fused to glass, "
+            LOGGER.debug("Nuke crater at {} finished: {} blocks removed, {} rim blocks placed, {} sand fused to glass, "
                 + "{} magma and {} lava placed, {} blocks scorched ({} columns kept in shadow), {} unloaded positions skipped, "
                 + "{} unbreakable blocks preserved",
                 crater.center, crater.removedBlocks, crater.rimBlocks, crater.glassBlocks, crater.magmaBlocks, crater.lavaBlocks,
@@ -349,7 +349,7 @@ public final class CraterDestruction {
                 checked++;
             }
             if (waveTicks % 200 == 0 && columnIndex < columnCount) {
-                LOGGER.info("Nuke crater at {} progress: {} / {} columns, {} blocks removed",
+                LOGGER.debug("Nuke crater at {} progress: {} / {} columns, {} blocks removed",
                     center, columnIndex, columnCount, removedBlocks);
             }
             return columnIndex == columnCount && bowlChunkIndex == bowlChunks.length && pendingResends.isEmpty();
@@ -476,7 +476,7 @@ public final class CraterDestruction {
                 }
             }
             if (bowlChunkIndex == bowlChunks.length) {
-                LOGGER.info("Nuke crater at {} bowl cut: {} blocks removed across {} chunks", center, removedBlocks, bowlChunks.length);
+                LOGGER.debug("Nuke crater at {} bowl cut: {} blocks removed across {} chunks", center, removedBlocks, bowlChunks.length);
             }
         }
 

@@ -137,7 +137,7 @@ public final class BlastFires {
             if (!placed) {
                 placed = place(level);
                 if (placed) {
-                    LOGGER.info("Nuke fires at {} finished: {} fires placed (limit {}), {} positions examined, {} smoke columns",
+                    LOGGER.debug("Nuke fires at {} finished: {} fires placed (limit {}), {} positions examined, {} smoke columns",
                         center, fires, firesPerBlast, positionsExamined, smokeSources.size());
                 }
                 return false;
