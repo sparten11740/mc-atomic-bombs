@@ -12,9 +12,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ThreadedLevelLightEngine;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
@@ -25,6 +27,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -58,8 +62,6 @@ public final class Tsunami {
     private static final int RUNUP_HEIGHT = 3;
     private static final int RUNUP_LEVEL = 2;
     private static final int MAX_ACTIVE = 3;
-    /** Clients only; no neighbour updates, so the raised sources never start flowing. */
-    private static final int QUIET_FLAGS = Block.UPDATE_CLIENTS;
     private static final Map<ServerLevel, List<Wave>> ACTIVE = new IdentityHashMap<>();
 
     private Tsunami() {
@@ -94,6 +96,32 @@ public final class Tsunami {
         if (event.getLevel() instanceof ServerLevel level) {
             ACTIVE.remove(level);
         }
+    }
+
+    /**
+     * Sets a crest block straight into its chunk section: no onPlace, no neighbour or shape updates. Any regular
+     * setBlock of water schedules a fluid tick (LiquidBlock.onPlace runs whatever the flags), and thousands of
+     * those per step made the crest spread and flow. Heightmaps, light and clients are kept in step by hand.
+     */
+    private static void setQuietly(ServerLevel level, BlockPos pos, BlockState state) {
+        LevelChunk chunk = level.getChunkAt(pos);
+        LevelChunkSection section = chunk.getSection(chunk.getSectionIndex(pos.getY()));
+        boolean wasEmpty = section.hasOnlyAir();
+        int x = pos.getX() & 15;
+        int z = pos.getZ() & 15;
+        if (section.setBlockState(x, pos.getY() & 15, z, state, false) == state) {
+            return;
+        }
+        for (Map.Entry<Heightmap.Types, Heightmap> heightmap : chunk.getHeightmaps()) {
+            heightmap.getValue().update(x, pos.getY(), z, state);
+        }
+        chunk.setUnsaved(true);
+        ThreadedLevelLightEngine light = level.getChunkSource().getLightEngine();
+        if (wasEmpty != section.hasOnlyAir()) {
+            light.updateSectionStatus(SectionPos.of(pos), section.hasOnlyAir());
+        }
+        light.checkBlock(pos);
+        level.getChunkSource().blockChanged(pos);
     }
 
     private static final class Wave {
@@ -135,7 +163,7 @@ public final class Tsunami {
             while (crests.size() > CREST_LAG_STEPS) {
                 for (BlockPos pos : crests.pollFirst()) {
                     if (level.isLoaded(pos) && level.getBlockState(pos).getBlock() == Blocks.WATER) {
-                        level.setBlock(pos, Blocks.AIR.defaultBlockState(), QUIET_FLAGS);
+                        setQuietly(level, pos, Blocks.AIR.defaultBlockState());
                     }
                 }
             }
@@ -180,14 +208,14 @@ public final class Tsunami {
             BlockState topState = level.getBlockState(top);
             if (topState.getFluidState().is(FluidTags.WATER)) {
                 seaLevel = top.getY();
-                // Open water: stack still water on the surface to form the crest.
+                // Open water: stack water on the surface to form the crest.
                 BlockState crest = Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, CREST_LEVEL);
                 for (int dy = 0; dy < height; dy++) {
                     BlockPos pos = top.above(1 + dy);
                     if (pos.getY() >= level.getMaxBuildHeight() || !level.getBlockState(pos).isAir()) {
                         break;
                     }
-                    level.setBlock(pos, crest, QUIET_FLAGS);
+                    setQuietly(level, pos, crest);
                     raisedNow.add(pos);
                 }
                 if (random.nextInt(10) == 0) {
