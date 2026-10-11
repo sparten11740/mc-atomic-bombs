@@ -25,7 +25,7 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 public final class BlastAftereffects {
     // Matches the visual blast wave in MushroomCloud so entities are thrown as the dust wall reaches them.
     private static final double KNOCKBACK_RADIUS = 160.0;
-    private static final double DISTANT_SOUND_RADIUS = 192.0;
+    private static final double DISTANT_SOUND_RADIUS = ModSounds.DISTANT_BLAST_RANGE;
     private static final double RUMBLE_RADIUS = 400.0;
     private static final int RUMBLE_LAG_TICKS = 25;
     private static final int SHOCKWAVE_TICKS = 70;

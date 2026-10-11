@@ -507,7 +507,7 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
     private static void stopSiren(ServerLevel level, BlockPos anchor) {
         ClientboundStopSoundPacket packet = new ClientboundStopSoundPacket(ModSounds.NUKE_SIREN.get().getLocation(), SoundSource.BLOCKS);
         for (ServerPlayer player : level.players()) {
-            if (player.position().distanceToSqr(anchor.getCenter()) <= 128.0 * 128.0) {
+            if (player.position().distanceToSqr(anchor.getCenter()) <= ModSounds.SIREN_RANGE * ModSounds.SIREN_RANGE) {
                 player.connection.send(packet);
             }
         }

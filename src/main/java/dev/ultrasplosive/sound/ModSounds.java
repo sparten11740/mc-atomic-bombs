@@ -11,9 +11,14 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class ModSounds {
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, Ultrasplosive.MOD_ID);
 
+    /** How far the siren carries; matches its attenuation_distance in sounds.json, and stopping it reaches as far. */
+    public static final float SIREN_RANGE = 128.0F;
+    /** Players this far out (at yield 1, scaled with it) still hear the blast, a beat late; see BlastAftereffects. */
+    public static final float DISTANT_BLAST_RANGE = 192.0F;
+
     public static final DeferredHolder<SoundEvent, SoundEvent> NUKE_SIREN = SOUNDS.register(
         "nuke_siren",
-        () -> SoundEvent.createFixedRangeEvent(ResourceLocation.fromNamespaceAndPath(Ultrasplosive.MOD_ID, "nuke_siren"), 100.0F)
+        () -> SoundEvent.createFixedRangeEvent(ResourceLocation.fromNamespaceAndPath(Ultrasplosive.MOD_ID, "nuke_siren"), SIREN_RANGE)
     );
 
     public static final DeferredHolder<SoundEvent, SoundEvent> NUKE_BLAST = SOUNDS.register(
@@ -23,7 +28,7 @@ public final class ModSounds {
 
     public static final DeferredHolder<SoundEvent, SoundEvent> NUKE_BLAST_DISTANT = SOUNDS.register(
         "nuke_blast_distant",
-        () -> SoundEvent.createFixedRangeEvent(ResourceLocation.fromNamespaceAndPath(Ultrasplosive.MOD_ID, "nuke_blast_distant"), 192.0F)
+        () -> SoundEvent.createFixedRangeEvent(ResourceLocation.fromNamespaceAndPath(Ultrasplosive.MOD_ID, "nuke_blast_distant"), DISTANT_BLAST_RANGE)
     );
 
     /** Faint Geiger counter clicks played to players inside the fallout zone after a nuke. */
