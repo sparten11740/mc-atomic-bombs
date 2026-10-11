@@ -278,7 +278,8 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
         }
         BlockPos pos = hit.getBlockPos();
         double speed = projectile.getDeltaMovement().length();
-        boolean heavy = projectile.getBbWidth() >= 0.5F || speed >= SHELL_SPEED;
+        // Wider than a trident (exactly 0.5) or faster than any arrow: that is ordnance.
+        boolean heavy = projectile.getBbWidth() > 0.5F || speed >= SHELL_SPEED;
         if (heavy) {
             detonateNow(serverLevel, pos, state);
         } else if (projectile.isOnFire()) {
