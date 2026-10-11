@@ -2,31 +2,31 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 
-const sampleRate = 22050;
-const durationSeconds = 10;
-const audio = Buffer.alloc(sampleRate * durationSeconds * 2);
-let phase = 0;
-
-for (let sample = 0; sample < sampleRate * durationSeconds; sample++) {
-  const time = sample / sampleRate;
-  // A slowly sweeping, two-tone electronic warning instead of repeated one-shot beeps.
-  const sweep = (1 - Math.cos(2 * Math.PI * time / 2.5)) / 2;
-  const frequency = 390 + 260 * sweep;
-  phase += 2 * Math.PI * frequency / sampleRate;
-  const fade = Math.min(1, time / 0.04, (durationSeconds - time) / 0.09);
-  const tone = (Math.sin(phase) + 0.18 * Math.sin(2 * phase)) * (0.20 * fade);
-  audio.writeInt16LE(Math.round(Math.max(-1, Math.min(1, tone)) * 32767), sample * 2);
-}
-
-const destination = resolve("src/main/resources/assets/ultrasplosive/sounds/nuke_siren.ogg");
-mkdirSync(resolve("src/main/resources/assets/ultrasplosive/sounds"), { recursive: true });
+// Public-domain field recording of a civil defense siren credited in AUDIO_CREDITS.md. The fuse is ten
+// seconds, so the clip is the siren's spin-up from standstill through its first full wail: pitch and volume
+// climb from nothing as the motor comes up to speed, then waver for the rest of the fuse.
+const source = resolve("tools/audio/civil-defense-siren-waver.ogg");
+const folder = resolve("src/main/resources/assets/ultrasplosive/sounds");
+mkdirSync(folder, { recursive: true });
+const destination = resolve(folder, "nuke_siren.ogg");
 const encoder = process.env.FFMPEG_PATH || "ffmpeg";
+const filters = [
+  // The motor starts at ~1.9 s in the recording.
+  "atrim=start=1.8:end=11.8",
+  "asetpts=PTS-STARTPTS",
+  // Strip wind rumble and tame the loud peaks so the quiet spin-up is still audible at fuse range.
+  "highpass=f=70",
+  "acompressor=threshold=0.08:ratio=3:attack=15:release=400:makeup=9",
+  "alimiter=limit=0.95:level=0",
+  "afade=t=in:st=0:d=0.02",
+  "afade=t=out:st=9.5:d=0.5",
+].join(",");
 const result = spawnSync(encoder, [
-  "-hide_banner", "-loglevel", "error", "-y",
-  "-f", "s16le", "-ar", String(sampleRate), "-ac", "1", "-i", "pipe:0",
-  "-c:a", "libvorbis", "-q:a", "3", destination,
-], { input: audio });
+  "-hide_banner", "-loglevel", "error", "-y", "-i", source,
+  "-af", filters,
+  "-ar", "44100", "-ac", "1", "-c:a", "libvorbis", "-q:a", "4", destination,
+], { encoding: "utf8" });
 if (result.error || result.status !== 0) {
-  throw new Error(`FFmpeg encoding failed: ${result.error?.message ?? result.stderr.toString()}`);
+  throw new Error(`FFmpeg encoding failed: ${result.error?.message ?? result.stderr}`);
 }
-console.log(`Generated ${destination}`);
+console.log(`Generated ${destination} from ${source}`);

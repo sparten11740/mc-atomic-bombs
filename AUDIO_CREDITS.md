@@ -1,18 +1,39 @@
 # Audio credits
 
-`src/main/resources/assets/ultrasplosive/sounds/nuke_blast.ogg` is adapted from
-[Explosion-LS100155.ogg](https://commons.wikimedia.org/wiki/File:Explosion-LS100155.ogg),
-a real explosion recorded by Wikimedia Commons user Fg2 at the Nikko Toshogu
-Spring Festival. The author released the recording into the **public domain**
-(PD-self). The original file is preserved at `tools/audio/explosion-LS100155.ogg`
-(SHA-256: `d61096c83e7d63867e9f26f8d1a5e029bdda00e60a333d07b0fd1ca2093dc71e`).
+All in-game clips live in `src/main/resources/assets/ultrasplosive/sounds/`. The
+unmodified source recordings are preserved in `tools/audio/`, and each clip is
+regenerated from its source by a script in `tools/` (`node tools/<script>.mjs`,
+with FFmpeg available in `PATH` or set via `FFMPEG_PATH`). The licence status of
+each recording is independent of the mod's code licence.
 
-The in-game file is down-pitched, bass-boosted, compressed, peak-limited,
-and given a short echo tail.
-Regenerate it using `node tools/generate_nuke_blast.mjs` with FFmpeg available
-in `PATH` (or set `FFMPEG_PATH`). The public-domain status of this recording is
-independent of the mod's code license.
+## `nuke_blast.ogg`
 
-`nuke_siren.ogg` and `nuke_geiger.ogg` are synthesized from scratch by
-`tools/generate_nuke_siren.mjs` and `tools/generate_nuke_geiger.mjs`; they use no
-third-party recordings.
+Adapted from **"R09-52 Huge Explosion with Long Decay"** in the
+[Red Library: Explosions](https://archive.org/details/Red_Library_Explosions)
+collection on the Internet Archive: digitised sound-effect tapes from the USC
+Cinema / Sunset Editorial collection, provided by Craig Smith of USC and
+released under **CC0 1.0 Universal** (public domain dedication).
+
+- Source: `tools/audio/red-library-R09-52-huge-explosion-with-long-decay.flac`
+  (SHA-256 `d75d13ceb9d1c315b88e47613e770c79efeb85a33ac81a1134687e21a3e5f234`)
+- Script: `tools/generate_nuke_blast.mjs`
+- Processing: slowed ~11%, high-passed, bass-boosted, compressed, peak-limited,
+  trimmed to ~14 s with a fade on the tail.
+
+## `nuke_siren.ogg`
+
+Adapted from
+[Civil-defense-siren-waver.ogg](https://commons.wikimedia.org/wiki/File:Civil-defense-siren-waver.ogg),
+a field recording of a civil defense siren in St. Paul, Minnesota by Wikimedia
+Commons user Techtonic (2008), released into the **public domain** (PD-self).
+
+- Source: `tools/audio/civil-defense-siren-waver.ogg`
+  (SHA-256 `b5b68e742939dc5b493fc4eb3961a1da78076eeac4996d16ae1cb77f5b0455f1`)
+- Script: `tools/generate_nuke_siren.mjs`
+- Processing: the siren's spin-up and first wail (10 s) cut from the recording,
+  high-passed, compressed, peak-limited and faded.
+
+## `nuke_geiger.ogg`
+
+Synthesised from scratch by `tools/generate_nuke_geiger.mjs`; no third-party
+recordings are used.
