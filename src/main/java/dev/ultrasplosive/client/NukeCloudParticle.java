@@ -2,6 +2,7 @@ package dev.ultrasplosive.client;
 
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
@@ -16,7 +17,7 @@ import net.minecraft.world.phys.AABB;
  * tens of thousands of vanilla smoke particles, which keeps it under the client's particle cap and cheap to tick.
  */
 public final class NukeCloudParticle extends TextureSheetParticle {
-    private static final int FULL_BRIGHT = 0xF000F0;
+
     private static final int MIN_BLOCK_LIGHT = 7;
 
     /** The looks share one texture and class; only timing, size, color and drag differ. */
@@ -183,7 +184,7 @@ public final class NukeCloudParticle extends TextureSheetParticle {
     @Override
     protected int getLightColor(float partialTick) {
         if ((kind == Kind.FIRE && age < lifetime * 0.8F) || (kind == Kind.EMBER && age < lifetime * 0.7F)) {
-            return FULL_BRIGHT;
+            return LightTexture.FULL_BRIGHT;
         }
         // Never let the cloud go fully black at night: floor the block-light term, keep the sky-light term.
         int light = super.getLightColor(partialTick);

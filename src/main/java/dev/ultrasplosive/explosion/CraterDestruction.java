@@ -1,5 +1,7 @@
 package dev.ultrasplosive.explosion;
 
+import com.mojang.logging.LogUtils;
+import dev.ultrasplosive.network.BlastFogPayload;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -7,8 +9,6 @@ import java.util.Comparator;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-import com.mojang.logging.LogUtils;
-import dev.ultrasplosive.network.BlastFogPayload;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.network.protocol.Packet;

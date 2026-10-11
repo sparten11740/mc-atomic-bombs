@@ -8,6 +8,7 @@ import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ViewportEvent;
@@ -76,7 +77,7 @@ public final class BlastFogClient {
     }
 
     private static float upwardVisibility(float lookY) {
-        return Math.max(0, Math.min(1, lookY * 2));
+        return Mth.clamp(lookY * 2, 0.0F, 1.0F);
     }
 
     /** Dust fog at the camera: its strength and the distance to the blast producing it. */
@@ -102,7 +103,7 @@ public final class BlastFogClient {
             }
             BlockPos center = entry.getKey();
             double distance = camera.distanceTo(center.getCenter());
-            float range = (float) Math.max(0, Math.min(1, (140 * fog.yield - distance) / (40 * fog.yield)));
+            float range = (float) Mth.clamp((140 * fog.yield - distance) / (40 * fog.yield), 0.0F, 1.0F);
             float fadeIn = Math.min(1, (now - fog.started + 1) / 3.0F);
             float fadeOut = fog.fadeBy == Long.MAX_VALUE ? 1 : Math.min(1, (fog.fadeBy - now) / 20.0F);
             float strength = range * fadeIn * fadeOut;

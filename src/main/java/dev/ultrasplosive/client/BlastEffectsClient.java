@@ -15,9 +15,9 @@ import net.minecraft.client.resources.sounds.TickableSoundInstance;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
 
 public final class BlastEffectsClient {
     private static final int SHAKE_TICKS = 90;
@@ -49,8 +49,8 @@ public final class BlastEffectsClient {
         if (EFFECTS.size() == 4) {
             EFFECTS.removeFirst();
         }
-        EFFECTS.add(new Effect(level.getGameTime(), Math.max(0, Math.min(1, payload.intensity())),
-            Math.max(0, Math.min(1, payload.flash()))));
+        EFFECTS.add(new Effect(level.getGameTime(), Mth.clamp(payload.intensity(), 0.0F, 1.0F),
+            Mth.clamp(payload.flash(), 0.0F, 1.0F)));
 
         // Close enough and the blast takes your hearing for a while: a ring, and everything else muffled.
         if (payload.intensity() >= DEAFEN_THRESHOLD) {
@@ -146,7 +146,7 @@ public final class BlastEffectsClient {
                 }
             }
         }
-        currentFlash = Mth.clamp(whiteness / FLASH_MAX_ALPHA, 0, 1);
+        currentFlash = Mth.clamp(whiteness / FLASH_MAX_ALPHA, 0.0F, 1.0F);
         Minecraft minecraft = Minecraft.getInstance();
         int width = minecraft.getWindow().getGuiScaledWidth();
         int height = minecraft.getWindow().getGuiScaledHeight();
@@ -183,7 +183,7 @@ public final class BlastEffectsClient {
      * shorter screen edge divided by bandDivisor: 3 reaches well into the view, 5 hugs the edges.
      */
     private static void vignette(GuiGraphics graphics, int width, int height, int rgb, float edgeAlpha, float fillAlpha, int bandDivisor) {
-        float alpha = Mth.clamp(edgeAlpha, 0, 1);
+        float alpha = Mth.clamp(edgeAlpha, 0.0F, 1.0F);
         int edge = (int) (alpha * 255) << 24 | rgb;
         int clear = rgb;
         int band = Math.max(24, Math.min(width, height) / bandDivisor);

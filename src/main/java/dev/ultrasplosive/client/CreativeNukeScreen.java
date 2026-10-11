@@ -7,6 +7,7 @@ import dev.ultrasplosive.explosion.NukeSettings;
 import dev.ultrasplosive.network.CreativeNukePayload;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractButton;
@@ -402,11 +403,11 @@ public final class CreativeNukeScreen extends Screen {
 
     /** An on/off switch that reads like an indicator lamp. */
     private static final class ThemedToggle extends AbstractButton {
-        private final java.util.function.BooleanSupplier state;
+        private final BooleanSupplier state;
         private final String key;
         private final Runnable onToggle;
 
-        ThemedToggle(int x, int y, int width, java.util.function.BooleanSupplier state, String key, Runnable onToggle) {
+        ThemedToggle(int x, int y, int width, BooleanSupplier state, String key, Runnable onToggle) {
             super(x, y, width, 20, Component.empty());
             this.state = state;
             this.key = key;
