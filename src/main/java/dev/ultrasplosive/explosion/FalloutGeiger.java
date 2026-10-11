@@ -9,6 +9,8 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -60,6 +62,33 @@ public final class FalloutGeiger {
             return;
         }
         ZONES.add(level, new Fallout(center, settings.scale(RADIUS), settings.scale(GLOW_RADIUS), settings.falloutMinutes() * TICKS_PER_MINUTE));
+    }
+
+    /** The level's fallout zones, for {@link BlastSavedData}. */
+    static ListTag save(ServerLevel level) {
+        ListTag list = new ListTag();
+        for (Fallout zone : ZONES.in(level)) {
+            CompoundTag tag = new CompoundTag();
+            tag.putDouble("x", zone.center.x);
+            tag.putDouble("y", zone.center.y);
+            tag.putDouble("z", zone.center.z);
+            tag.putDouble("radius", zone.radius);
+            tag.putDouble("glowRadius", zone.glowRadius);
+            tag.putInt("duration", zone.durationTicks);
+            tag.putInt("age", zone.age);
+            list.add(tag);
+        }
+        return list;
+    }
+
+    static void load(ServerLevel level, ListTag list) {
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag tag = list.getCompound(i);
+            Fallout zone = new Fallout(new Vec3(tag.getDouble("x"), tag.getDouble("y"), tag.getDouble("z")),
+                tag.getDouble("radius"), tag.getDouble("glowRadius"), Math.max(1, tag.getInt("duration")));
+            zone.age = tag.getInt("age");
+            ZONES.add(level, zone);
+        }
     }
 
     /** Dose and the Geiger clicks; the zones themselves age and glow as level tasks. */

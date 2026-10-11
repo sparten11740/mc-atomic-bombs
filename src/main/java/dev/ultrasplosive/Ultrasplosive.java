@@ -13,6 +13,7 @@ import dev.ultrasplosive.client.DevAutoJoin;
 import dev.ultrasplosive.client.GloomOverworldEffects;
 import dev.ultrasplosive.effect.ModEffects;
 import dev.ultrasplosive.explosion.FalloutGeiger;
+import dev.ultrasplosive.explosion.BlastSavedData;
 import dev.ultrasplosive.explosion.LevelTasks;
 import dev.ultrasplosive.network.BlastEffectsPayload;
 import dev.ultrasplosive.network.BlastFogPayload;
@@ -59,6 +60,7 @@ public final class Ultrasplosive {
         // LevelTasks is generic, so its listeners name their event type for the compiler.
         NeoForge.EVENT_BUS.addListener(LevelTickEvent.Post.class, LevelTasks::onLevelTick);
         NeoForge.EVENT_BUS.addListener(LevelEvent.Unload.class, LevelTasks::onLevelUnload);
+        NeoForge.EVENT_BUS.addListener(BlastSavedData::onLevelLoad);
         NeoForge.EVENT_BUS.addListener(TntIgnition::onDetonate);
 
         NeoForge.EVENT_BUS.addListener(FalloutGeiger::onLevelTick);

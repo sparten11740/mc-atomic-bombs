@@ -9,6 +9,8 @@ import java.util.Comparator;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
 import net.minecraft.server.level.ChunkMap;
@@ -97,6 +99,21 @@ public final class CraterDestruction {
     public static void start(ServerLevel level, BlockPos center, NukeSettings settings) {
         CRATERS.add(level, new Crater(center.immutable(), settings));
         sendFog(level, center, settings, true);
+    }
+
+    /** The level's craters still being dug, for {@link BlastSavedData}. */
+    static ListTag save(ServerLevel level) {
+        ListTag list = new ListTag();
+        for (Crater crater : CRATERS.in(level)) {
+            list.add(crater.save());
+        }
+        return list;
+    }
+
+    static void load(ServerLevel level, ListTag list) {
+        for (int i = 0; i < list.size(); i++) {
+            CRATERS.add(level, Crater.load(list.getCompound(i)));
+        }
     }
 
     private static void sendFog(ServerLevel level, BlockPos center, NukeSettings settings, boolean active) {
@@ -191,6 +208,34 @@ public final class CraterDestruction {
         private int shadowedColumns;
         private int unloadedPositions;
         private int unbreakableBlocks;
+
+        /**
+         * The crater's progress: where the sweep and the bowl cut have got to. Chunks still waiting to be resent
+         * are not kept, since players get every chunk afresh when they rejoin; the finishing statistics restart.
+         */
+        private CompoundTag save() {
+            CompoundTag tag = new CompoundTag();
+            tag.putLong("center", center.asLong());
+            tag.put("settings", settings.save(new CompoundTag()));
+            tag.putInt("bowlChunk", bowlChunkIndex);
+            tag.putInt("column", columnIndex);
+            tag.putInt("waveTicks", waveTicks);
+            tag.putInt("y", y);
+            tag.putInt("columnTop", columnTop);
+            tag.putInt("columnWaterTop", columnWaterTop);
+            return tag;
+        }
+
+        private static Crater load(CompoundTag tag) {
+            Crater crater = new Crater(BlockPos.of(tag.getLong("center")), NukeSettings.load(tag.getCompound("settings")));
+            crater.bowlChunkIndex = Mth.clamp(tag.getInt("bowlChunk"), 0, crater.bowlChunks.length);
+            crater.columnIndex = Mth.clamp(tag.getInt("column"), 0, crater.columnCount);
+            crater.waveTicks = tag.getInt("waveTicks");
+            crater.y = tag.getInt("y");
+            crater.columnTop = tag.getInt("columnTop");
+            crater.columnWaterTop = tag.getInt("columnWaterTop");
+            return crater;
+        }
 
         private Crater(BlockPos center, NukeSettings settings) {
             this.center = center;

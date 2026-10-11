@@ -8,6 +8,9 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -74,6 +77,44 @@ public final class NukeDetonation {
     }
 
     private NukeDetonation() {
+    }
+
+    /** Chained bombs and storms still due, for {@link BlastSavedData}. */
+    static CompoundTag save(ServerLevel level) {
+        ListTag queued = new ListTag();
+        for (Queued bomb : QUEUED.in(level)) {
+            CompoundTag tag = new CompoundTag();
+            tag.putDouble("x", bomb.center().x);
+            tag.putDouble("y", bomb.center().y);
+            tag.putDouble("z", bomb.center().z);
+            tag.put("settings", bomb.settings().save(new CompoundTag()));
+            queued.add(tag);
+        }
+        ListTag storms = new ListTag();
+        for (PendingStorm storm : STORMS.in(level)) {
+            CompoundTag tag = new CompoundTag();
+            tag.putLong("due", storm.dueGameTime());
+            tag.putInt("duration", storm.durationTicks());
+            storms.add(tag);
+        }
+        CompoundTag tag = new CompoundTag();
+        tag.put("queued", queued);
+        tag.put("storms", storms);
+        return tag;
+    }
+
+    static void load(ServerLevel level, CompoundTag tag) {
+        ListTag queued = tag.getList("queued", Tag.TAG_COMPOUND);
+        for (int i = 0; i < queued.size(); i++) {
+            CompoundTag bomb = queued.getCompound(i);
+            QUEUED.add(level, new Queued(new Vec3(bomb.getDouble("x"), bomb.getDouble("y"), bomb.getDouble("z")),
+                NukeSettings.load(bomb.getCompound("settings"))));
+        }
+        ListTag storms = tag.getList("storms", Tag.TAG_COMPOUND);
+        for (int i = 0; i < storms.size(); i++) {
+            CompoundTag storm = storms.getCompound(i);
+            STORMS.add(level, new PendingStorm(storm.getLong("due"), storm.getInt("duration")));
+        }
     }
 
     public static void detonate(ServerLevel level, Vec3 center, NukeSettings settings) {
