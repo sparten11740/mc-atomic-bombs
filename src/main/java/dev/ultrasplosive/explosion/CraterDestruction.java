@@ -410,6 +410,11 @@ public final class CraterDestruction {
                 if (!isTerrain(top) || !top.isSolidRender(level, surface) || top.getDestroySpeed(level, surface) < 0) {
                     continue;
                 }
+                // The rim is ground heaved up, so there has to be ground under it: a thin shelf, bridge or platform
+                // over air (or a roof over a cave) gets no rim, which otherwise appears to hang in mid-air.
+                if (!isTerrain(level.getBlockState(surface.below())) || !isTerrain(level.getBlockState(surface.below(2)))) {
+                    return 0;
+                }
 
                 for (int step = 1; step <= height; step++) {
                     BlockPos destination = surface.above(step);
