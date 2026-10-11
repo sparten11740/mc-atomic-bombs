@@ -8,24 +8,54 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import dev.ultrasplosive.particle.ModParticles;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
-import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
+/**
+ * Server-side driver for the nuke's mushroom cloud. It places a small number of very large, long-lived puff
+ * particles ({@link ModParticles}) on the cloud's surfaces, so the cloud reads as a solid mass while each
+ * client only tracks a few thousand particles.
+ */
 public final class MushroomCloud {
-    private static final int LIFETIME_TICKS = 320;
-    private static final int EMIT_INTERVAL_TICKS = 1;
+    // Timeline in ticks. The column takes RISE_TICKS to reach full height and emission stops at EMIT_TICKS;
+    // puffs then live another 15-30 s on the client, so the cloud lingers well past the end of emission.
+    private static final int RISE_TICKS = 420;
+    private static final int EMIT_TICKS = 640;
+    private static final int FADE_TICKS = 140;
+    private static final int FIREBALL_TICKS = 70;
+    private static final int SKIRT_TICKS = 180;
+    private static final int SHOCKWAVE_TICKS = 60;
+    private static final int CAP_START_TICKS = 50;
+
+    // Shape in blocks.
+    private static final double STEM_HEIGHT = 100.0;
+    private static final double STEM_RADIUS_BASE = 7.0;
+    private static final double STEM_RADIUS_TOP = 9.5;
+    private static final double CAP_RADIUS = 42.0;
+    private static final double CAP_HEIGHT_RATIO = 0.42;
+    private static final double SHOCKWAVE_RADIUS = 120.0;
+    private static final double WAVE_TERRAIN_FOLLOW = 24.0;
+
+    // Budget. One puff is one packet per viewer and lives 15-30 s, so ~9/tick settles around 3-4k live
+    // particles per client. The level-wide budget is split across clouds so stacked nukes stay bounded.
+    private static final double PUFFS_PER_TICK = 9.0;
+    private static final double MIN_PUFFS_PER_CLOUD = 3.0;
     private static final int MAX_CLOUDS_PER_LEVEL = 4;
-    private static final int PARTICLES_PER_TICK = 320;
-    private static final double VIEW_DISTANCE = 192.0;
-    private static final double STEM_HEIGHT = 64.0;
-    private static final double CAP_RADIUS = 30.0;
-    private static final double SHOCKWAVE_RADIUS = 80.0;
+    private static final double VIEW_DISTANCE = 256.0;
+    // The blast wave has its own short-lived budget: wave puffs die in ~2 s, so even 22/tick peaks near 1k live.
+    private static final int WAVE_PUFFS_PER_TICK = 22;
+
     private static final Map<ServerLevel, List<Cloud>> ACTIVE = new IdentityHashMap<>();
 
     private MushroomCloud() {
@@ -47,13 +77,9 @@ public final class MushroomCloud {
             return;
         }
 
-        int count = clouds.size();
-        int perCloud = PARTICLES_PER_TICK / count;
-        int extra = PARTICLES_PER_TICK % count;
-        int index = 0;
+        double puffsPerCloud = Math.max(MIN_PUFFS_PER_CLOUD, PUFFS_PER_TICK / clouds.size());
         for (Iterator<Cloud> iterator = clouds.iterator(); iterator.hasNext();) {
-            int budget = perCloud + (index++ < extra ? 1 : 0);
-            if (iterator.next().tick(level, budget)) {
+            if (iterator.next().tick(level, puffsPerCloud)) {
                 iterator.remove();
             }
         }
@@ -72,60 +98,224 @@ public final class MushroomCloud {
         private final Vec3 center;
         private final Set<UUID> pushedPlayers = new HashSet<>();
         private int age;
-        private int remainingBudget;
+        private double puffCredit;
 
         private Cloud(Vec3 center) {
             this.center = center;
         }
 
-        private boolean tick(ServerLevel level, int budget) {
+        private boolean tick(ServerLevel level, double puffsPerTick) {
             age++;
-            if (age % EMIT_INTERVAL_TICKS == 0) {
-                List<ServerPlayer> viewers = level.players().stream()
-                    .filter(player -> player.position().distanceToSqr(center) <= VIEW_DISTANCE * VIEW_DISTANCE)
-                    .toList();
-                if (!viewers.isEmpty()) {
-                    int fadeBudget = Math.max(1, (int) (budget * Math.min(1.0, (LIFETIME_TICKS - age) / 60.0)));
-                    remainingBudget = fadeBudget;
-                    int waveBudget = age <= 20 ? fadeBudget / 3 : 0;
-                    int smokeBudget = fadeBudget - waveBudget;
-                    if (age <= 20) {
-                        emitShockwave(level, viewers, waveBudget);
-                        pushPlayers(viewers);
-                    }
-                    emitSmoke(level, viewers, smokeBudget);
-                }
+            List<ServerPlayer> viewers = level.players().stream()
+                .filter(player -> player.position().distanceToSqr(center) <= VIEW_DISTANCE * VIEW_DISTANCE)
+                .toList();
+            if (viewers.isEmpty()) {
+                return age >= EMIT_TICKS;
             }
-            return age >= LIFETIME_TICKS;
+
+            RandomSource random = level.random;
+            if (age <= SHOCKWAVE_TICKS) {
+                emitShockwave(level, viewers, random);
+                pushPlayers(viewers);
+            }
+            if (age <= FIREBALL_TICKS && age % 2 == 0) {
+                emitSparks(level, viewers);
+            }
+
+            // Fractional credit lets the budget be split unevenly across clouds without losing puffs to rounding.
+            double strength = Math.min(1.0, (EMIT_TICKS - age) / (double) FADE_TICKS);
+            puffCredit += puffsPerTick * strength;
+            while (puffCredit >= 1.0) {
+                puffCredit -= 1.0;
+                emitPuff(level, viewers, random);
+            }
+            return age >= EMIT_TICKS;
         }
 
-        private void emitShockwave(ServerLevel level, List<ServerPlayer> viewers, int budget) {
-            if (budget == 0) {
+        /** 0..1 progress of the column's rise, eased out so it surges early and slows near full height. */
+        private double riseFraction() {
+            double t = Math.min(1.0, age / (double) RISE_TICKS);
+            return 1.0 - (1.0 - t) * (1.0 - t);
+        }
+
+        /** Current rise speed of the column top in blocks per tick (derivative of riseFraction). */
+        private double riseSpeed() {
+            double t = Math.min(1.0, age / (double) RISE_TICKS);
+            return STEM_HEIGHT * 2.0 * (1.0 - t) / RISE_TICKS;
+        }
+
+        private double capRadius() {
+            double t = Mth.clamp((age - CAP_START_TICKS) / (double) (EMIT_TICKS - CAP_START_TICKS), 0.0, 1.0);
+            return CAP_RADIUS * t * (2.0 - t);
+        }
+
+        private void emitPuff(ServerLevel level, List<ServerPlayer> viewers, RandomSource random) {
+            double roll = random.nextDouble();
+            double top = STEM_HEIGHT * riseFraction();
+            if (age <= FIREBALL_TICKS) {
+                if (roll < 0.55) {
+                    emitFireballPuff(level, viewers, random);
+                } else if (roll < 0.80) {
+                    emitStemPuff(level, viewers, random, top);
+                } else {
+                    emitSkirtPuff(level, viewers, random);
+                }
                 return;
             }
-            int remaining = budget;
-            if (age == 1 && remaining >= 2) {
-                send(level, viewers, ParticleTypes.FLASH, center.x, center.y + 1, center.z,
-                    1, 0, 0, 0, 0);
-                send(level, viewers, ParticleTypes.EXPLOSION_EMITTER, center.x, center.y + 1, center.z,
-                    1, 0, 0, 0, 0);
-                remaining -= 2;
+
+            double capRadius = capRadius();
+            boolean skirt = age <= SKIRT_TICKS;
+            // Roughly stem 40% / cap 45% / skirt 15%; whatever is inactive falls back to the stem.
+            if (skirt && roll < 0.15) {
+                emitSkirtPuff(level, viewers, random);
+            } else if (capRadius >= 3.0 && roll < 0.60) {
+                emitCapPuff(level, viewers, random, top, capRadius);
+            } else {
+                emitStemPuff(level, viewers, random, top);
             }
-            double radius = age * SHOCKWAVE_RADIUS / 20.0;
-            int segments = Math.max(6, Math.min(16, remaining / 5));
-            for (int segment = 0; segment < segments && remaining > 0; segment++) {
-                double angle = segment * 2 * Math.PI / segments;
-                double x = center.x + Math.cos(angle) * radius;
-                double z = center.z + Math.sin(angle) * radius;
-                int count = Math.min(remaining, Math.min(8, Math.max(2, remaining / (segments - segment))));
-                send(level, viewers, ParticleTypes.CLOUD, x, center.y + 0.7, z,
-                    count, 3.0, 1.0, 0.035);
-                remaining -= count;
+        }
+
+        private void emitFireballPuff(ServerLevel level, List<ServerPlayer> viewers, RandomSource random) {
+            double grow = age / (double) FIREBALL_TICKS;
+            double radius = (5.0 + 10.0 * grow) * (0.85 + 0.15 * random.nextDouble());
+            // Random direction on the upper hemisphere so the ball swells upward rather than into the ground.
+            double dirY = random.nextDouble();
+            double horizontal = Math.sqrt(1.0 - dirY * dirY);
+            double angle = random.nextDouble() * Mth.TWO_PI;
+            double dirX = Math.cos(angle) * horizontal;
+            double dirZ = Math.sin(angle) * horizontal;
+            send(level, viewers, ModParticles.NUKE_FIRE.get(),
+                center.x + dirX * radius, center.y + 2.0 + dirY * radius, center.z + dirZ * radius,
+                dirX * 0.10, dirY * 0.10 + 0.09, dirZ * 0.10);
+        }
+
+        private void emitStemPuff(ServerLevel level, List<ServerPlayer> viewers, RandomSource random, double top) {
+            // Half the puffs feed the rising front so the column visibly climbs; the rest keep the shaft filled.
+            double f = random.nextBoolean() ? 0.82 + 0.18 * random.nextDouble() : random.nextDouble();
+            double radius = Mth.lerp(f, STEM_RADIUS_BASE, STEM_RADIUS_TOP) * (0.7 + 0.3 * random.nextDouble());
+            double angle = random.nextDouble() * Mth.TWO_PI;
+            double cos = Math.cos(angle);
+            double sin = Math.sin(angle);
+            double upward = 0.02 + 0.09 * f;
+            double swirl = 0.012;
+            boolean glowing = age < FIREBALL_TICKS * 2 && f < 0.3;
+            send(level, viewers, glowing ? ModParticles.NUKE_FIRE.get() : ModParticles.NUKE_SMOKE.get(),
+                center.x + cos * radius, center.y + 1.5 + top * f, center.z + sin * radius,
+                cos * 0.006 - sin * swirl, upward, sin * 0.006 + cos * swirl);
+        }
+
+        private void emitCapPuff(
+            ServerLevel level, List<ServerPlayer> viewers, RandomSource random, double top, double radius
+        ) {
+            double capY = center.y + 1.5 + top;
+            double capHeight = radius * CAP_HEIGHT_RATIO;
+            double angle = random.nextDouble() * Mth.TWO_PI;
+            double cos = Math.cos(angle);
+            double sin = Math.sin(angle);
+            // Puffs ride upward at the column's current speed; their velocity decay on the client roughly
+            // follows the eased rise, so early cap puffs end up near the final cap instead of being left behind.
+            double lift = riseSpeed() * 0.9;
+
+            double distance;
+            double y;
+            double outward;
+            double vy;
+            if (random.nextDouble() < 0.6) {
+                // Crown: a rounded dome over the whole cap, sqrt-sampled for even coverage.
+                distance = radius * Math.sqrt(random.nextDouble());
+                double n = distance / radius;
+                y = capY + capHeight * Math.pow(Math.max(0.0, 1.0 - n * n), 0.8);
+                outward = 0.015 + 0.03 * n;
+                vy = lift + 0.012;
+            } else {
+                // Roll: the lower half of a torus around the rim, which curls out and down as it drifts.
+                double major = radius * 0.62;
+                double minor = radius * 0.38;
+                double phi = Math.PI + random.nextDouble() * Math.PI;
+                distance = major + minor * Math.cos(phi);
+                y = capY + minor * Math.sin(phi) * 0.7;
+                outward = 0.03;
+                vy = lift - 0.012;
             }
+            send(level, viewers, ModParticles.NUKE_SMOKE.get(),
+                center.x + cos * distance, y, center.z + sin * distance,
+                cos * outward - sin * 0.008, vy, sin * outward + cos * 0.008);
+        }
+
+        private void emitSkirtPuff(ServerLevel level, List<ServerPlayer> viewers, RandomSource random) {
+            // Ground dust surging outward from the base during the first seconds.
+            double grow = age / (double) SKIRT_TICKS;
+            double radius = (10.0 + 24.0 * grow) * (0.85 + 0.15 * random.nextDouble());
+            double angle = random.nextDouble() * Mth.TWO_PI;
+            double cos = Math.cos(angle);
+            double sin = Math.sin(angle);
+            double outward = 0.02 + 0.06 * (1.0 - grow);
+            send(level, viewers, ModParticles.NUKE_SMOKE.get(),
+                center.x + cos * radius, center.y + 0.5 + random.nextDouble() * 3.0, center.z + sin * radius,
+                cos * outward, 0.012, sin * outward);
+        }
+
+        private void emitSparks(ServerLevel level, List<ServerPlayer> viewers) {
+            double grow = age / (double) FIREBALL_TICKS;
+            double radius = 4.0 + 8.0 * grow;
+            sendBatch(level, viewers, ParticleTypes.FLAME,
+                center.x, center.y + 2.0 + radius * 0.4, center.z, 14, radius * 0.5, radius * 0.35, 0.08);
+            if (age % 4 == 0) {
+                sendBatch(level, viewers, ParticleTypes.LAVA, center.x, center.y + 1.5, center.z, 4, radius * 0.4, 1.0, 0.0);
+            }
+        }
+
+        /** Blast-wave front radius, eased out: it tears away fast and loses speed as it spreads. */
+        private double waveRadius() {
+            double t = Math.min(1.0, age / (double) SHOCKWAVE_TICKS);
+            return SHOCKWAVE_RADIUS * (1.0 - (1.0 - t) * (1.0 - t));
+        }
+
+        /** Current speed of the wave front in blocks per tick (derivative of waveRadius). */
+        private double waveSpeed() {
+            double t = Math.min(1.0, age / (double) SHOCKWAVE_TICKS);
+            return SHOCKWAVE_RADIUS * 2.0 * (1.0 - t) / SHOCKWAVE_TICKS;
+        }
+
+        private void emitShockwave(ServerLevel level, List<ServerPlayer> viewers, RandomSource random) {
+            if (age == 1) {
+                sendBatch(level, viewers, ParticleTypes.FLASH, center.x, center.y + 1, center.z, 1, 0, 0, 0);
+                sendBatch(level, viewers, ParticleTypes.EXPLOSION_EMITTER, center.x, center.y + 1, center.z, 1, 0, 0, 0);
+            }
+            // A wall of dust on the wave front. Each puff is launched at the front's current speed; its drag on
+            // the client roughly mirrors the front slowing down, so the wall stays together as it travels.
+            double radius = waveRadius();
+            double speed = waveSpeed();
+            double spin = age * 0.37;
+            for (int i = 0; i < WAVE_PUFFS_PER_TICK; i++) {
+                // Stratified angles (one puff per slice, jittered) keep the ring gap-free without visible spokes.
+                double angle = (i + random.nextDouble()) * Mth.TWO_PI / WAVE_PUFFS_PER_TICK + spin;
+                double cos = Math.cos(angle);
+                double sin = Math.sin(angle);
+                double distance = radius * (0.95 + 0.07 * random.nextDouble());
+                double x = center.x + cos * distance;
+                double z = center.z + sin * distance;
+                double y = surfaceY(level, x, z) + 0.5 + random.nextDouble() * 4.5;
+                double outward = speed * (0.85 + 0.3 * random.nextDouble());
+                // Every third puff is thrown higher so the wall has a rolling, tumbling top edge.
+                double lift = i % 3 == 0 ? 0.20 : 0.06 + random.nextDouble() * 0.06;
+                send(level, viewers, ModParticles.NUKE_WAVE.get(), x, y, z,
+                    cos * outward - sin * 0.02, lift, sin * outward + cos * 0.02);
+            }
+        }
+
+        /** Terrain height under the wave so the dust wall hugs hills instead of floating at the blast's altitude. */
+        private double surfaceY(ServerLevel level, double x, double z) {
+            BlockPos probe = BlockPos.containing(x, center.y, z);
+            if (!level.isLoaded(probe)) {
+                return center.y;
+            }
+            int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING, probe.getX(), probe.getZ());
+            return Mth.clamp(surface, center.y - WAVE_TERRAIN_FOLLOW, center.y + WAVE_TERRAIN_FOLLOW);
         }
 
         private void pushPlayers(List<ServerPlayer> viewers) {
-            double waveRadius = age * SHOCKWAVE_RADIUS / 20.0;
+            double waveRadius = waveRadius();
             for (ServerPlayer player : viewers) {
                 double distance = player.position().distanceTo(center);
                 if (player.isSpectator() || distance <= 12.0 || distance >= SHOCKWAVE_RADIUS
@@ -146,133 +336,23 @@ public final class MushroomCloud {
             }
         }
 
-        private void emitSmoke(ServerLevel level, List<ServerPlayer> viewers, int budget) {
-            if (budget <= 0) {
-                return;
-            }
-            double top = Math.min(STEM_HEIGHT, age * 0.55);
-            double capRadius = Math.min(CAP_RADIUS, Math.max(0, (age - 20) * 0.24));
-            boolean fireball = age < 20;
-            int stemBudget = (int) (budget * (fireball ? 0.55 : 0.50));
-            int remaining = budget - stemBudget;
-            emitStem(level, viewers, top, stemBudget);
-            if (fireball) {
-                emitFireball(level, viewers, remaining);
-            } else if (capRadius >= 1.0) {
-                emitCap(level, viewers, top, capRadius, remaining);
-            } else {
-                emitStem(level, viewers, top, remaining);
+        /** Count 0 is vanilla's "one particle with exactly this velocity" mode; used for every puff. */
+        private static void send(
+            ServerLevel level, List<ServerPlayer> viewers, ParticleOptions type,
+            double x, double y, double z, double xd, double yd, double zd
+        ) {
+            for (ServerPlayer player : viewers) {
+                level.sendParticles(player, type, true, x, y, z, 0, xd, yd, zd, 1.0);
             }
         }
 
-        private void emitStem(ServerLevel level, List<ServerPlayer> viewers, double top, int budget) {
-            int anchorsPerBand = budget >= 100 ? 2 : 1;
-            int groupsLeft = 9 * anchorsPerBand;
-            int remaining = budget;
-            for (int band = 0; band < 9 && remaining > 0; band++) {
-                double fraction = (band + 0.5) / 9.0;
-                double height = 1.5 + top * fraction;
-                double bandRadius = 3.0 + 2.8 * Math.sin(Math.PI * fraction) + fraction * 1.5;
-                for (int anchor = 0; anchor < anchorsPerBand && remaining > 0; anchor++) {
-                    double radius = bandRadius * Math.sqrt(level.random.nextDouble());
-                    double angle = level.random.nextDouble() * 2 * Math.PI;
-                    int count = batchCount(remaining, groupsLeft--);
-                    SimpleParticleType type = band % 3 == 0 ? ParticleTypes.CAMPFIRE_COSY_SMOKE : ParticleTypes.LARGE_SMOKE;
-                    send(level, viewers, type,
-                        center.x + Math.cos(angle) * radius,
-                        center.y + height,
-                        center.z + Math.sin(angle) * radius,
-                        count, bandRadius * 0.48, Math.max(0.65, top / 36), 0.009);
-                    remaining -= count;
-                }
-            }
-        }
-
-        private void emitFireball(ServerLevel level, List<ServerPlayer> viewers, int budget) {
-            int remaining = budget;
-            for (int group = 0; group < 8 && remaining > 0; group++) {
-                double radius = 9.0 * Math.sqrt(level.random.nextDouble());
-                double angle = level.random.nextDouble() * 2 * Math.PI;
-                int count = batchCount(remaining, 8 - group);
-                send(level, viewers, group % 3 == 0 ? ParticleTypes.LAVA : ParticleTypes.FLAME,
-                    center.x + Math.cos(angle) * radius,
-                    center.y + 1.2 + level.random.nextDouble() * 3,
-                    center.z + Math.sin(angle) * radius,
-                    count, 2.0, 1.5, 0.08);
-                remaining -= count;
-            }
-        }
-
-        private void emitCap(ServerLevel level, List<ServerPlayer> viewers, double top, double radius, int budget) {
-            int remaining = budget;
-            double capY = center.y + top + 2;
-            int shellGroups = budget >= 100 ? 8 : 4;
-            int interiorGroups = budget >= 100 ? 4 : 2;
-            int curls = budget >= 100 ? 4 : 2;
-            int groupsLeft = shellGroups + interiorGroups + 1;
-            // Volume scatter: sqrt(random) gives uniform coverage over each disk.
-            for (int group = 0; group < shellGroups && remaining > curls; group++) {
-                double distance = radius * Math.sqrt(0.4 + 0.6 * level.random.nextDouble());
-                double angle = level.random.nextDouble() * 2 * Math.PI;
-                double domeY = capY - 3 + 7 * (1 - distance * distance / (radius * radius));
-                int count = batchCount(remaining - curls, groupsLeft--);
-                send(level, viewers, group % 4 == 0 ? ParticleTypes.CLOUD : ParticleTypes.LARGE_SMOKE,
-                    center.x + Math.cos(angle) * distance, domeY, center.z + Math.sin(angle) * distance,
-                    count, 2.8, 1.2, 0.006);
-                remaining -= count;
-            }
-            for (int group = 0; group < interiorGroups && remaining > curls; group++) {
-                double distance = radius * 0.75 * Math.sqrt(level.random.nextDouble());
-                double angle = level.random.nextDouble() * 2 * Math.PI;
-                int count = batchCount(remaining - curls, groupsLeft--);
-                send(level, viewers, group % 2 == 0 ? ParticleTypes.CAMPFIRE_COSY_SMOKE : ParticleTypes.LARGE_SMOKE,
-                    center.x + Math.cos(angle) * distance, capY + 2, center.z + Math.sin(angle) * distance,
-                    count, 2.6, 1.5, 0.006);
-                remaining -= count;
-            }
-            if (remaining > curls) {
-                int count = Math.min(remaining - curls, 18);
-                send(level, viewers, ParticleTypes.CLOUD, center.x, capY + 4, center.z,
-                    count, radius * 0.4, 1.3, 0.004);
-                remaining -= count;
-            }
-            // Count=0 is vanilla's single-particle directional-velocity mode.
-            for (int group = 0; group < curls && remaining > 0; group++) {
-                double angle = age * 0.055 + group * 2 * Math.PI / curls;
-                double distance = radius * 0.9;
-                send(level, viewers, ParticleTypes.LARGE_SMOKE,
-                    center.x + Math.cos(angle) * distance, capY - 2, center.z + Math.sin(angle) * distance,
-                    0, Math.cos(angle) * 0.14, -0.06, Math.sin(angle) * 0.14, 1.0);
-                remaining--;
-            }
-        }
-
-        private static int batchCount(int remaining, int groupsLeft) {
-            return Math.min(18, Math.max(1, (remaining + groupsLeft - 1) / groupsLeft));
-        }
-
-        private void send(
-            ServerLevel level, List<ServerPlayer> viewers, SimpleParticleType type,
+        /** Count > 0 spawns a gaussian-scattered batch with random velocity; used for the vanilla accents. */
+        private static void sendBatch(
+            ServerLevel level, List<ServerPlayer> viewers, ParticleOptions type,
             double x, double y, double z, int count, double horizontalSpread, double verticalSpread, double speed
         ) {
-            send(level, viewers, type, x, y, z, count,
-                horizontalSpread, verticalSpread, horizontalSpread, speed);
-        }
-
-        private void send(
-            ServerLevel level, List<ServerPlayer> viewers, SimpleParticleType type,
-            double x, double y, double z, int count, double xOffset, double yOffset, double zOffset, double speed
-        ) {
-            if (remainingBudget == 0) {
-                return;
-            }
-            // Vanilla's count=0 sends one directional particle; budget it as one.
-            if (count > 0) {
-                count = Math.min(count, remainingBudget);
-            }
-            remainingBudget -= Math.max(count, 1);
             for (ServerPlayer player : viewers) {
-                level.sendParticles(player, type, true, x, y, z, count, xOffset, yOffset, zOffset, speed);
+                level.sendParticles(player, type, true, x, y, z, count, horizontalSpread, verticalSpread, horizontalSpread, speed);
             }
         }
     }

@@ -21,6 +21,11 @@ public final class ModSounds {
         () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(Ultrasplosive.MOD_ID, "nuke_blast"))
     );
 
+    public static final DeferredHolder<SoundEvent, SoundEvent> NUKE_BLAST_DISTANT = SOUNDS.register(
+        "nuke_blast_distant",
+        () -> SoundEvent.createFixedRangeEvent(ResourceLocation.fromNamespaceAndPath(Ultrasplosive.MOD_ID, "nuke_blast_distant"), 192.0F)
+    );
+
     private ModSounds() {
     }
 

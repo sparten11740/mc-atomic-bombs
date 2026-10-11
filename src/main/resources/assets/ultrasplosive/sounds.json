@@ -17,5 +17,17 @@
         "stream": true
       }
     ]
+  },
+  "nuke_blast_distant": {
+    "subtitle": "subtitles.ultrasplosive.nuke_blast",
+    "sounds": [
+      {
+        "name": "ultrasplosive:nuke_blast",
+        "stream": true,
+        "pitch": 0.7,
+        "volume": 0.9,
+        "attenuation_distance": 320
+      }
+    ]
   }
 }

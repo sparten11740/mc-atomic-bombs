@@ -1,0 +1,136 @@
+package dev.ultrasplosive.explosion;
+
+import dev.ultrasplosive.sound.ModSounds;
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+
+public final class BlastAftereffects {
+    private static final double KNOCKBACK_RADIUS = 120.0;
+    private static final double DISTANT_SOUND_RADIUS = 192.0;
+    private static final int SHOCKWAVE_TICKS = 60;
+    private static final int MAX_ACTIVE_BLASTS = 4;
+    private static final int MAX_TARGET_ENTITIES = 512;
+    private static final Map<ServerLevel, List<Blast>> ACTIVE = new IdentityHashMap<>();
+
+    private BlastAftereffects() {
+    }
+
+    public static void start(ServerLevel level, Vec3 center) {
+        List<Blast> blasts = ACTIVE.computeIfAbsent(level, ignored -> new ArrayList<>());
+        if (blasts.size() < MAX_ACTIVE_BLASTS) {
+            blasts.add(new Blast(level, center));
+        }
+    }
+
+    public static void onLevelTick(LevelTickEvent.Post event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) {
+            return;
+        }
+        List<Blast> blasts = ACTIVE.get(level);
+        if (blasts == null) {
+            return;
+        }
+        for (Iterator<Blast> iterator = blasts.iterator(); iterator.hasNext();) {
+            if (iterator.next().tick(level)) {
+                iterator.remove();
+            }
+        }
+        if (blasts.isEmpty()) {
+            ACTIVE.remove(level);
+        }
+    }
+
+    public static void onLevelUnload(LevelEvent.Unload event) {
+        if (event.getLevel() instanceof ServerLevel level) {
+            ACTIVE.remove(level);
+        }
+    }
+
+    private record DelayedSound(ServerPlayer player, int tick) {
+    }
+
+    private static final class Blast {
+        private final Vec3 center;
+        private final List<Entity> targets;
+        private final List<DelayedSound> pendingSounds = new ArrayList<>();
+        private int age;
+
+        private Blast(ServerLevel level, Vec3 center) {
+            this.center = center;
+            targets = new ArrayList<>(level.getEntitiesOfClass(Entity.class,
+                new AABB(center, center).inflate(KNOCKBACK_RADIUS),
+                entity -> entity instanceof ItemEntity || entity instanceof LivingEntity && !(entity instanceof Player)));
+            if (targets.size() > MAX_TARGET_ENTITIES) {
+                targets.subList(MAX_TARGET_ENTITIES, targets.size()).clear();
+            }
+            for (ServerPlayer player : level.players()) {
+                double distance = player.position().distanceTo(center);
+                if (distance >= 16.0 && distance <= DISTANT_SOUND_RADIUS) {
+                    pendingSounds.add(new DelayedSound(player, (int) Math.ceil(distance / 8.0)));
+                }
+            }
+        }
+
+        private boolean tick(ServerLevel level) {
+            age++;
+            if (age <= SHOCKWAVE_TICKS) {
+                double progress = age / (double) SHOCKWAVE_TICKS;
+                                double waveRadius = KNOCKBACK_RADIUS * (1.0 - (1.0 - progress) * (1.0 - progress));
+                for (Iterator<Entity> iterator = targets.iterator(); iterator.hasNext();) {
+                    Entity entity = iterator.next();
+                    if (entity.isRemoved() || entity.level() != level) {
+                        iterator.remove();
+                        continue;
+                    }
+                    double distance = entity.position().distanceTo(center);
+                    if (distance <= 12.0 || distance >= KNOCKBACK_RADIUS) {
+                        iterator.remove();
+                        continue;
+                    }
+                    if (distance > waveRadius) {
+                        continue;
+                    }
+                    double dx = entity.getX() - center.x;
+                    double dz = entity.getZ() - center.z;
+                    double horizontalDistance = Math.hypot(dx, dz);
+                    if (horizontalDistance > 0.001) {
+                        double falloff = 1.0 - distance / KNOCKBACK_RADIUS;
+                        double push = 2.3 * falloff;
+                        entity.push(dx / horizontalDistance * push, 0.55 * falloff, dz / horizontalDistance * push);
+                    }
+                    iterator.remove();
+                }
+            } else {
+                targets.clear();
+            }
+            for (Iterator<DelayedSound> iterator = pendingSounds.iterator(); iterator.hasNext();) {
+                DelayedSound sound = iterator.next();
+                if (sound.tick() <= age) {
+                    if (sound.player().level() == level && !sound.player().isRemoved()) {
+                        sound.player().connection.send(new ClientboundSoundPacket(
+                            ModSounds.NUKE_BLAST_DISTANT, SoundSource.BLOCKS,
+                            center.x, center.y, center.z, 1.0F, 1.0F, level.random.nextLong()
+                        ));
+                    }
+                    iterator.remove();
+                }
+            }
+            return age > SHOCKWAVE_TICKS + 4 && pendingSounds.isEmpty();
+        }
+    }
+}
