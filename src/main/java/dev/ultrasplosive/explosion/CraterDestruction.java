@@ -190,7 +190,8 @@ public final class CraterDestruction {
                 bowlDug = true;
             }
             int multiplier = instant ? INSTANT_BUDGET_MULTIPLIER : 1;
-            double waveRadius = Math.min(glazeRadius, ++waveTicks * waveBlocksPerTick);
+            // The sweep has to reach the scorch ring, the outermost columns in the list, or the task never ends.
+            double waveRadius = Math.min(scorchRadius, ++waveTicks * waveBlocksPerTick);
             long deadline = System.nanoTime() + WORK_BUDGET_NANOS * multiplier;
             int checked = 0;
             int changed = 0;
@@ -473,7 +474,9 @@ public final class CraterDestruction {
         private int scorch(ServerLevel level, BlockPos ground, BlockState groundState, double distance) {
             double t = Mth.clamp((distance - rimRadius) / (double) (scorchRadius - rimRadius), 0.0, 1.0);
             int roll = Math.floorMod(ground.getX() * 92821 + ground.getZ() * 68917 + center.getX() * 7 + center.getZ() * 3, 1000);
-            if (roll >= 1000 * (1.0 - 0.85 * t)) {
+            // Solid bake across most of the band, so shadows read as clean strips; thinning only near the edge.
+            double coverage = t < 0.7 ? 1.0 : 1.0 - 0.9 * (t - 0.7) / 0.3;
+            if (roll >= 1000 * coverage) {
                 return 0;
             }
             // Line of sight to the fireball: blocked means this ground was in a nuclear shadow and keeps its cover.
