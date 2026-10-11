@@ -207,6 +207,7 @@ public final class CraterDestruction {
         private final long[] bowlChunks;
         private int bowlChunkIndex;
         private final ArrayDeque<PendingResend> pendingResends = new ArrayDeque<>();
+        private final Vec3 fireball;
         private int columnIndex;
         private int waveTicks;
         private int y = Integer.MAX_VALUE;
@@ -238,6 +239,10 @@ public final class CraterDestruction {
             this.columnCount = countWithin(columns, scorchRadius);
             this.instant = radius >= INSTANT_RADIUS;
             this.bowlChunks = instant ? chunksNearestFirst(center, radius) : new long[0];
+            // An instant crater's bowl is cut chunk by chunk; the sweep starts at the first column past it.
+            this.columnIndex = instant ? countWithin(columns, radius) : 0;
+            // The fireball is taken to hang about one crater radius up, which keeps the burn shadows compact.
+            this.fireball = center.getCenter().add(0, Math.max(20.0, radius), 0);
         }
 
         /** Every chunk the bowl reaches into, as ChunkPos longs sorted by distance from ground zero. */
@@ -278,13 +283,6 @@ public final class CraterDestruction {
                 if (column.distanceSquared() > waveRadius * waveRadius) {
                     break;
                 }
-                if (instant && column.distanceSquared() <= radius * radius) {
-                    // The bowl was cut out in one go; only the rim and the glass ring are left to sweep.
-                    columnIndex++;
-                    checked++;
-                    continue;
-                }
-
                 if (column.distanceSquared() > rimRadius * rimRadius) {
                     changed += glazeOrScorch(level, column);
                     columnIndex++;
@@ -332,7 +330,7 @@ public final class CraterDestruction {
                         // Under water the bowl is dug out of the seabed but the water column stays put: anything
                         // below the surface becomes still water rather than a hole for the sea to pour into.
                         boolean underWater = y <= columnWaterTop;
-                        boolean alreadyWater = underWater && state.getFluidState().is(FluidTags.WATER) && state.getBlock() == Blocks.WATER;
+                        boolean alreadyWater = underWater && state.is(Blocks.WATER);
                         if (!state.isAir() && !alreadyWater) {
                             BlockState replacement = underWater ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState();
                             boolean wall = y == columnTop || column.distanceSquared() > (radius - 2) * (radius - 2);
@@ -497,7 +495,8 @@ public final class CraterDestruction {
                 }
                 // The rim is ground heaved up, so there has to be ground under it: a thin shelf, bridge or platform
                 // over air (or a roof over a cave) gets no rim, which otherwise appears to hang in mid-air.
-                if (!isTerrain(level.getBlockState(surface.below())) || !isTerrain(level.getBlockState(surface.below(2)))) {
+                BlockState below = level.getBlockState(surface.below());
+                if (!isTerrain(below) || !isTerrain(level.getBlockState(surface.below(2)))) {
                     return 0;
                 }
 
@@ -513,11 +512,9 @@ public final class CraterDestruction {
                     }
                 }
 
-                BlockState below = level.getBlockState(surface.below());
-                BlockState fill = isTerrain(below) ? below : Blocks.DIRT.defaultBlockState();
-                level.setBlock(surface, fill, UPDATE_FLAGS);
-                for (int step = 1; step < height; step++) {
-                    level.setBlock(surface.above(step), fill, UPDATE_FLAGS);
+                // The ground under the surface is pushed up beneath it, and the surface block rides on top.
+                for (int step = 0; step < height; step++) {
+                    level.setBlock(surface.above(step), below, UPDATE_FLAGS);
                 }
                 // A sand rim this close to the fireball is fused glass rather than loose sand.
                 if (top.is(BlockTags.SAND)) {
@@ -570,10 +567,8 @@ public final class CraterDestruction {
                 return 0;
             }
             // Line of sight to the fireball: blocked means this ground was in a nuclear shadow and keeps its cover.
-            // The fireball is taken to hang about one crater radius up, which keeps the silhouettes compact, and
-            // leaves and plants do not count as cover (they burn off), only trunks, walls and rock do.
+            // Leaves and plants do not count as cover (they burn off), only trunks, walls and rock do.
             Vec3 from = ground.getCenter().add(0, 0.6, 0);
-            Vec3 fireball = center.getCenter().add(0, Math.max(20.0, radius), 0);
             if (shadowed(level, from, fireball)) {
                 shadowedColumns++;
                 return 0;
@@ -643,15 +638,8 @@ public final class CraterDestruction {
             return level.getFluidState(new BlockPos(x, surface, z)).is(FluidTags.WATER) ? surface : Integer.MIN_VALUE;
         }
 
-        /** Turns a sand block into glass, returning the number of blocks changed. */
+        /** Turns a surface sand block (already checked by the caller) into glass, returning the blocks changed. */
         private int vitrify(ServerLevel level, BlockPos pos) {
-            if (pos.getY() < level.getMinBuildHeight() || pos.getY() >= level.getMaxBuildHeight()
-                || !level.isLoaded(pos) || !level.getWorldBorder().isWithinBounds(pos)) {
-                return 0;
-            }
-            if (!level.getBlockState(pos).is(BlockTags.SAND)) {
-                return 0;
-            }
             if (level.setBlock(pos, Blocks.GLASS.defaultBlockState(), UPDATE_FLAGS)) {
                 glassBlocks++;
                 return 1;
