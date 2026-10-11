@@ -4,6 +4,9 @@ import dev.ultrasplosive.block.NukeBlock;
 import dev.ultrasplosive.network.BlastGloomPayload;
 import dev.ultrasplosive.sound.ModSounds;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Set;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -46,6 +49,7 @@ public final class NukeDetonation {
      */
     private static final int STORM_DELAY_TICKS = 20 * 30;
     private static final LevelTasks<PendingStorm> STORMS = LevelTasks.concurrent(Integer.MAX_VALUE);
+    private static final LevelTasks<Gloom> GLOOMS = LevelTasks.concurrent(Integer.MAX_VALUE);
     /**
      * Bombs set off by another blast. Each is consumed at once (its blocks are gone) but its own detonation waits
      * for a later tick, one per tick: a field of bombs then goes off as a rapid ripple instead of every blast
@@ -59,6 +63,50 @@ public final class NukeDetonation {
         public boolean tick(ServerLevel level) {
             detonate(level, center, settings);
             return true;
+        }
+    }
+
+    /**
+     * The gloom under the cloud, as the server tracks it so that players who were not there for the blast still
+     * see it: anyone who comes within reach, logs back in or returns from another dimension is told about it,
+     * with whatever of its duration is left.
+     */
+    private static final class Gloom implements LevelTasks.Task {
+        private final Vec3 center;
+        private final double yield;
+        private final long started;
+        private final int duration;
+        private final Set<ServerPlayer> informed = Collections.newSetFromMap(new IdentityHashMap<>());
+
+        private Gloom(Vec3 center, double yield, long started, int duration) {
+            this.center = center;
+            this.yield = yield;
+            this.started = started;
+            this.duration = duration;
+        }
+
+        @Override
+        public boolean tick(ServerLevel level) {
+            long elapsed = level.getGameTime() - started;
+            if (elapsed >= duration) {
+                return true;
+            }
+            if (elapsed % 20 == 0) {
+                informNearby(level);
+            }
+            return false;
+        }
+
+        private void informNearby(ServerLevel level) {
+            // A player who left the level lost the gloom on their client; forgetting them gets it resent on return.
+            informed.removeIf(player -> player.isRemoved() || player.level() != level);
+            int remaining = (int) (duration - (level.getGameTime() - started));
+            double reach = yield * GLOOM_SEND_RADIUS;
+            for (ServerPlayer player : level.players()) {
+                if (player.position().distanceToSqr(center) <= reach * reach && informed.add(player)) {
+                    PacketDistributor.sendToPlayer(player, new BlastGloomPayload(center.x, center.y, center.z, (float) yield, remaining));
+                }
+            }
         }
     }
 
@@ -94,9 +142,21 @@ public final class NukeDetonation {
             tag.putInt("duration", storm.durationTicks());
             storms.add(tag);
         }
+        ListTag glooms = new ListTag();
+        for (Gloom gloom : GLOOMS.in(level)) {
+            CompoundTag tag = new CompoundTag();
+            tag.putDouble("x", gloom.center.x);
+            tag.putDouble("y", gloom.center.y);
+            tag.putDouble("z", gloom.center.z);
+            tag.putDouble("yield", gloom.yield);
+            tag.putLong("started", gloom.started);
+            tag.putInt("duration", gloom.duration);
+            glooms.add(tag);
+        }
         CompoundTag tag = new CompoundTag();
         tag.put("queued", queued);
         tag.put("storms", storms);
+        tag.put("glooms", glooms);
         return tag;
     }
 
@@ -111,6 +171,12 @@ public final class NukeDetonation {
         for (int i = 0; i < storms.size(); i++) {
             CompoundTag storm = storms.getCompound(i);
             STORMS.add(level, new PendingStorm(storm.getLong("due"), storm.getInt("duration")));
+        }
+        ListTag glooms = tag.getList("glooms", Tag.TAG_COMPOUND);
+        for (int i = 0; i < glooms.size(); i++) {
+            CompoundTag gloom = glooms.getCompound(i);
+            GLOOMS.add(level, new Gloom(new Vec3(gloom.getDouble("x"), gloom.getDouble("y"), gloom.getDouble("z")),
+                gloom.getDouble("yield"), gloom.getLong("started"), gloom.getInt("duration")));
         }
     }
 
@@ -256,13 +322,9 @@ public final class NukeDetonation {
     /** The cloud blots out the sun: clients dim the world around ground zero, and a storm rolls in after a while. */
     private static void darkenSky(ServerLevel level, Vec3 center, NukeSettings settings) {
         int duration = (int) (GLOOM_BASE_TICKS + GLOOM_PER_YIELD_TICKS * settings.yield());
-        BlastGloomPayload payload = new BlastGloomPayload(center.x, center.y, center.z, (float) settings.yield(), duration);
-        double reach = settings.scale(GLOOM_SEND_RADIUS);
-        for (ServerPlayer player : level.players()) {
-            if (player.position().distanceToSqr(center) <= reach * reach) {
-                PacketDistributor.sendToPlayer(player, payload);
-            }
-        }
+        Gloom gloom = new Gloom(center, settings.yield(), level.getGameTime(), duration);
+        gloom.informNearby(level);
+        GLOOMS.add(level, gloom);
         int storm = (int) (STORM_BASE_TICKS + STORM_PER_YIELD_TICKS * settings.yield());
         STORMS.add(level, new PendingStorm(level.getGameTime() + STORM_DELAY_TICKS, storm));
     }

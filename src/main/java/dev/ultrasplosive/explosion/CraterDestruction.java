@@ -6,6 +6,9 @@ import dev.ultrasplosive.util.WorldBounds;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Set;
 import java.util.Comparator;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -98,8 +101,9 @@ public final class CraterDestruction {
     }
 
     public static void start(ServerLevel level, BlockPos center, NukeSettings settings) {
-        CRATERS.add(level, new Crater(center.immutable(), settings));
-        sendFog(level, center, settings, true);
+        Crater crater = new Crater(center.immutable(), settings);
+        crater.fogNearby(level);
+        CRATERS.add(level, crater);
     }
 
     /** The level's craters still being dug, for {@link BlastSavedData}. */
@@ -117,15 +121,6 @@ public final class CraterDestruction {
         }
     }
 
-    private static void sendFog(ServerLevel level, BlockPos center, NukeSettings settings, boolean active) {
-        BlastFogPayload payload = new BlastFogPayload(center.getX(), center.getY(), center.getZ(), (float) settings.yield(), active);
-        double reach = settings.scale(BlastScale.LINGER_VIEW_DISTANCE);
-        for (ServerPlayer player : level.players()) {
-            if (player.position().distanceToSqr(center.getCenter()) <= reach * reach) {
-                PacketDistributor.sendToPlayer(player, payload);
-            }
-        }
-    }
 
     /** The shared column table, grown to cover `radius` if it does not already. */
     private static int[] columnOrder(int radius) {
@@ -222,6 +217,8 @@ public final class CraterDestruction {
         /** Top water block of the column being dug, or MIN_VALUE on dry land; the bowl refills up to it. */
         private int columnWaterTop = Integer.MIN_VALUE;
         private final Stats stats = new Stats();
+        /** Players who have been sent this crater's dust fog. */
+        private final Set<ServerPlayer> fogged = Collections.newSetFromMap(new IdentityHashMap<>());
 
         /**
          * The crater's progress: where the sweep and the bowl cut have got to. Chunks still waiting to be resent
@@ -291,11 +288,42 @@ public final class CraterDestruction {
         @Override
         public boolean tick(ServerLevel level) {
             if (!advance(level)) {
+                if (waveTicks % 20 == 0) {
+                    fogNearby(level);
+                }
                 return false;
             }
-            sendFog(level, center, settings, false);
+            clearFog(level);
             LOGGER.debug("Nuke crater at {} finished: {}", center, stats);
             return true;
+        }
+
+        /**
+         * Dust hangs over the crater while it is dug. Anyone who comes within reach, logs back in or returns from
+         * another dimension while it does is sent it too.
+         */
+        private void fogNearby(ServerLevel level) {
+            fogged.removeIf(player -> player.isRemoved() || player.level() != level);
+            double reach = settings.scale(BlastScale.LINGER_VIEW_DISTANCE);
+            for (ServerPlayer player : level.players()) {
+                if (player.position().distanceToSqr(center.getCenter()) <= reach * reach && fogged.add(player)) {
+                    PacketDistributor.sendToPlayer(player, fogPayload(true));
+                }
+            }
+        }
+
+        /** The dust settles for everyone who had it, including those who have since walked out of reach. */
+        private void clearFog(ServerLevel level) {
+            for (ServerPlayer player : fogged) {
+                if (!player.isRemoved() && player.level() == level) {
+                    PacketDistributor.sendToPlayer(player, fogPayload(false));
+                }
+            }
+            fogged.clear();
+        }
+
+        private BlastFogPayload fogPayload(boolean active) {
+            return new BlastFogPayload(center.getX(), center.getY(), center.getZ(), (float) settings.yield(), active);
         }
 
         private boolean advance(ServerLevel level) {
