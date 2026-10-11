@@ -291,6 +291,11 @@ public final class CraterDestruction {
 
         @Override
         public boolean tick(ServerLevel level) {
+            // A crater restored with its level waits for ground zero to be loaded again rather than sweeping
+            // through unloaded chunks and skipping all of it.
+            if (!level.isLoaded(center)) {
+                return false;
+            }
             if (!advance(level)) {
                 if (waveTicks % 20 == 0) {
                     fogNearby(level);
