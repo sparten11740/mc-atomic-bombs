@@ -46,6 +46,8 @@ public final class MushroomCloud {
     private static final double CAP_HEIGHT_RATIO = 0.42;
     private static final double SHOCKWAVE_RADIUS = 120.0;
     private static final double WAVE_TERRAIN_FOLLOW = 24.0;
+    // How far below the detonation point the column base may sink to follow the crater floor as it is dug.
+    private static final double CRATER_FOLLOW = 40.0;
 
     // Budget. One puff is one packet per viewer and lives 15-30 s, so ~9/tick settles around 3-4k live
     // particles per client. The level-wide budget is split across clouds so stacked nukes stay bounded.
@@ -99,13 +101,17 @@ public final class MushroomCloud {
         private final Set<UUID> pushedPlayers = new HashSet<>();
         private int age;
         private double puffCredit;
+        /** Terrain height at ground zero; drops to the crater floor as {@link CraterDestruction} digs it out. */
+        private double floorY;
 
         private Cloud(Vec3 center) {
             this.center = center;
+            this.floorY = center.y;
         }
 
         private boolean tick(ServerLevel level, double puffsPerTick) {
             age++;
+            floorY = groundY(level, center.x, center.z, CRATER_FOLLOW, 0.0);
             List<ServerPlayer> viewers = level.players().stream()
                 .filter(player -> player.position().distanceToSqr(center) <= VIEW_DISTANCE * VIEW_DISTANCE)
                 .toList();
@@ -141,7 +147,22 @@ public final class MushroomCloud {
         /** Current rise speed of the column top in blocks per tick (derivative of riseFraction). */
         private double riseSpeed() {
             double t = Math.min(1.0, age / (double) RISE_TICKS);
-            return STEM_HEIGHT * 2.0 * (1.0 - t) / RISE_TICKS;
+            return columnHeight() * 2.0 * (1.0 - t) / RISE_TICKS;
+        }
+
+        /** Where the column starts: just above the crater floor, so the cloud climbs out of the hole. */
+        private double columnBase() {
+            return floorY + 1.0;
+        }
+
+        /** Full column height; grows with crater depth so the cap still ends up at the same altitude. */
+        private double columnHeight() {
+            return center.y + 1.5 + STEM_HEIGHT - columnBase();
+        }
+
+        /** Fireball centre: starts on the crater floor and drifts upward with the column as it swells. */
+        private double fireballY(double top) {
+            return columnBase() + 2.0 + 0.5 * top;
         }
 
         private double capRadius() {
@@ -151,10 +172,10 @@ public final class MushroomCloud {
 
         private void emitPuff(ServerLevel level, List<ServerPlayer> viewers, RandomSource random) {
             double roll = random.nextDouble();
-            double top = STEM_HEIGHT * riseFraction();
+            double top = columnHeight() * riseFraction();
             if (age <= FIREBALL_TICKS) {
                 if (roll < 0.55) {
-                    emitFireballPuff(level, viewers, random);
+                    emitFireballPuff(level, viewers, random, top);
                 } else if (roll < 0.80) {
                     emitStemPuff(level, viewers, random, top);
                 } else {
@@ -175,7 +196,7 @@ public final class MushroomCloud {
             }
         }
 
-        private void emitFireballPuff(ServerLevel level, List<ServerPlayer> viewers, RandomSource random) {
+        private void emitFireballPuff(ServerLevel level, List<ServerPlayer> viewers, RandomSource random, double top) {
             double grow = age / (double) FIREBALL_TICKS;
             double radius = (5.0 + 10.0 * grow) * (0.85 + 0.15 * random.nextDouble());
             // Random direction on the upper hemisphere so the ball swells upward rather than into the ground.
@@ -185,7 +206,7 @@ public final class MushroomCloud {
             double dirX = Math.cos(angle) * horizontal;
             double dirZ = Math.sin(angle) * horizontal;
             send(level, viewers, ModParticles.NUKE_FIRE.get(),
-                center.x + dirX * radius, center.y + 2.0 + dirY * radius, center.z + dirZ * radius,
+                center.x + dirX * radius, fireballY(top) + dirY * radius, center.z + dirZ * radius,
                 dirX * 0.10, dirY * 0.10 + 0.09, dirZ * 0.10);
         }
 
@@ -200,14 +221,14 @@ public final class MushroomCloud {
             double swirl = 0.012;
             boolean glowing = age < FIREBALL_TICKS * 2 && f < 0.3;
             send(level, viewers, glowing ? ModParticles.NUKE_FIRE.get() : ModParticles.NUKE_SMOKE.get(),
-                center.x + cos * radius, center.y + 1.5 + top * f, center.z + sin * radius,
+                center.x + cos * radius, columnBase() + top * f, center.z + sin * radius,
                 cos * 0.006 - sin * swirl, upward, sin * 0.006 + cos * swirl);
         }
 
         private void emitCapPuff(
             ServerLevel level, List<ServerPlayer> viewers, RandomSource random, double top, double radius
         ) {
-            double capY = center.y + 1.5 + top;
+            double capY = columnBase() + top;
             double capHeight = radius * CAP_HEIGHT_RATIO;
             double angle = random.nextDouble() * Mth.TWO_PI;
             double cos = Math.cos(angle);
@@ -243,25 +264,29 @@ public final class MushroomCloud {
         }
 
         private void emitSkirtPuff(ServerLevel level, List<ServerPlayer> viewers, RandomSource random) {
-            // Ground dust surging outward from the base during the first seconds.
+            // Ground dust surging outward from the base during the first seconds. It hugs the terrain, so it
+            // rolls across the crater bowl as that is dug out rather than hovering at the old ground level.
             double grow = age / (double) SKIRT_TICKS;
             double radius = (10.0 + 24.0 * grow) * (0.85 + 0.15 * random.nextDouble());
             double angle = random.nextDouble() * Mth.TWO_PI;
             double cos = Math.cos(angle);
             double sin = Math.sin(angle);
+            double x = center.x + cos * radius;
+            double z = center.z + sin * radius;
             double outward = 0.02 + 0.06 * (1.0 - grow);
             send(level, viewers, ModParticles.NUKE_SMOKE.get(),
-                center.x + cos * radius, center.y + 0.5 + random.nextDouble() * 3.0, center.z + sin * radius,
+                x, groundY(level, x, z, CRATER_FOLLOW, 8.0) + 0.5 + random.nextDouble() * 3.0, z,
                 cos * outward, 0.012, sin * outward);
         }
 
         private void emitSparks(ServerLevel level, List<ServerPlayer> viewers) {
             double grow = age / (double) FIREBALL_TICKS;
             double radius = 4.0 + 8.0 * grow;
+            double fireballY = fireballY(columnHeight() * riseFraction());
             sendBatch(level, viewers, ParticleTypes.FLAME,
-                center.x, center.y + 2.0 + radius * 0.4, center.z, 14, radius * 0.5, radius * 0.35, 0.08);
+                center.x, fireballY + radius * 0.4, center.z, 14, radius * 0.5, radius * 0.35, 0.08);
             if (age % 4 == 0) {
-                sendBatch(level, viewers, ParticleTypes.LAVA, center.x, center.y + 1.5, center.z, 4, radius * 0.4, 1.0, 0.0);
+                sendBatch(level, viewers, ParticleTypes.LAVA, center.x, fireballY - 0.5, center.z, 4, radius * 0.4, 1.0, 0.0);
             }
         }
 
@@ -306,12 +331,20 @@ public final class MushroomCloud {
 
         /** Terrain height under the wave so the dust wall hugs hills instead of floating at the blast's altitude. */
         private double surfaceY(ServerLevel level, double x, double z) {
+            return groundY(level, x, z, WAVE_TERRAIN_FOLLOW, WAVE_TERRAIN_FOLLOW);
+        }
+
+        /**
+         * Terrain height at a column, clamped to at most {@code down} below and {@code up} above the detonation
+         * point. Unloaded chunks report the detonation height.
+         */
+        private double groundY(ServerLevel level, double x, double z, double down, double up) {
             BlockPos probe = BlockPos.containing(x, center.y, z);
             if (!level.isLoaded(probe)) {
                 return center.y;
             }
             int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING, probe.getX(), probe.getZ());
-            return Mth.clamp(surface, center.y - WAVE_TERRAIN_FOLLOW, center.y + WAVE_TERRAIN_FOLLOW);
+            return Mth.clamp(surface, center.y - down, center.y + up);
         }
 
         private void pushPlayers(List<ServerPlayer> viewers) {
