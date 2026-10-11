@@ -26,7 +26,9 @@ public final class NukeCloudParticle extends TextureSheetParticle {
         /** Starts white-hot and cools to soot; the fireball and the glowing stem base. */
         FIRE,
         /** Short-lived pale dust wall that races outward along the ground. */
-        WAVE
+        WAVE,
+        /** Pure white condensation of the Wilson cloud: a dome that flashes into being and is gone in seconds. */
+        WILSON
     }
 
     private record Look(
@@ -43,6 +45,9 @@ public final class NukeCloudParticle extends TextureSheetParticle {
                     0.06F, 0.60F, 0.985F, 0.996F, 0.0F);
                 case WAVE -> new Look(40 + random.nextInt(20), 3.5F + random.nextFloat() * 2.0F, 1.2F, 0.88F,
                     0.10F, 0.45F, 0.965F, 0.97F, 0.66F + random.nextFloat() * 0.18F);
+                // Rides the shell at constant speed (no drag) and fades fast: the dome is there and then it is not.
+                case WILSON -> new Look(26 + random.nextInt(14), 5.0F + random.nextFloat() * 3.0F, 0.6F, 0.55F,
+                    0.15F, 0.40F, 1.0F, 1.0F, 0.97F);
             };
         }
     }
@@ -132,6 +137,11 @@ public final class NukeCloudParticle extends TextureSheetParticle {
                 rCol = c;
                 gCol = c * 0.96F;
                 bCol = c * 0.90F;
+            }
+            case WILSON -> {
+                rCol = look.shade();
+                gCol = look.shade();
+                bCol = 1.0F;
             }
         }
     }

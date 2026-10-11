@@ -10,8 +10,12 @@ import java.util.Set;
 import java.util.UUID;
 import dev.ultrasplosive.particle.ModParticles;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -58,6 +62,16 @@ public final class MushroomCloud {
     private static final double VIEW_DISTANCE = 320.0;
     // The blast wave has its own short-lived budget: wave puffs die in ~2-3 s, so even 32/tick peaks near 2k live.
     private static final int WAVE_PUFFS_PER_TICK = 32;
+    // Wilson cloud: the condensation dome that forms in the low-pressure phase behind the shock front and
+    // evaporates within seconds. Its shell trails the front and rides outward with it.
+    private static final int WILSON_START_TICKS = 8;
+    private static final int WILSON_END_TICKS = 56;
+    private static final int WILSON_PUFFS_PER_TICK = 36;
+    private static final double WILSON_SHELL_FRACTION = 0.72;
+    // Charge separation in the rising column discharges as lightning around the stem and the cap.
+    private static final int LIGHTNING_START_TICKS = 40;
+    private static final int LIGHTNING_END_TICKS = 700;
+    private static final double LIGHTNING_CHANCE_PER_TICK = 0.04;
 
     private static final Map<ServerLevel, List<Cloud>> ACTIVE = new IdentityHashMap<>();
 
@@ -129,8 +143,15 @@ public final class MushroomCloud {
                 emitShockwave(level, viewers, random);
                 pushPlayers(viewers);
             }
+            if (age >= WILSON_START_TICKS && age <= WILSON_END_TICKS) {
+                emitWilsonCloud(level, viewers, random);
+            }
             if (age <= FIREBALL_TICKS && age % 2 == 0) {
                 emitSparks(level, viewers);
+            }
+            if (age >= LIGHTNING_START_TICKS && age <= LIGHTNING_END_TICKS
+                && random.nextDouble() < LIGHTNING_CHANCE_PER_TICK * Math.sqrt(s)) {
+                strikeLightning(level, random);
             }
 
             // Fractional credit lets the budget be split unevenly across clouds without losing puffs to rounding.
@@ -286,6 +307,54 @@ public final class MushroomCloud {
                 cos * outward, 0.012, sin * outward);
         }
 
+        /** A dome of white condensation a little behind the shock front, flattened toward the ground. */
+        private void emitWilsonCloud(ServerLevel level, List<ServerPlayer> viewers, RandomSource random) {
+            double radius = waveRadius() * WILSON_SHELL_FRACTION;
+            double speed = waveSpeed() * WILSON_SHELL_FRACTION;
+            if (radius < 6.0) {
+                return;
+            }
+            for (int i = 0; i < WILSON_PUFFS_PER_TICK; i++) {
+                double dirY = 0.08 + 0.92 * random.nextDouble();
+                double horizontal = Math.sqrt(1.0 - dirY * dirY);
+                double angle = random.nextDouble() * Mth.TWO_PI;
+                double dirX = Math.cos(angle) * horizontal;
+                double dirZ = Math.sin(angle) * horizontal;
+                double flatten = 0.7;
+                send(level, viewers, ModParticles.NUKE_WILSON.get(),
+                    center.x + dirX * radius, center.y + 2.0 + dirY * radius * flatten, center.z + dirZ * radius,
+                    dirX * speed, dirY * speed * flatten, dirZ * speed);
+            }
+        }
+
+        /** Visual-only lightning around the column: from the ground up the stem, or hanging in the cap. */
+        private void strikeLightning(ServerLevel level, RandomSource random) {
+            double top = columnHeight() * riseFraction();
+            double angle = random.nextDouble() * Mth.TWO_PI;
+            double x;
+            double y;
+            double z;
+            if (random.nextDouble() < 0.6) {
+                // Stem: a bolt rising from the ground just outside the glowing column.
+                double radius = STEM_RADIUS_BASE * s + 4.0 + random.nextDouble() * 6.0;
+                x = center.x + Math.cos(angle) * radius;
+                z = center.z + Math.sin(angle) * radius;
+                y = surfaceY(level, x, z);
+            } else {
+                // Cap: a bolt inside the rolling cloud itself.
+                double radius = capRadius() * (0.3 + 0.5 * random.nextDouble());
+                x = center.x + Math.cos(angle) * radius;
+                z = center.z + Math.sin(angle) * radius;
+                y = columnBase() + top - 8.0 + random.nextDouble() * 10.0;
+            }
+            LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
+            if (bolt != null) {
+                bolt.moveTo(x, y, z);
+                bolt.setVisualOnly(true);
+                level.addFreshEntity(bolt);
+            }
+        }
+
         private void emitSparks(ServerLevel level, List<ServerPlayer> viewers) {
             double grow = age / (double) FIREBALL_TICKS;
             double radius = (4.0 + 8.0 * grow) * s;
@@ -327,12 +396,24 @@ public final class MushroomCloud {
                 double distance = radius * (0.95 + 0.07 * random.nextDouble());
                 double x = center.x + cos * distance;
                 double z = center.z + sin * distance;
-                double y = surfaceY(level, x, z) + 0.5 + random.nextDouble() * 7.0;
+                double ground = surfaceY(level, x, z);
+                double y = ground + 0.5 + random.nextDouble() * 7.0;
                 double outward = speed * (0.85 + 0.3 * random.nextDouble());
                 // Every third puff is thrown higher so the wall has a rolling, tumbling top edge.
                 double lift = i % 3 == 0 ? 0.28 : 0.08 + random.nextDouble() * 0.08;
                 send(level, viewers, ModParticles.NUKE_WAVE.get(), x, y, z,
                     cos * outward - sin * 0.02, lift, sin * outward + cos * 0.02);
+                // The front tears up the ground it crosses: chips of whatever it is passing over fly with it.
+                if (i % 3 == 1) {
+                    BlockPos under = BlockPos.containing(x, ground - 0.5, z);
+                    BlockState surface = level.isLoaded(under) ? level.getBlockState(under) : null;
+                    if (surface != null && !surface.isAir() && surface.getFluidState().isEmpty()) {
+                        for (ServerPlayer player : viewers) {
+                            level.sendParticles(player, new BlockParticleOption(ParticleTypes.BLOCK, surface), true,
+                                x, ground + 1.5, z, 5, 1.5, 1.0, 1.5, 0.35);
+                        }
+                    }
+                }
             }
         }
 

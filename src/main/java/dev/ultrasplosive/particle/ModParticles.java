@@ -27,6 +27,12 @@ public final class ModParticles {
         () -> new SimpleParticleType(false)
     );
 
+    /** White condensation puff for the Wilson cloud dome around the fireball. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> NUKE_WILSON = PARTICLES.register(
+        "nuke_wilson",
+        () -> new SimpleParticleType(false)
+    );
+
     private ModParticles() {
     }
 
