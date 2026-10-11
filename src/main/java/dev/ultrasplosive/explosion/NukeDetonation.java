@@ -214,27 +214,8 @@ public final class NukeDetonation {
         for (int chunkX = chunkX0; chunkX <= chunkX1; chunkX++) {
             for (int chunkZ = chunkZ0; chunkZ <= chunkZ1; chunkZ++) {
                 LevelChunk chunk = level.getChunkSource().getChunkNow(chunkX, chunkZ);
-                if (chunk == null) {
-                    continue;
-                }
-                for (int index = 0; index < chunk.getSectionsCount(); index++) {
-                    LevelChunkSection section = chunk.getSection(index);
-                    if (section.hasOnlyAir() || !section.maybeHas(state -> state.getBlock() instanceof NukeBlock)) {
-                        continue;
-                    }
-                    int baseY = chunk.getSectionYFromSectionIndex(index) << 4;
-                    for (int y = 0; y < 16; y++) {
-                        for (int z = 0; z < 16; z++) {
-                            for (int x = 0; x < 16; x++) {
-                                if (section.getBlockState(x, y, z).getBlock() instanceof NukeBlock) {
-                                    BlockPos pos = new BlockPos(SectionPos.sectionToBlockCoord(chunkX, x), baseY + y, SectionPos.sectionToBlockCoord(chunkZ, z));
-                                    if (pos.getCenter().distanceToSqr(center) <= reach * reach) {
-                                        found.add(pos);
-                                    }
-                                }
-                            }
-                        }
-                    }
+                if (chunk != null) {
+                    collectNukes(chunk, center, reach, found);
                 }
             }
         }
@@ -244,6 +225,30 @@ public final class NukeDetonation {
             BlockState state = level.getBlockState(pos);
             if (state.getBlock() instanceof NukeBlock nuke) {
                 nuke.detonateNow(level, pos, state);
+            }
+        }
+    }
+
+    /** Adds every nuke block in a chunk that lies within reach of the centre. */
+    private static void collectNukes(LevelChunk chunk, Vec3 center, double reach, List<BlockPos> found) {
+        for (int index = 0; index < chunk.getSectionsCount(); index++) {
+            LevelChunkSection section = chunk.getSection(index);
+            if (section.hasOnlyAir() || !section.maybeHas(state -> state.getBlock() instanceof NukeBlock)) {
+                continue;
+            }
+            int baseY = chunk.getSectionYFromSectionIndex(index) << 4;
+            for (int y = 0; y < 16; y++) {
+                for (int z = 0; z < 16; z++) {
+                    for (int x = 0; x < 16; x++) {
+                        if (!(section.getBlockState(x, y, z).getBlock() instanceof NukeBlock)) {
+                            continue;
+                        }
+                        BlockPos pos = chunk.getPos().getBlockAt(x, baseY + y, z);
+                        if (pos.getCenter().distanceToSqr(center) <= reach * reach) {
+                            found.add(pos);
+                        }
+                    }
+                }
             }
         }
     }

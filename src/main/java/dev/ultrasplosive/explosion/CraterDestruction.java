@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.nbt.CompoundTag;
@@ -15,7 +16,6 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
 import net.minecraft.server.level.ChunkMap;
-import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ThreadedLevelLightEngine;
@@ -310,13 +310,12 @@ public final class CraterDestruction {
                 if (column.distanceSquared() > waveRadius * waveRadius) {
                     break;
                 }
+                // Columns are nearest first, so the bands come in order: bowl, then rim, then glass and scorch.
                 if (column.distanceSquared() > rimRadius * rimRadius) {
                     changed += glazeOrScorch(level, column);
                     columnIndex++;
                     checked += 8;
-                    continue;
-                }
-                if (column.distanceSquared() > radius * radius) {
+                } else if (column.distanceSquared() > radius * radius) {
                     if (changed + 6 > BLOCK_REMOVALS_PER_TICK * multiplier) {
                         break;
                     }
@@ -325,57 +324,70 @@ public final class CraterDestruction {
                     rimBlocks += raised;
                     columnIndex++;
                     checked++;
-                    continue;
+                } else {
+                    changed += digStep(level, column);
+                    checked++;
                 }
-
-                double falloff = 1.0 - column.distanceSquared() / (double) (radius * radius);
-                int columnDepth = (int) Math.round(depth * falloff);
-                int columnX = center.getX() + column.dx();
-                int columnZ = center.getZ() + column.dz();
-                if (y == Integer.MAX_VALUE) {
-                    y = center.getY() + Math.max(3, (int) Math.round(upwardHeight * falloff));
-                    columnTop = y;
-                    columnWaterTop = waterTopAt(level, columnX, columnZ);
-                }
-                if (y < center.getY() - columnDepth) {
-                    // Column done: the block now forming the bowl's surface turns molten near ground zero or
-                    // fuses to glass if it is sand.
-                    changed += dressFloor(level, new BlockPos(columnX, y, columnZ), column.distanceSquared());
-                    columnIndex++;
-                    y = Integer.MAX_VALUE;
-                    continue;
-                }
-
-                BlockPos pos = new BlockPos(columnX, y, columnZ);
-                if (WorldBounds.contains(level, pos)) {
-                    if (!level.isLoaded(pos)) {
-                        unloadedPositions++;
-                    } else {
-                        BlockState state = level.getBlockState(pos);
-                        // Under water the bowl is dug out of the seabed but the water column stays put: anything
-                        // below the surface becomes still water rather than a hole for the sea to pour into.
-                        boolean underWater = y <= columnWaterTop;
-                        boolean alreadyWater = underWater && state.is(Blocks.WATER);
-                        if (!state.isAir() && !alreadyWater) {
-                            BlockState replacement = underWater ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState();
-                            boolean wall = y == columnTop || column.distanceSquared() > (radius - 2) * (radius - 2);
-                            if (state.getDestroySpeed(level, pos) < 0) {
-                                unbreakableBlocks++;
-                            } else if (level.setBlock(pos, replacement, wall ? UPDATE_FLAGS : INTERIOR_FLAGS)) {
-                                changed++;
-                                removedBlocks++;
-                            }
-                        }
-                    }
-                }
-                y--;
-                checked++;
             }
             if (waveTicks % 200 == 0 && columnIndex < columnCount) {
                 LOGGER.debug("Nuke crater at {} progress: {} / {} columns, {} blocks removed",
                     center, columnIndex, columnCount, removedBlocks);
             }
             return columnIndex == columnCount && bowlChunkIndex == bowlChunks.length && pendingResends.isEmpty();
+        }
+
+        /**
+         * One step down the bowl column being dug: removes the block at the cursor, or once the column is through
+         * to the bottom, dresses the new floor and moves on to the next column. Returns the blocks changed.
+         */
+        private int digStep(ServerLevel level, Column column) {
+            double falloff = 1.0 - column.distanceSquared() / (double) (radius * radius);
+            int columnX = center.getX() + column.dx();
+            int columnZ = center.getZ() + column.dz();
+            if (y == Integer.MAX_VALUE) {
+                y = center.getY() + Math.max(3, (int) Math.round(upwardHeight * falloff));
+                columnTop = y;
+                columnWaterTop = waterTopAt(level, columnX, columnZ);
+            }
+            if (y < center.getY() - (int) Math.round(depth * falloff)) {
+                // The block now forming the bowl's surface turns molten near ground zero or fuses if it is sand.
+                int dressed = dressFloor(level, new BlockPos(columnX, y, columnZ), column.distanceSquared());
+                columnIndex++;
+                y = Integer.MAX_VALUE;
+                return dressed;
+            }
+            int cleared = clearBlock(level, new BlockPos(columnX, y, columnZ), column);
+            y--;
+            return cleared;
+        }
+
+        /** Digs one block out of the bowl; returns 1 if it changed. */
+        private int clearBlock(ServerLevel level, BlockPos pos, Column column) {
+            if (!WorldBounds.contains(level, pos)) {
+                return 0;
+            }
+            if (!level.isLoaded(pos)) {
+                unloadedPositions++;
+                return 0;
+            }
+            BlockState state = level.getBlockState(pos);
+            // Under water the bowl is dug out of the seabed but the water column stays put: anything below the
+            // surface becomes still water rather than a hole for the sea to pour into.
+            boolean underWater = pos.getY() <= columnWaterTop;
+            if (state.isAir() || underWater && state.is(Blocks.WATER)) {
+                return 0;
+            }
+            if (state.getDestroySpeed(level, pos) < 0) {
+                unbreakableBlocks++;
+                return 0;
+            }
+            BlockState replacement = underWater ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState();
+            boolean wall = pos.getY() == columnTop || column.distanceSquared() > (radius - 2) * (radius - 2);
+            if (!level.setBlock(pos, replacement, wall ? UPDATE_FLAGS : INTERIOR_FLAGS)) {
+                return 0;
+            }
+            removedBlocks++;
+            return 1;
         }
 
         private record PendingResend(LevelChunk chunk, int dueTick) {
@@ -401,114 +413,121 @@ public final class CraterDestruction {
          * smaller than millions of single block updates.
          */
         private void digInstant(ServerLevel level, long deadline) {
-            ServerChunkCache chunkSource = level.getChunkSource();
-            ThreadedLevelLightEngine lightEngine = chunkSource.getLightEngine();
-            int minY = level.getMinBuildHeight();
-            int maxY = level.getMaxBuildHeight();
-            int radiusSquared = radius * radius;
-            BlockState air = Blocks.AIR.defaultBlockState();
-            BlockState water = Blocks.WATER.defaultBlockState();
-            List<BlockPos> lightChecks = new ArrayList<>();
-            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-
             for (int cut = 0; cut < INSTANT_CHUNKS_PER_TICK && bowlChunkIndex < bowlChunks.length; cut++) {
                 if (cut > 0 && System.nanoTime() >= deadline) {
                     break;
                 }
                 long chunkKey = bowlChunks[bowlChunkIndex++];
-                int chunkX = ChunkPos.getX(chunkKey);
-                int chunkZ = ChunkPos.getZ(chunkKey);
-                {
-                    LevelChunk chunk = chunkSource.getChunkNow(chunkX, chunkZ);
-                    if (chunk == null) {
-                        unloadedPositions += 256;
-                        continue;
-                    }
-                    boolean changed = false;
-                    lightChecks.clear();
-                    for (int localX = 0; localX < 16; localX++) {
-                        for (int localZ = 0; localZ < 16; localZ++) {
-                            int x = SectionPos.sectionToBlockCoord(chunkX, localX);
-                            int z = SectionPos.sectionToBlockCoord(chunkZ, localZ);
-                            int dx = x - center.getX();
-                            int dz = z - center.getZ();
-                            int distanceSquared = dx * dx + dz * dz;
-                            if (distanceSquared > radiusSquared || !level.getWorldBorder().isWithinBounds(pos.set(x, center.getY(), z))) {
-                                continue;
-                            }
-                            double falloff = 1.0 - distanceSquared / (double) radiusSquared;
-                            int top = Math.min(maxY - 1, center.getY() + Math.max(3, (int) Math.round(upwardHeight * falloff)));
-                            int bottom = Math.max(minY, center.getY() - (int) Math.round(depth * falloff));
-                            // Under water the bowl refills to the surface instead of becoming a hole in the sea.
-                            int waterTop = Integer.MIN_VALUE;
-                            int surface = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, localX, localZ) - 1;
-                            if (surface >= minY && surface < maxY
-                                && chunk.getSection(chunk.getSectionIndex(surface)).getBlockState(localX, surface & 15, localZ).getFluidState().is(FluidTags.WATER)) {
-                                waterTop = surface;
-                            }
-                            for (int y = top; y >= bottom; y--) {
-                                LevelChunkSection section = chunk.getSection(chunk.getSectionIndex(y));
-                                BlockState state = section.getBlockState(localX, y & 15, localZ);
-                                boolean underWater = y <= waterTop;
-                                if (state.isAir() && !underWater) {
-                                    continue;
-                                }
-                                if (underWater && state.getBlock() == Blocks.WATER) {
-                                    continue;
-                                }
-                                pos.set(x, y, z);
-                                if (!state.isAir() && state.getDestroySpeed(level, pos) < 0) {
-                                    unbreakableBlocks++;
-                                    continue;
-                                }
-                                if (state.hasBlockEntity()) {
-                                    chunk.removeBlockEntity(pos);
-                                }
-                                section.setBlockState(localX, y & 15, localZ, underWater ? water : air, false);
-                                removedBlocks++;
-                                changed = true;
-                            }
-                            // The new bowl surface: molten near ground zero, glass where it was sand.
-                            int floorY = bottom - 1;
-                            if (floorY >= minY) {
-                                LevelChunkSection floor = chunk.getSection(chunk.getSectionIndex(floorY));
-                                BlockState floorState = floor.getBlockState(localX, floorY & 15, localZ);
-                                pos.set(x, floorY, z);
-                                BlockState dressed = floorDressing(floorState, pos, distanceSquared, level);
-                                if (dressed != null) {
-                                    floor.setBlockState(localX, floorY & 15, localZ, dressed, false);
-                                    changed = true;
-                                }
-                            }
-                            lightChecks.add(new BlockPos(x, top, z));
-                        }
-                    }
-                    if (!changed) {
-                        continue;
-                    }
-                    pendingResends.add(new PendingResend(chunk, waveTicks + INSTANT_RESEND_DELAY_TICKS));
-                    chunk.setUnsaved(true);
-                    Heightmap.primeHeightmaps(chunk, chunk.getPersistedStatus().heightmapsAfter());
-                    for (int index = 0; index < chunk.getSectionsCount(); index++) {
-                        LevelChunkSection section = chunk.getSection(index);
-                        lightEngine.updateSectionStatus(SectionPos.of(chunkX, chunk.getSectionYFromSectionIndex(index), chunkZ), section.hasOnlyAir());
-                    }
-                    for (BlockPos check : lightChecks) {
-                        lightEngine.checkBlock(check);
-                    }
+                LevelChunk chunk = level.getChunkSource().getChunkNow(ChunkPos.getX(chunkKey), ChunkPos.getZ(chunkKey));
+                if (chunk == null) {
+                    unloadedPositions += 256;
+                    continue;
                 }
+                cutChunk(level, chunk);
             }
             if (bowlChunkIndex == bowlChunks.length) {
                 LOGGER.debug("Nuke crater at {} bowl cut: {} blocks removed across {} chunks", center, removedBlocks, bowlChunks.length);
             }
         }
 
-        private int raiseRim(ServerLevel level, Column column) {
-            double distance = Math.sqrt(column.distanceSquared());
-            int maxHeight = distance < radius + 2 ? 5 : distance < radius + 5 ? 3 : 1;
-            int variation = Math.floorMod(center.getX() * 31 + center.getZ() * 17 + column.dx() * 11 + column.dz() * 7, 5) == 0 ? 1 : 0;
-            int height = Math.max(1, maxHeight - variation);
+        /** Cuts the bowl out of one chunk; if anything changed, the chunk is refreshed and queued to be resent. */
+        private void cutChunk(ServerLevel level, LevelChunk chunk) {
+            List<BlockPos> lightChecks = new ArrayList<>();
+            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+            boolean changed = false;
+            for (int localX = 0; localX < 16; localX++) {
+                for (int localZ = 0; localZ < 16; localZ++) {
+                    changed |= cutColumn(level, chunk, localX, localZ, pos, lightChecks);
+                }
+            }
+            if (!changed) {
+                return;
+            }
+            pendingResends.add(new PendingResend(chunk, waveTicks + INSTANT_RESEND_DELAY_TICKS));
+            chunk.setUnsaved(true);
+            refresh(level, chunk, lightChecks);
+        }
 
+        /**
+         * Cuts one column of the bowl straight out of the chunk's sections and dresses its new floor. Records the
+         * column's top for the light engine; returns whether anything changed.
+         */
+        private boolean cutColumn(
+            ServerLevel level, LevelChunk chunk, int localX, int localZ, BlockPos.MutableBlockPos pos, List<BlockPos> lightChecks
+        ) {
+            int x = chunk.getPos().getBlockX(localX);
+            int z = chunk.getPos().getBlockZ(localZ);
+            int dx = x - center.getX();
+            int dz = z - center.getZ();
+            int distanceSquared = dx * dx + dz * dz;
+            if (distanceSquared > radius * radius || !level.getWorldBorder().isWithinBounds(pos.set(x, center.getY(), z))) {
+                return false;
+            }
+            int minY = level.getMinBuildHeight();
+            int maxY = level.getMaxBuildHeight();
+            double falloff = 1.0 - distanceSquared / (double) (radius * radius);
+            int top = Math.min(maxY - 1, center.getY() + Math.max(3, (int) Math.round(upwardHeight * falloff)));
+            int bottom = Math.max(minY, center.getY() - (int) Math.round(depth * falloff));
+            // Under water the bowl refills to the surface instead of becoming a hole in the sea.
+            int waterTop = Integer.MIN_VALUE;
+            int surface = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, localX, localZ) - 1;
+            if (surface >= minY && surface < maxY
+                && chunk.getSection(chunk.getSectionIndex(surface)).getBlockState(localX, surface & 15, localZ).getFluidState().is(FluidTags.WATER)) {
+                waterTop = surface;
+            }
+            boolean changed = false;
+            for (int y = top; y >= bottom; y--) {
+                LevelChunkSection section = chunk.getSection(chunk.getSectionIndex(y));
+                BlockState state = section.getBlockState(localX, y & 15, localZ);
+                boolean underWater = y <= waterTop;
+                if (underWater ? state.is(Blocks.WATER) : state.isAir()) {
+                    continue;
+                }
+                pos.set(x, y, z);
+                if (!state.isAir() && state.getDestroySpeed(level, pos) < 0) {
+                    unbreakableBlocks++;
+                    continue;
+                }
+                if (state.hasBlockEntity()) {
+                    chunk.removeBlockEntity(pos);
+                }
+                section.setBlockState(localX, y & 15, localZ, (underWater ? Blocks.WATER : Blocks.AIR).defaultBlockState(), false);
+                removedBlocks++;
+                changed = true;
+            }
+            // The new bowl surface: molten near ground zero, glass where it was sand.
+            int floorY = bottom - 1;
+            if (floorY >= minY) {
+                LevelChunkSection floor = chunk.getSection(chunk.getSectionIndex(floorY));
+                BlockState dressed = floorDressing(floor.getBlockState(localX, floorY & 15, localZ), pos.set(x, floorY, z), distanceSquared, level);
+                if (dressed != null) {
+                    floor.setBlockState(localX, floorY & 15, localZ, dressed, false);
+                    changed = true;
+                }
+            }
+            lightChecks.add(new BlockPos(x, top, z));
+            return changed;
+        }
+
+        /**
+         * After a chunk's sections were written directly: rebuilds its heightmaps, tells the light engine which
+         * sections emptied, and asks it to re-check the top of every cut column (sky light then floods down the air
+         * on its own).
+         */
+        private static void refresh(ServerLevel level, LevelChunk chunk, List<BlockPos> lightChecks) {
+            ThreadedLevelLightEngine lightEngine = level.getChunkSource().getLightEngine();
+            Heightmap.primeHeightmaps(chunk, chunk.getPersistedStatus().heightmapsAfter());
+            for (int index = 0; index < chunk.getSectionsCount(); index++) {
+                SectionPos section = SectionPos.of(chunk.getPos(), chunk.getSectionYFromSectionIndex(index));
+                lightEngine.updateSectionStatus(section, chunk.getSection(index).hasOnlyAir());
+            }
+            for (BlockPos check : lightChecks) {
+                lightEngine.checkBlock(check);
+            }
+        }
+
+        private int raiseRim(ServerLevel level, Column column) {
+            int height = rimHeight(column);
             for (int surfaceY = center.getY() + 2; surfaceY >= center.getY() - 5; surfaceY--) {
                 BlockPos surface = new BlockPos(center.getX() + column.dx(), surfaceY, center.getZ() + column.dz());
                 if (!level.isLoaded(surface) || !level.getWorldBorder().isWithinBounds(surface)) {
@@ -525,17 +544,9 @@ public final class CraterDestruction {
                     return 0;
                 }
 
-                for (int step = 1; step <= height; step++) {
-                    BlockPos destination = surface.above(step);
-                    if (!WorldBounds.containsLoaded(level, destination)) {
-                        return 0;
-                    }
-                    BlockState existing = level.getBlockState(destination);
-                    if (!existing.isAir() && (!existing.canBeReplaced() || !existing.getFluidState().isEmpty() || existing.hasBlockEntity())) {
-                        return 0;
-                    }
+                if (!hasHeadroom(level, surface, height)) {
+                    return 0;
                 }
-
                 // The ground under the surface is pushed up beneath it, and the surface block rides on top.
                 for (int step = 0; step < height; step++) {
                     level.setBlock(surface.above(step), below, UPDATE_FLAGS);
@@ -549,6 +560,29 @@ public final class CraterDestruction {
                 return height + 1;
             }
             return 0;
+        }
+
+        /** How high the rim rises at a column: tallest right at the bowl's edge, with a little irregularity. */
+        private int rimHeight(Column column) {
+            double distance = Math.sqrt(column.distanceSquared());
+            int maxHeight = distance < radius + 2 ? 5 : distance < radius + 5 ? 3 : 1;
+            int variation = Math.floorMod(center.getX() * 31 + center.getZ() * 17 + column.dx() * 11 + column.dz() * 7, 5) == 0 ? 1 : 0;
+            return Math.max(1, maxHeight - variation);
+        }
+
+        /** Whether the blocks the heaved ground would rise into are free: air, or plants and snow it can bury. */
+        private static boolean hasHeadroom(ServerLevel level, BlockPos surface, int height) {
+            for (int step = 1; step <= height; step++) {
+                BlockPos destination = surface.above(step);
+                if (!WorldBounds.containsLoaded(level, destination)) {
+                    return false;
+                }
+                BlockState existing = level.getBlockState(destination);
+                if (!existing.isAir() && (!existing.canBeReplaced() || !existing.getFluidState().isEmpty() || existing.hasBlockEntity())) {
+                    return false;
+                }
+            }
+            return true;
         }
 
         /**
@@ -598,14 +632,23 @@ public final class CraterDestruction {
                 return 0;
             }
 
+            int changed = burnCanopy(level, ground, roll, t) + clearGroundCover(level, ground);
+            BlockState baked = bakedGround(groundState, t);
+            if (baked != null && level.setBlock(ground, baked, UPDATE_FLAGS)) {
+                changed++;
+            }
+            scorchedBlocks += changed;
+            return changed;
+        }
+
+        /** Leaves above the ground burn away, more reliably close in; returns how many went. */
+        private static int burnCanopy(ServerLevel level, BlockPos ground, int roll, double t) {
             int changed = 0;
-            // Canopy: leaves above the ground burn away, more reliably close in.
             int canopyTop = level.getHeight(Heightmap.Types.WORLD_SURFACE, ground.getX(), ground.getZ()) - 1;
             int scanned = 0;
             for (int y = canopyTop; y > ground.getY() && scanned < 24; y--, scanned++) {
                 BlockPos leafPos = new BlockPos(ground.getX(), y, ground.getZ());
-                BlockState leaf = level.getBlockState(leafPos);
-                if (!leaf.is(BlockTags.LEAVES)) {
+                if (!level.getBlockState(leafPos).is(BlockTags.LEAVES)) {
                     continue;
                 }
                 int leafRoll = Math.floorMod(roll * 31 + y * 17, 1000);
@@ -613,28 +656,34 @@ public final class CraterDestruction {
                     changed++;
                 }
             }
-            // Whatever grows or lies on the ground is gone.
+            return changed;
+        }
+
+        /** Whatever grows or lies on the ground (grass, flowers, snow layers) is gone; returns 1 if something was. */
+        private static int clearGroundCover(ServerLevel level, BlockPos ground) {
             BlockPos above = ground.above();
             BlockState cover = level.getBlockState(above);
-            if (!cover.isAir() && cover.getFluidState().isEmpty() && (cover.canBeReplaced() || cover.is(Blocks.SNOW))
-                && level.setBlock(above, Blocks.AIR.defaultBlockState(), UPDATE_FLAGS)) {
-                changed++;
+            boolean burns = !cover.isAir() && cover.getFluidState().isEmpty() && (cover.canBeReplaced() || cover.is(Blocks.SNOW));
+            return burns && level.setBlock(above, Blocks.AIR.defaultBlockState(), UPDATE_FLAGS) ? 1 : 0;
+        }
+
+        /**
+         * What the heat bakes the ground itself into, by how far out across the band it lies (t, 0 at the rim):
+         * living soil to coarse dirt close in and dirt further out, snow melted away; null to leave it.
+         */
+        @Nullable
+        private static BlockState bakedGround(BlockState ground, double t) {
+            if (ground.is(Blocks.GRASS_BLOCK) || ground.is(Blocks.PODZOL) || ground.is(Blocks.MYCELIUM)
+                || ground.is(Blocks.DIRT_PATH) || ground.is(Blocks.MOSS_BLOCK) || ground.is(Blocks.ROOTED_DIRT)) {
+                return (t < 0.45 ? Blocks.COARSE_DIRT : Blocks.DIRT).defaultBlockState();
             }
-            // The ground itself bakes bare.
-            BlockState baked = null;
-            if (groundState.is(Blocks.GRASS_BLOCK) || groundState.is(Blocks.PODZOL) || groundState.is(Blocks.MYCELIUM)
-                || groundState.is(Blocks.DIRT_PATH) || groundState.is(Blocks.MOSS_BLOCK) || groundState.is(Blocks.ROOTED_DIRT)) {
-                baked = (t < 0.45 ? Blocks.COARSE_DIRT : Blocks.DIRT).defaultBlockState();
-            } else if (groundState.is(Blocks.DIRT) && t < 0.3) {
-                baked = Blocks.COARSE_DIRT.defaultBlockState();
-            } else if (groundState.is(Blocks.SNOW_BLOCK) || groundState.is(Blocks.POWDER_SNOW)) {
-                baked = Blocks.AIR.defaultBlockState();
+            if (ground.is(Blocks.DIRT) && t < 0.3) {
+                return Blocks.COARSE_DIRT.defaultBlockState();
             }
-            if (baked != null && level.setBlock(ground, baked, UPDATE_FLAGS)) {
-                changed++;
+            if (ground.is(Blocks.SNOW_BLOCK) || ground.is(Blocks.POWDER_SNOW)) {
+                return Blocks.AIR.defaultBlockState();
             }
-            scorchedBlocks += changed;
-            return changed;
+            return null;
         }
 
         /** Whether anything solid other than foliage lies on the straight line from `from` to `to`. */
