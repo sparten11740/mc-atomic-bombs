@@ -175,6 +175,27 @@ public final class CraterDestruction {
         }
     }
 
+    /** What a crater changed, for the debug log once it is done. */
+    private static final class Stats {
+        private int removedBlocks;
+        private int rimBlocks;
+        private int glassBlocks;
+        private int magmaBlocks;
+        private int lavaBlocks;
+        private int scorchedBlocks;
+        private int shadowedColumns;
+        private int unloadedPositions;
+        private int unbreakableBlocks;
+
+        @Override
+        public String toString() {
+            return removedBlocks + " blocks removed, " + rimBlocks + " rim blocks placed, " + glassBlocks + " sand fused to glass, "
+                + magmaBlocks + " magma and " + lavaBlocks + " lava placed, " + scorchedBlocks + " blocks scorched ("
+                + shadowedColumns + " columns kept in shadow), " + unloadedPositions + " unloaded positions skipped, "
+                + unbreakableBlocks + " unbreakable blocks preserved";
+        }
+    }
+
     private static final class Crater implements LevelTasks.Task {
         private final BlockPos center;
         private final NukeSettings settings;
@@ -200,15 +221,7 @@ public final class CraterDestruction {
         private int columnTop;
         /** Top water block of the column being dug, or MIN_VALUE on dry land; the bowl refills up to it. */
         private int columnWaterTop = Integer.MIN_VALUE;
-        private int removedBlocks;
-        private int rimBlocks;
-        private int glassBlocks;
-        private int magmaBlocks;
-        private int lavaBlocks;
-        private int scorchedBlocks;
-        private int shadowedColumns;
-        private int unloadedPositions;
-        private int unbreakableBlocks;
+        private final Stats stats = new Stats();
 
         /**
          * The crater's progress: where the sweep and the bowl cut have got to. Chunks still waiting to be resent
@@ -281,11 +294,7 @@ public final class CraterDestruction {
                 return false;
             }
             sendFog(level, center, settings, false);
-            LOGGER.debug("Nuke crater at {} finished: {} blocks removed, {} rim blocks placed, {} sand fused to glass, "
-                + "{} magma and {} lava placed, {} blocks scorched ({} columns kept in shadow), {} unloaded positions skipped, "
-                + "{} unbreakable blocks preserved",
-                center, removedBlocks, rimBlocks, glassBlocks, magmaBlocks, lavaBlocks,
-                scorchedBlocks, shadowedColumns, unloadedPositions, unbreakableBlocks);
+            LOGGER.debug("Nuke crater at {} finished: {}", center, stats);
             return true;
         }
 
@@ -321,7 +330,7 @@ public final class CraterDestruction {
                     }
                     int raised = raiseRim(level, column);
                     changed += raised;
-                    rimBlocks += raised;
+                    stats.rimBlocks += raised;
                     columnIndex++;
                     checked++;
                 } else {
@@ -331,7 +340,7 @@ public final class CraterDestruction {
             }
             if (waveTicks % 200 == 0 && columnIndex < columnCount) {
                 LOGGER.debug("Nuke crater at {} progress: {} / {} columns, {} blocks removed",
-                    center, columnIndex, columnCount, removedBlocks);
+                    center, columnIndex, columnCount, stats.removedBlocks);
             }
             return columnIndex == columnCount && bowlChunkIndex == bowlChunks.length && pendingResends.isEmpty();
         }
@@ -367,7 +376,7 @@ public final class CraterDestruction {
                 return 0;
             }
             if (!level.isLoaded(pos)) {
-                unloadedPositions++;
+                stats.unloadedPositions++;
                 return 0;
             }
             BlockState state = level.getBlockState(pos);
@@ -378,7 +387,7 @@ public final class CraterDestruction {
                 return 0;
             }
             if (state.getDestroySpeed(level, pos) < 0) {
-                unbreakableBlocks++;
+                stats.unbreakableBlocks++;
                 return 0;
             }
             BlockState replacement = underWater ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState();
@@ -386,7 +395,7 @@ public final class CraterDestruction {
             if (!level.setBlock(pos, replacement, wall ? UPDATE_FLAGS : INTERIOR_FLAGS)) {
                 return 0;
             }
-            removedBlocks++;
+            stats.removedBlocks++;
             return 1;
         }
 
@@ -420,13 +429,13 @@ public final class CraterDestruction {
                 long chunkKey = bowlChunks[bowlChunkIndex++];
                 LevelChunk chunk = level.getChunkSource().getChunkNow(ChunkPos.getX(chunkKey), ChunkPos.getZ(chunkKey));
                 if (chunk == null) {
-                    unloadedPositions += 256;
+                    stats.unloadedPositions += 256;
                     continue;
                 }
                 cutChunk(level, chunk);
             }
             if (bowlChunkIndex == bowlChunks.length) {
-                LOGGER.debug("Nuke crater at {} bowl cut: {} blocks removed across {} chunks", center, removedBlocks, bowlChunks.length);
+                LOGGER.debug("Nuke crater at {} bowl cut: {} blocks removed across {} chunks", center, stats.removedBlocks, bowlChunks.length);
             }
         }
 
@@ -485,14 +494,14 @@ public final class CraterDestruction {
                 }
                 pos.set(x, y, z);
                 if (!state.isAir() && state.getDestroySpeed(level, pos) < 0) {
-                    unbreakableBlocks++;
+                    stats.unbreakableBlocks++;
                     continue;
                 }
                 if (state.hasBlockEntity()) {
                     chunk.removeBlockEntity(pos);
                 }
                 section.setBlockState(localX, y & 15, localZ, (underWater ? Blocks.WATER : Blocks.AIR).defaultBlockState(), false);
-                removedBlocks++;
+                stats.removedBlocks++;
                 changed = true;
             }
             // The new bowl surface: molten near ground zero, glass where it was sand.
@@ -553,7 +562,7 @@ public final class CraterDestruction {
                 }
                 // A sand rim this close to the fireball is fused glass rather than loose sand.
                 if (top.is(BlockTags.SAND)) {
-                    glassBlocks++;
+                    stats.glassBlocks++;
                     top = Blocks.GLASS.defaultBlockState();
                 }
                 level.setBlock(surface.above(height), top, UPDATE_FLAGS);
@@ -628,7 +637,7 @@ public final class CraterDestruction {
             // Leaves and plants do not count as cover (they burn off), only trunks, walls and rock do.
             Vec3 from = ground.getCenter().add(0, 0.6, 0);
             if (shadowed(level, from, fireball)) {
-                shadowedColumns++;
+                stats.shadowedColumns++;
                 return 0;
             }
 
@@ -637,7 +646,7 @@ public final class CraterDestruction {
             if (baked != null && level.setBlock(ground, baked, UPDATE_FLAGS)) {
                 changed++;
             }
-            scorchedBlocks += changed;
+            stats.scorchedBlocks += changed;
             return changed;
         }
 
@@ -714,7 +723,7 @@ public final class CraterDestruction {
         /** Turns a surface sand block (already checked by the caller) into glass, returning the blocks changed. */
         private int vitrify(ServerLevel level, BlockPos pos) {
             if (level.setBlock(pos, Blocks.GLASS.defaultBlockState(), UPDATE_FLAGS)) {
-                glassBlocks++;
+                stats.glassBlocks++;
                 return 1;
             }
             return 0;
@@ -741,15 +750,15 @@ public final class CraterDestruction {
             double normalized = Math.sqrt(distanceSquared) / radius;
             int roll = Math.floorMod(pos.getX() * 92821 + pos.getZ() * 68917 + center.getX() * 31 + center.getZ() * 17, 1000);
             if (normalized < LAVA_EXTENT && roll < LAVA_SHARE) {
-                lavaBlocks++;
+                stats.lavaBlocks++;
                 return Blocks.LAVA.defaultBlockState();
             }
             if (normalized < MAGMA_EXTENT && roll < MAGMA_SHARE_AT_CENTER * (1.0 - normalized / MAGMA_EXTENT)) {
-                magmaBlocks++;
+                stats.magmaBlocks++;
                 return Blocks.MAGMA_BLOCK.defaultBlockState();
             }
             if (floor.is(BlockTags.SAND)) {
-                glassBlocks++;
+                stats.glassBlocks++;
                 return Blocks.GLASS.defaultBlockState();
             }
             return null;
