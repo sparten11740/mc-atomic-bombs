@@ -158,7 +158,6 @@ public final class MushroomCloud {
 
         private boolean tick(ServerLevel level, double puffsPerTick) {
             age++;
-            floorY = groundY(level, center.x, center.z, CRATER_FOLLOW * scale, 0.0);
             double viewDistance = VIEW_DISTANCE * scale;
             List<ServerPlayer> viewers = level.players().stream()
                 .filter(player -> player.position().distanceToSqr(center) <= viewDistance * viewDistance)
@@ -166,6 +165,7 @@ public final class MushroomCloud {
             if (viewers.isEmpty()) {
                 return age >= EMIT_TICKS;
             }
+            floorY = groundY(level, center.x, center.z, CRATER_FOLLOW * scale, 0.0);
 
             RandomSource random = level.random;
             if (age <= SHOCKWAVE_TICKS) {
@@ -357,9 +357,10 @@ public final class MushroomCloud {
             double z = center.z + sin * radius;
             double outward = 0.02 + 0.06 * (1.0 - grow);
             // Over water this is the base surge: mist, not dust.
-            ParticleOptions type = overWater(level, x, z) ? ModParticles.NUKE_STEAM.get() : ModParticles.NUKE_SMOKE.get();
+            int surface = surfaceAt(level, x, z);
+            ParticleOptions type = isWater(level, x, surface, z) ? ModParticles.NUKE_STEAM.get() : ModParticles.NUKE_SMOKE.get();
             send(type,
-                x, groundY(level, x, z, CRATER_FOLLOW * scale, 8.0) + 0.5 + random.nextDouble() * 3.0, z,
+                x, clampHeight(surface, CRATER_FOLLOW * scale, 8.0) + 0.5 + random.nextDouble() * 3.0, z,
                 cos * outward, 0.012, sin * outward);
         }
 
@@ -398,10 +399,11 @@ public final class MushroomCloud {
                 double angle = random.nextDouble() * Mth.TWO_PI;
                 double x = center.x + Math.cos(angle) * distance;
                 double z = center.z + Math.sin(angle) * distance;
-                if (!overWater(level, x, z)) {
+                int surface = surfaceAt(level, x, z);
+                if (!isWater(level, x, surface, z)) {
                     continue;
                 }
-                double y = surfaceY(level, x, z) + 0.3;
+                double y = clampHeight(surface, WAVE_TERRAIN_FOLLOW, WAVE_TERRAIN_FOLLOW) + 0.3;
                 // Closer to ground zero the water boils harder: faster, taller plumes.
                 double heat = 1.0 - distance / (STEAM_RADIUS * scale);
                 send(ModParticles.NUKE_STEAM.get(), x, y, z,
@@ -414,14 +416,10 @@ public final class MushroomCloud {
             }
         }
 
-        /** Whether the surface column at (x, z) is open water. */
-        private boolean overWater(ServerLevel level, double x, double z) {
-            BlockPos probe = BlockPos.containing(x, center.y, z);
-            if (!level.isLoaded(probe)) {
-                return false;
-            }
-            int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING, probe.getX(), probe.getZ());
-            return level.getFluidState(new BlockPos(probe.getX(), surface - 1, probe.getZ())).is(FluidTags.WATER);
+        /** Whether the top block of a column, as found by {@link #surfaceAt}, is water. */
+        private static boolean isWater(ServerLevel level, double x, int surface, double z) {
+            return surface != Integer.MIN_VALUE
+                && level.getFluidState(BlockPos.containing(x, surface - 1, z)).is(FluidTags.WATER);
         }
 
         /** Visual-only lightning around the column: from the ground up the stem, or hanging in the cap. */
@@ -529,12 +527,18 @@ public final class MushroomCloud {
          * point. Unloaded chunks report the detonation height.
          */
         private double groundY(ServerLevel level, double x, double z, double down, double up) {
+            return clampHeight(surfaceAt(level, x, z), down, up);
+        }
+
+        /** The heightmap surface at a column (the first block above ground or water), or MIN_VALUE when unloaded. */
+        private int surfaceAt(ServerLevel level, double x, double z) {
             BlockPos probe = BlockPos.containing(x, center.y, z);
-            if (!level.isLoaded(probe)) {
-                return center.y;
-            }
-            int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING, probe.getX(), probe.getZ());
-            return Mth.clamp(surface, center.y - down, center.y + up);
+            return level.isLoaded(probe) ? level.getHeight(Heightmap.Types.MOTION_BLOCKING, probe.getX(), probe.getZ()) : Integer.MIN_VALUE;
+        }
+
+        /** A surface height from {@link #surfaceAt}, clamped around the detonation point; unloaded is its height. */
+        private double clampHeight(int surface, double down, double up) {
+            return surface == Integer.MIN_VALUE ? center.y : Mth.clamp(surface, center.y - down, center.y + up);
         }
 
         private void pushPlayers(ServerLevel level, List<ServerPlayer> viewers) {
@@ -542,10 +546,9 @@ public final class MushroomCloud {
             double reach = SHOCKWAVE_RADIUS * scale;
             for (ServerPlayer player : viewers) {
                 double distance = player.position().distanceTo(center);
-                if (player.isSpectator() || distance >= reach || distance > waveRadius || pushedPlayers.contains(player.getUUID())) {
+                if (player.isSpectator() || distance >= reach || distance > waveRadius || !pushedPlayers.add(player.getUUID())) {
                     continue;
                 }
-                pushedPlayers.add(player.getUUID());
                 double falloff = 1.0 - distance / reach;
                 // The front arrives: wind roars past, louder the closer they stood.
                 player.connection.send(new ClientboundSoundPacket(

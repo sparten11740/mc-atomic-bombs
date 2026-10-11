@@ -108,50 +108,49 @@ public final class BlastAftereffects {
             if (age <= SHOCKWAVE_TICKS) {
                 double progress = age / (double) SHOCKWAVE_TICKS;
                 double waveRadius = knockbackRadius * (1.0 - (1.0 - progress) * (1.0 - progress));
-                for (Iterator<Entity> iterator = targets.iterator(); iterator.hasNext();) {
-                    Entity entity = iterator.next();
-                    if (entity.isRemoved() || entity.level() != level) {
-                        iterator.remove();
-                        continue;
-                    }
-                    double distance = entity.position().distanceTo(center);
-                    if (distance <= 12.0 || distance >= knockbackRadius) {
-                        iterator.remove();
-                        continue;
-                    }
-                    if (distance > waveRadius) {
-                        continue;
-                    }
-                    double dx = entity.getX() - center.x;
-                    double dz = entity.getZ() - center.z;
-                    double horizontalDistance = Math.hypot(dx, dz);
-                    if (horizontalDistance > 0.001) {
-                        double falloff = 1.0 - distance / knockbackRadius;
-                        double push = 2.3 * falloff;
-                        entity.push(dx / horizontalDistance * push, 0.55 * falloff, dz / horizontalDistance * push);
-                    }
-                    iterator.remove();
-                }
-            } else {
-                targets.clear();
+                targets.removeIf(entity -> shove(level, entity, waveRadius));
             }
-            for (Iterator<DelayedSound> iterator = pendingSounds.iterator(); iterator.hasNext();) {
-                DelayedSound sound = iterator.next();
-                if (sound.tick() <= age) {
-                    ServerPlayer player = sound.player();
-                    if (player.level() == level && !player.isRemoved()) {
-                        // Positional sounds play from ground zero; the rumble is felt everywhere and plays at the ear.
-                        double x = sound.atListener() ? player.getX() : center.x;
-                        double y = sound.atListener() ? player.getEyeY() : center.y;
-                        double z = sound.atListener() ? player.getZ() : center.z;
-                        player.connection.send(new ClientboundSoundPacket(
-                            sound.sound(), SoundSource.BLOCKS, x, y, z, sound.volume(), sound.pitch(), level.random.nextLong()
-                        ));
-                    }
-                    iterator.remove();
-                }
+            pendingSounds.removeIf(sound -> sound.tick() <= age && play(level, sound));
+            // On the last wave tick the front reaches the knockback radius, so every target has been dealt with.
+            return age >= SHOCKWAVE_TICKS && pendingSounds.isEmpty();
+        }
+
+        /** Throws an entity once the front has reached it; true when it is done with (thrown, gone or out of range). */
+        private boolean shove(ServerLevel level, Entity entity, double waveRadius) {
+            if (entity.isRemoved() || entity.level() != level) {
+                return true;
             }
-            return age > SHOCKWAVE_TICKS + 4 && pendingSounds.isEmpty();
+            double distance = entity.position().distanceTo(center);
+            if (distance <= 12.0 || distance >= knockbackRadius) {
+                return true;
+            }
+            if (distance > waveRadius) {
+                return false;
+            }
+            double dx = entity.getX() - center.x;
+            double dz = entity.getZ() - center.z;
+            double horizontalDistance = Math.hypot(dx, dz);
+            if (horizontalDistance > 0.001) {
+                double falloff = 1.0 - distance / knockbackRadius;
+                double push = 2.3 * falloff;
+                entity.push(dx / horizontalDistance * push, 0.55 * falloff, dz / horizontalDistance * push);
+            }
+            return true;
+        }
+
+        /** Plays a due sound to its listener if they are still here; always consumes it. */
+        private boolean play(ServerLevel level, DelayedSound sound) {
+            ServerPlayer player = sound.player();
+            if (player.level() == level && !player.isRemoved()) {
+                // Positional sounds play from ground zero; the rumble is felt everywhere and plays at the ear.
+                double x = sound.atListener() ? player.getX() : center.x;
+                double y = sound.atListener() ? player.getEyeY() : center.y;
+                double z = sound.atListener() ? player.getZ() : center.z;
+                player.connection.send(new ClientboundSoundPacket(
+                    sound.sound(), SoundSource.BLOCKS, x, y, z, sound.volume(), sound.pitch(), level.random.nextLong()
+                ));
+            }
+            return true;
         }
     }
 }

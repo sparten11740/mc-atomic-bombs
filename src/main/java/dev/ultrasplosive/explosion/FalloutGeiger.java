@@ -213,13 +213,16 @@ public final class FalloutGeiger {
                     continue;
                 }
                 double y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, probe.getX(), probe.getZ()) + 0.1;
+                // The first ember of the tick also carries the occasional wisp of smoke and lava pop.
+                boolean smoke = i == 0 && age % 2 == 0;
+                boolean pop = i == 0 && age % 9 == 0;
                 for (ServerPlayer player : viewers) {
                     level.sendParticles(player, ModParticles.NUKE_EMBER.get(), true, x, y, z, 0,
                         (random.nextDouble() - 0.5) * 0.01, 0.025 + random.nextDouble() * 0.03, (random.nextDouble() - 0.5) * 0.01, 1.0);
-                    if (i == 0 && age % 2 == 0) {
+                    if (smoke) {
                         level.sendParticles(player, ParticleTypes.SMOKE, true, x, y + 0.3, z, 2, 0.6, 0.2, 0.6, 0.01);
                     }
-                    if (i == 0 && age % 9 == 0) {
+                    if (pop) {
                         level.sendParticles(player, ParticleTypes.LAVA, true, x, y, z, 1, 0.3, 0.1, 0.3, 0.0);
                     }
                 }

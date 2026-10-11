@@ -15,6 +15,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import org.slf4j.Logger;
@@ -152,8 +153,9 @@ public final class BlastFires {
             if (smokeTicks % 3 != 0) {
                 return;
             }
+            Vec3 middle = center.getCenter();
             List<ServerPlayer> viewers = level.players().stream()
-                .filter(player -> player.position().distanceToSqr(center.getCenter()) <= SMOKE_VIEW_DISTANCE * SMOKE_VIEW_DISTANCE)
+                .filter(player -> player.position().distanceToSqr(middle) <= SMOKE_VIEW_DISTANCE * SMOKE_VIEW_DISTANCE)
                 .toList();
             if (viewers.isEmpty()) {
                 return;
