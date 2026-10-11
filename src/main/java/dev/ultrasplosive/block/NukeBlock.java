@@ -4,6 +4,8 @@ import com.mojang.serialization.MapCodec;
 import dev.ultrasplosive.explosion.NukeDetonation;
 import dev.ultrasplosive.explosion.NukeSettings;
 import dev.ultrasplosive.sound.ModSounds;
+import java.util.ArrayList;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -103,17 +105,13 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
         BlockPos anchor = context.getClickedPos();
         Direction facing = context.getHorizontalDirection();
         Level level = context.getLevel();
-        for (int segment = 0; segment < 4; segment++) {
-            for (int side = 0; side < 2; side++) {
-                for (int layer = 0; layer < 2; layer++) {
-                    BlockPos part = partPos(anchor, facing, segment, side == 1, layer == 1);
-                    if (!level.getWorldBorder().isWithinBounds(part)
-                        || part.getY() < level.getMinBuildHeight()
-                        || part.getY() >= level.getMaxBuildHeight()
-                        || !level.getBlockState(part).canBeReplaced(context)) {
-                        return null;
-                    }
-                }
+        for (Part part : Part.ALL) {
+            BlockPos pos = part.at(anchor, facing);
+            if (!level.getWorldBorder().isWithinBounds(pos)
+                || pos.getY() < level.getMinBuildHeight()
+                || pos.getY() >= level.getMaxBuildHeight()
+                || !level.getBlockState(pos).canBeReplaced(context)) {
+                return null;
             }
         }
         return defaultBlockState().setValue(FACING, facing)
@@ -123,31 +121,17 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
     @Override
     public void setPlacedBy(Level level, BlockPos anchor, BlockState state, LivingEntity placer, ItemStack stack) {
         Direction facing = state.getValue(FACING);
-        for (int segment = 0; segment < 4; segment++) {
-            for (int side = 0; side < 2; side++) {
-                for (int layer = 0; layer < 2; layer++) {
-                    if (segment == 0 && side == 0 && layer == 0) {
-                        continue;
-                    }
-                    BlockPos part = partPos(anchor, facing, segment, side == 1, layer == 1);
-                    // Only still water: a part in a flowing stream would turn into a source block when removed.
-                    boolean inWater = level.getFluidState(part).isSourceOfType(Fluids.WATER);
-                    level.setBlock(part, state.setValue(SEGMENT, segment)
-                        .setValue(RIGHT, side == 1).setValue(UPPER, layer == 1).setValue(WATERLOGGED, inWater), Block.UPDATE_ALL);
-                }
+        for (Part part : Part.ALL) {
+            if (part.isAnchor()) {
+                continue;
             }
+            BlockPos pos = part.at(anchor, facing);
+            // Only still water: a part in a flowing stream would turn into a source block when removed.
+            boolean inWater = level.getFluidState(pos).isSourceOfType(Fluids.WATER);
+            level.setBlock(pos, part.applyTo(state).setValue(WATERLOGGED, inWater), Block.UPDATE_ALL);
         }
-        if (!level.isClientSide) {
-            for (int segment = 0; segment < 4; segment++) {
-                for (int side = 0; side < 2; side++) {
-                    for (int layer = 0; layer < 2; layer++) {
-                        if (hasIgnitionSource(level, partPos(anchor, facing, segment, side == 1, layer == 1))) {
-                            ignite(level, anchor, state);
-                            return;
-                        }
-                    }
-                }
-            }
+        if (!level.isClientSide && anyPartHasIgnitionSource(level, anchor, facing)) {
+            ignite(level, anchor, state);
         }
     }
 
@@ -233,13 +217,9 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
     }
 
     private boolean anyPartHasIgnitionSource(Level level, BlockPos anchor, Direction facing) {
-        for (int segment = 0; segment < 4; segment++) {
-            for (int side = 0; side < 2; side++) {
-                for (int layer = 0; layer < 2; layer++) {
-                    if (hasIgnitionSource(level, partPos(anchor, facing, segment, side == 1, layer == 1))) {
-                        return true;
-                    }
-                }
+        for (Part part : Part.ALL) {
+            if (hasIgnitionSource(level, part.at(anchor, facing))) {
+                return true;
             }
         }
         return false;
@@ -325,31 +305,25 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
     }
 
     private boolean isComplete(Level level, BlockPos anchor, Direction facing) {
-        for (int segment = 0; segment < 4; segment++) {
-            for (int side = 0; side < 2; side++) {
-                for (int layer = 0; layer < 2; layer++) {
-                    BlockState part = level.getBlockState(partPos(anchor, facing, segment, side == 1, layer == 1));
-                    if (!part.is(this) || part.getValue(FACING) != facing
-                        || part.getValue(SEGMENT) != segment || part.getValue(RIGHT) != (side == 1)
-                        || part.getValue(UPPER) != (layer == 1)) {
-                        return false;
-                    }
-                }
+        for (Part part : Part.ALL) {
+            if (!isPartAt(level.getBlockState(part.at(anchor, facing)), facing, part)) {
+                return false;
             }
         }
         return true;
     }
 
+    /** Whether a block is this bomb type's given part, facing the given way. */
+    private boolean isPartAt(BlockState state, Direction facing, Part part) {
+        return state.is(this) && state.getValue(FACING) == facing && part.matches(state);
+    }
+
     private void setFuse(Level level, BlockPos anchor, Direction facing, int fuse) {
-        for (int segment = 0; segment < 4; segment++) {
-            for (int side = 0; side < 2; side++) {
-                for (int layer = 0; layer < 2; layer++) {
-                    BlockPos part = partPos(anchor, facing, segment, side == 1, layer == 1);
-                    BlockState partState = level.getBlockState(part);
-                    if (partState.is(this)) {
-                        level.setBlock(part, partState.setValue(FUSE, fuse), Block.UPDATE_CLIENTS);
-                    }
-                }
+        for (Part part : Part.ALL) {
+            BlockPos pos = part.at(anchor, facing);
+            BlockState partState = level.getBlockState(pos);
+            if (partState.is(this)) {
+                level.setBlock(pos, partState.setValue(FUSE, fuse), Block.UPDATE_CLIENTS);
             }
         }
     }
@@ -367,10 +341,8 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
         setRemainingSeconds(level, pos, state.getValue(FACING), remaining);
         if (state.getValue(WATERLOGGED)) {
             // Under water the armed bomb vents bubbles instead of smoke.
-            Direction facing = state.getValue(FACING);
-            double x = pos.getX() + 0.5 + facing.getClockWise().getStepX() * 0.5 + facing.getStepX() * 1.5;
-            double z = pos.getZ() + 0.5 + facing.getClockWise().getStepZ() * 0.5 + facing.getStepZ() * 1.5;
-            level.sendParticles(ParticleTypes.BUBBLE_COLUMN_UP, x, pos.getY() + 1.9, z, 24, 1.2, 0.6, 1.2, 0.05);
+            Vec3 middle = center(pos, state.getValue(FACING));
+            level.sendParticles(ParticleTypes.BUBBLE_COLUMN_UP, middle.x, pos.getY() + 1.9, middle.z, 24, 1.2, 0.6, 1.2, 0.05);
         } else {
             level.sendParticles(ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 1.9, pos.getZ() + 0.5,
                 8, 0.7, 0.2, 0.7, 0.02);
@@ -399,10 +371,16 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
         // Read the settings before the anchor (and any block entity holding them) is removed.
         NukeSettings settings = settings(level, anchor);
         level.setBlock(anchor, leftBehind(state), REMOVE_FLAGS);
-        double x = anchor.getX() + 0.5 + facing.getClockWise().getStepX() * 0.5 + facing.getStepX() * 1.5;
-        double y = anchor.getY() + 1.0;
-        double z = anchor.getZ() + 0.5 + facing.getClockWise().getStepZ() * 0.5 + facing.getStepZ() * 1.5;
-        NukeDetonation.detonate(level, new Vec3(x, y, z), settings);
+        NukeDetonation.detonate(level, center(anchor, facing), settings);
+    }
+
+    /** The middle of the assembly: between its halves, two blocks along from the tail, at the top of the lower layer. */
+    private static Vec3 center(BlockPos anchor, Direction facing) {
+        Direction right = facing.getClockWise();
+        return new Vec3(
+            anchor.getX() + 0.5 + right.getStepX() * 0.5 + facing.getStepX() * 1.5,
+            anchor.getY() + 1.0,
+            anchor.getZ() + 0.5 + right.getStepZ() * 0.5 + facing.getStepZ() * 1.5);
     }
 
     /** How this bomb detonates. The regular Fat Man is fixed; the creative one reads its control panel. */
@@ -422,9 +400,40 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
         setFuse(level, anchor, facing, Math.min(seconds, FUSE_DISPLAY_MAX));
     }
 
-    private static BlockPos partPos(BlockPos anchor, Direction facing, int segment, boolean right, boolean upper) {
-        return anchor.relative(facing, segment).relative(facing.getClockWise(), right ? 1 : 0)
-            .above(upper ? 1 : 0);
+    /**
+     * One of the assembly's sixteen blocks: segment 0..3 from the tail toward the nose, the left or right half,
+     * the lower or upper layer. The anchor is the tail's lower left block.
+     */
+    private record Part(int segment, boolean right, boolean upper) {
+        static final List<Part> ALL = all();
+
+        private static List<Part> all() {
+            List<Part> parts = new ArrayList<>(16);
+            for (int segment = 0; segment < 4; segment++) {
+                for (boolean right : new boolean[] { false, true }) {
+                    for (boolean upper : new boolean[] { false, true }) {
+                        parts.add(new Part(segment, right, upper));
+                    }
+                }
+            }
+            return List.copyOf(parts);
+        }
+
+        boolean isAnchor() {
+            return segment == 0 && !right && !upper;
+        }
+
+        BlockPos at(BlockPos anchor, Direction facing) {
+            return anchor.relative(facing, segment).relative(facing.getClockWise(), right ? 1 : 0).above(upper ? 1 : 0);
+        }
+
+        boolean matches(BlockState state) {
+            return state.getValue(SEGMENT) == segment && state.getValue(RIGHT) == right && state.getValue(UPPER) == upper;
+        }
+
+        BlockState applyTo(BlockState state) {
+            return state.setValue(SEGMENT, segment).setValue(RIGHT, right).setValue(UPPER, upper);
+        }
     }
 
     public static boolean isAnchor(BlockState state) {
@@ -457,31 +466,28 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
         if (!state.is(newState.getBlock()) && !REMOVING.get()) {
             REMOVING.set(true);
             try {
-                BlockPos anchor = anchorPos(pos, state);
-                if (state.getValue(FUSE) > 0 && level instanceof ServerLevel serverLevel) {
-                    stopSiren(serverLevel, anchor);
-                }
-                Direction facing = state.getValue(FACING);
-                for (int segment = 0; segment < 4; segment++) {
-                    for (int side = 0; side < 2; side++) {
-                        for (int layer = 0; layer < 2; layer++) {
-                            BlockPos part = partPos(anchor, facing, segment, side == 1, layer == 1);
-                            if (!part.equals(pos)) {
-                                BlockState partState = level.getBlockState(part);
-                                if (partState.is(this) && partState.getValue(FACING) == facing
-                                    && partState.getValue(SEGMENT) == segment && partState.getValue(RIGHT) == (side == 1)
-                                    && partState.getValue(UPPER) == (layer == 1)) {
-                                    level.setBlock(part, leftBehind(partState), REMOVE_FLAGS);
-                                }
-                            }
-                        }
-                    }
-                }
+                removeOtherParts(state, level, pos);
             } finally {
                 REMOVING.remove();
             }
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
+    }
+
+    /** One part is going away, so the rest of the bomb goes with it (each leaving the water it sat in). */
+    private void removeOtherParts(BlockState state, Level level, BlockPos pos) {
+        BlockPos anchor = anchorPos(pos, state);
+        if (state.getValue(FUSE) > 0 && level instanceof ServerLevel serverLevel) {
+            stopSiren(serverLevel, anchor);
+        }
+        Direction facing = state.getValue(FACING);
+        for (Part part : Part.ALL) {
+            BlockPos partPos = part.at(anchor, facing);
+            BlockState partState = level.getBlockState(partPos);
+            if (!partPos.equals(pos) && isPartAt(partState, facing, part)) {
+                level.setBlock(partPos, leftBehind(partState), REMOVE_FLAGS);
+            }
+        }
     }
 
     /** What a removed part leaves: the water it was sitting in, or air. */
