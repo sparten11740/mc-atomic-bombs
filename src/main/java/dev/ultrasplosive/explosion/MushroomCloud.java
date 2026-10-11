@@ -42,7 +42,7 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
  */
 public final class MushroomCloud {
     // Timeline in ticks. The column takes RISE_TICKS to reach full height and emission stops at EMIT_TICKS;
-    // puffs then live another 15-30 s on the client, so the cloud lingers well past the end of emission.
+    // smoke puffs then live another 21-38 s on the client, so the cloud lingers well past the end of emission.
     private static final int RISE_TICKS = 520;
     private static final int EMIT_TICKS = 900;
     private static final int FADE_TICKS = 200;
@@ -62,7 +62,7 @@ public final class MushroomCloud {
     // How far below the detonation point the column base may sink to follow the crater floor as it is dug.
     private static final double CRATER_FOLLOW = 40.0;
 
-    // Budget. One puff is one packet per viewer and lives 20-40 s, so ~14/tick settles around 7-8k live
+    // Budget. One puff is one particle on every viewer's client and lives 21-38 s, so ~14/tick settles around 7-8k live
     // particles per client, still under the 16k particle cap. The level-wide budget is split across clouds so
     // stacked nukes stay bounded.
     private static final double PUFFS_PER_TICK = 14.0;
@@ -80,7 +80,7 @@ public final class MushroomCloud {
     private static final int WILSON_PUFFS_PER_TICK = 36;
     private static final double WILSON_SHELL_FRACTION = 0.72;
     // Any water across the blast site boils off for the first twenty seconds: each tick a handful of spots out to
-    // the fire radius are probed, and every one that turns out to be water gives off steam.
+    // STEAM_RADIUS, a little beyond the fires, are probed, and every one that turns out to be water gives off steam.
     private static final int STEAM_TICKS = 400;
     private static final int STEAM_PROBES_PER_TICK = 28;
     private static final double STEAM_RADIUS = 110.0;

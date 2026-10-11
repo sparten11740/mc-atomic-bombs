@@ -16,7 +16,7 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 /**
  * The gloom under a mushroom cloud. Tracks active blasts and answers "how dark is it where the camera is", which
  * the lightmap hook, the fog colour hook and the screen vignette all consult. Full strength out to 160 blocks
- * (times yield), gone by 320; ramps in over five seconds and fades over the last twenty.
+ * (times yield), gone by 320; ramps in over five seconds and, once its duration is up, fades over twenty more.
  */
 public final class BlastGloomClient {
     private static final double FULL_RADIUS = 160.0;

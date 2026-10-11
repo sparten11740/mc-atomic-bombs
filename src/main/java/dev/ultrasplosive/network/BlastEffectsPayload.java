@@ -13,7 +13,8 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 /**
  * @param intensity 0..1 screen-shake strength, by distance.
- * @param flash     0..1 strength of the white flash wash; 0 when the player was not looking at the blast.
+ * @param flash     0..1 strength of the white flash wash, by distance; weaker when the player was looking away
+ *                  or the fireball was hidden behind terrain, and 0 beyond the flash radius.
  */
 public record BlastEffectsPayload(float intensity, float flash) implements CustomPacketPayload {
     public static final Type<BlastEffectsPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Ultrasplosive.MOD_ID, "blast_effects"));

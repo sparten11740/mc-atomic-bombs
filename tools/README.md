@@ -41,4 +41,5 @@ PNGs and can also just be painted by hand.
 ## Audio
 
 `generate_nuke_blast.mjs`, `generate_nuke_siren.mjs` and `generate_nuke_geiger.mjs` produce the sound clips;
-see `AUDIO_CREDITS.md` for the source recordings and licences.
+`generate_nuke_ambience.mjs` synthesises the blast wind, the distant rumble and the tinnitus ring. See
+`AUDIO_CREDITS.md` for the source recordings and licences.
