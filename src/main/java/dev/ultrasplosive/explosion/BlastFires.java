@@ -2,6 +2,7 @@ package dev.ultrasplosive.explosion;
 
 import com.mojang.logging.LogUtils;
 import java.util.ArrayDeque;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
@@ -15,6 +16,7 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import org.slf4j.Logger;
 
 public final class BlastFires {
+    // Sizes for yield 1.0; the ring of fire and the number of fires scale with NukeSettings.yield.
     private static final int INNER_RADIUS = 60;
     private static final int OUTER_RADIUS = 90;
     private static final int MIN_Y_OFFSET = -8;
@@ -22,20 +24,21 @@ public final class BlastFires {
     private static final int CHECKS_PER_TICK = 2048;
     private static final int FIRES_PER_TICK = 64;
     private static final int FIRES_PER_BLAST = 768;
-        private static final int RANDOM_FIRE_LIMIT = 192;
+    private static final int RANDOM_FIRE_LIMIT = 192;
+    private static final int MAX_FIRES_PER_BLAST = 6144;
     private static final long WORK_BUDGET_NANOS = 8_000_000L;
     private static final int UPDATE_FLAGS = Block.UPDATE_ALL;
     private static final Direction[] FACES = Direction.values();
-    private static final int[] COLUMNS = makeColumns();
+    private static final Map<Integer, int[]> COLUMN_CACHE = new HashMap<>();
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Map<ServerLevel, ArrayDeque<FireTask>> ACTIVE = new IdentityHashMap<>();
 
     private BlastFires() {
     }
 
-    public static void start(ServerLevel level, BlockPos center) {
+    public static void start(ServerLevel level, BlockPos center, NukeSettings settings) {
         ACTIVE.computeIfAbsent(level, ignored -> new ArrayDeque<>())
-            .add(new FireTask(level, center.immutable()));
+            .add(new FireTask(level, center.immutable(), settings));
     }
 
     public static void onLevelTick(LevelTickEvent.Post event) {
@@ -49,7 +52,7 @@ public final class BlastFires {
         FireTask task = tasks.peek();
         if (task != null && task.advance(level)) {
             LOGGER.info("Nuke fires at {} finished: {} fires placed (limit {}), {} positions examined",
-                task.center, task.fires, FIRES_PER_BLAST, task.positionsExamined);
+                task.center, task.fires, task.firesPerBlast, task.positionsExamined);
             tasks.remove();
         }
         if (tasks.isEmpty()) {
@@ -63,27 +66,30 @@ public final class BlastFires {
         }
     }
 
-    private static int[] makeColumns() {
-        int count = 0;
-        for (int x = -OUTER_RADIUS; x <= OUTER_RADIUS; x++) {
-            for (int z = -OUTER_RADIUS; z <= OUTER_RADIUS; z++) {
-                int distance = x * x + z * z;
-                if (distance >= INNER_RADIUS * INNER_RADIUS && distance <= OUTER_RADIUS * OUTER_RADIUS) {
-                    count++;
+    /** Every (x, z) column in the ring between the two radii, packed as two 16-bit offsets from -outer. */
+    private static int[] columnsFor(int inner, int outer) {
+        return COLUMN_CACHE.computeIfAbsent(outer, ignored -> {
+            int count = 0;
+            for (int x = -outer; x <= outer; x++) {
+                for (int z = -outer; z <= outer; z++) {
+                    int distance = x * x + z * z;
+                    if (distance >= inner * inner && distance <= outer * outer) {
+                        count++;
+                    }
                 }
             }
-        }
-        int[] columns = new int[count];
-        int index = 0;
-        for (int x = -OUTER_RADIUS; x <= OUTER_RADIUS; x++) {
-            for (int z = -OUTER_RADIUS; z <= OUTER_RADIUS; z++) {
-                int distance = x * x + z * z;
-                if (distance >= INNER_RADIUS * INNER_RADIUS && distance <= OUTER_RADIUS * OUTER_RADIUS) {
-                    columns[index++] = ((x + OUTER_RADIUS) << 8) | (z + OUTER_RADIUS);
+            int[] columns = new int[count];
+            int index = 0;
+            for (int x = -outer; x <= outer; x++) {
+                for (int z = -outer; z <= outer; z++) {
+                    int distance = x * x + z * z;
+                    if (distance >= inner * inner && distance <= outer * outer) {
+                        columns[index++] = ((x + outer) << 16) | (z + outer);
+                    }
                 }
             }
-        }
-        return columns;
+            return columns;
+        });
     }
 
     private static int gcd(int a, int b) {
@@ -97,6 +103,10 @@ public final class BlastFires {
 
     private static final class FireTask {
         private final BlockPos center;
+        private final int outerRadius;
+        private final int[] columns;
+        private final int firesPerBlast;
+        private final int randomFireLimit;
         private final int firstColumn;
         private final int stride;
         private int column;
@@ -107,13 +117,19 @@ public final class BlastFires {
         private int checks;
         private int placedThisTick;
 
-        private FireTask(ServerLevel level, BlockPos center) {
+        private FireTask(ServerLevel level, BlockPos center, NukeSettings settings) {
             this.center = center;
-            this.firstColumn = level.random.nextInt(COLUMNS.length);
+            this.outerRadius = settings.scale(OUTER_RADIUS);
+            this.columns = columnsFor(settings.scale(INNER_RADIUS), outerRadius);
+            // The ring's area grows with the square of the yield, so the fire budget does too, within reason.
+            double area = settings.yield() * settings.yield();
+            this.firesPerBlast = (int) Math.min(MAX_FIRES_PER_BLAST, Math.round(FIRES_PER_BLAST * area));
+            this.randomFireLimit = (int) Math.round(RANDOM_FIRE_LIMIT * area);
+            this.firstColumn = level.random.nextInt(columns.length);
             int candidate;
             do {
-                candidate = level.random.nextInt(COLUMNS.length - 1) + 1;
-            } while (gcd(candidate, COLUMNS.length) != 1);
+                candidate = level.random.nextInt(columns.length - 1) + 1;
+            } while (gcd(candidate, columns.length) != 1);
             this.stride = candidate;
         }
 
@@ -121,21 +137,21 @@ public final class BlastFires {
             long deadline = System.nanoTime() + WORK_BUDGET_NANOS;
             checks = 0;
             placedThisTick = 0;
-            while (phase < 2 && fires < FIRES_PER_BLAST
+            while (phase < 2 && fires < firesPerBlast
                 && checks < CHECKS_PER_TICK && placedThisTick < FIRES_PER_TICK) {
                 if ((checks & 31) == 0 && System.nanoTime() >= deadline) {
                     break;
                 }
-                if (column == COLUMNS.length || phase == 0 && fires >= RANDOM_FIRE_LIMIT) {
+                if (column == columns.length || phase == 0 && fires >= randomFireLimit) {
                     phase++;
                     column = 0;
                     y = MAX_Y_OFFSET;
                     continue;
                 }
                 int currentColumn = column;
-                int offset = COLUMNS[(int) ((firstColumn + (long) column * stride) % COLUMNS.length)];
-                int x = center.getX() + (offset >>> 8) - OUTER_RADIUS;
-                int z = center.getZ() + (offset & 255) - OUTER_RADIUS;
+                int offset = columns[(int) ((firstColumn + (long) column * stride) % columns.length)];
+                int x = center.getX() + (offset >>> 16) - outerRadius;
+                int z = center.getZ() + (offset & 0xFFFF) - outerRadius;
                 if (phase == 0 && y == MAX_Y_OFFSET && level.random.nextInt(14) != 0) {
                     column++;
                     continue;
@@ -177,13 +193,13 @@ public final class BlastFires {
                     }
                 }
             }
-            return phase == 2 || fires == FIRES_PER_BLAST;
+            return phase == 2 || fires >= firesPerBlast;
         }
 
         private void igniteAdjacent(ServerLevel level, BlockPos source) {
             int start = level.random.nextInt(FACES.length);
             for (int i = 0; i < FACES.length && checks < CHECKS_PER_TICK
-                && placedThisTick < FIRES_PER_TICK && fires < FIRES_PER_BLAST; i++) {
+                && placedThisTick < FIRES_PER_TICK && fires < firesPerBlast; i++) {
                 BlockPos target = source.relative(FACES[(start + i) % FACES.length]);
                 if (tryIgnite(level, target)) {
                     return;

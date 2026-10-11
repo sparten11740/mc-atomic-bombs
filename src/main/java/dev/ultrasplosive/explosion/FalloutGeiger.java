@@ -23,8 +23,7 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 public final class FalloutGeiger {
     private static final double RADIUS = 110.0;
     private static final int START_DELAY_TICKS = 80;
-    private static final int DURATION_TICKS = 20 * 60 * 4;
-    private static final int DECAY_TICKS = 20 * 60;
+    private static final int TICKS_PER_MINUTE = 20 * 60;
     /** Length of the clip in ticks; the server re-sends it on this cadence so the ticking is continuous. */
     private static final int CLIP_TICKS = 60;
     private static final float MIN_VOLUME = 0.08F;
@@ -35,10 +34,13 @@ public final class FalloutGeiger {
     private FalloutGeiger() {
     }
 
-    public static void start(ServerLevel level, Vec3 center) {
+    public static void start(ServerLevel level, Vec3 center, NukeSettings settings) {
+        if (settings.falloutMinutes() <= 0) {
+            return;
+        }
         List<Fallout> zones = ACTIVE.computeIfAbsent(level, ignored -> new ArrayList<>());
         if (zones.size() < MAX_ACTIVE) {
-            zones.add(new Fallout(center));
+            zones.add(new Fallout(center, settings.scale(RADIUS), settings.falloutMinutes() * TICKS_PER_MINUTE));
         }
     }
 
@@ -51,7 +53,8 @@ public final class FalloutGeiger {
             return;
         }
         for (Iterator<Fallout> iterator = zones.iterator(); iterator.hasNext();) {
-            if (++iterator.next().age > START_DELAY_TICKS + DURATION_TICKS) {
+            Fallout zone = iterator.next();
+            if (++zone.age > START_DELAY_TICKS + zone.durationTicks) {
                 iterator.remove();
             }
         }
@@ -88,10 +91,17 @@ public final class FalloutGeiger {
 
     private static final class Fallout {
         private final Vec3 center;
+        private final double radius;
+        private final int durationTicks;
+        /** The reading fades out over the last quarter of the fallout, at most a minute. */
+        private final int decayTicks;
         private int age;
 
-        private Fallout(Vec3 center) {
+        private Fallout(Vec3 center, double radius, int durationTicks) {
             this.center = center;
+            this.radius = radius;
+            this.durationTicks = durationTicks;
+            this.decayTicks = Math.min(TICKS_PER_MINUTE, Math.max(1, durationTicks / 4));
         }
 
         private float volumeFor(ServerPlayer player) {
@@ -99,13 +109,13 @@ public final class FalloutGeiger {
                 return 0;
             }
             double distance = player.position().distanceTo(center);
-            if (distance >= RADIUS) {
+            if (distance >= radius) {
                 return 0;
             }
-            // Louder toward ground zero, then fading out over the last minute as the fallout decays.
-            double proximity = 1.0 - distance / RADIUS;
-            int remaining = START_DELAY_TICKS + DURATION_TICKS - age;
-            float decay = Mth.clamp(remaining / (float) DECAY_TICKS, 0.0F, 1.0F);
+            // Louder toward ground zero, then fading out as the fallout decays.
+            double proximity = 1.0 - distance / radius;
+            int remaining = START_DELAY_TICKS + durationTicks - age;
+            float decay = Mth.clamp(remaining / (float) decayTicks, 0.0F, 1.0F);
             return (float) (MIN_VOLUME + (MAX_VOLUME - MIN_VOLUME) * proximity * proximity) * decay;
         }
     }

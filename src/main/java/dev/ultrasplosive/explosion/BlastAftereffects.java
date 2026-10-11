@@ -31,10 +31,10 @@ public final class BlastAftereffects {
     private BlastAftereffects() {
     }
 
-    public static void start(ServerLevel level, Vec3 center) {
+    public static void start(ServerLevel level, Vec3 center, NukeSettings settings) {
         List<Blast> blasts = ACTIVE.computeIfAbsent(level, ignored -> new ArrayList<>());
         if (blasts.size() < MAX_ACTIVE_BLASTS) {
-            blasts.add(new Blast(level, center));
+            blasts.add(new Blast(level, center, settings));
         }
     }
 
@@ -69,19 +69,22 @@ public final class BlastAftereffects {
         private final Vec3 center;
         private final List<Entity> targets;
         private final List<DelayedSound> pendingSounds = new ArrayList<>();
+        private final double knockbackRadius;
         private int age;
 
-        private Blast(ServerLevel level, Vec3 center) {
+        private Blast(ServerLevel level, Vec3 center, NukeSettings settings) {
             this.center = center;
+            this.knockbackRadius = settings.scale(KNOCKBACK_RADIUS);
+            double distantSoundRadius = settings.scale(DISTANT_SOUND_RADIUS);
             targets = new ArrayList<>(level.getEntitiesOfClass(Entity.class,
-                new AABB(center, center).inflate(KNOCKBACK_RADIUS),
+                new AABB(center, center).inflate(knockbackRadius),
                 entity -> entity instanceof ItemEntity || entity instanceof LivingEntity && !(entity instanceof Player)));
             if (targets.size() > MAX_TARGET_ENTITIES) {
                 targets.subList(MAX_TARGET_ENTITIES, targets.size()).clear();
             }
             for (ServerPlayer player : level.players()) {
                 double distance = player.position().distanceTo(center);
-                if (distance >= 16.0 && distance <= DISTANT_SOUND_RADIUS) {
+                if (distance >= 16.0 && distance <= distantSoundRadius) {
                     pendingSounds.add(new DelayedSound(player, (int) Math.ceil(distance / 8.0)));
                 }
             }
@@ -91,7 +94,7 @@ public final class BlastAftereffects {
             age++;
             if (age <= SHOCKWAVE_TICKS) {
                 double progress = age / (double) SHOCKWAVE_TICKS;
-                                double waveRadius = KNOCKBACK_RADIUS * (1.0 - (1.0 - progress) * (1.0 - progress));
+                double waveRadius = knockbackRadius * (1.0 - (1.0 - progress) * (1.0 - progress));
                 for (Iterator<Entity> iterator = targets.iterator(); iterator.hasNext();) {
                     Entity entity = iterator.next();
                     if (entity.isRemoved() || entity.level() != level) {
@@ -99,7 +102,7 @@ public final class BlastAftereffects {
                         continue;
                     }
                     double distance = entity.position().distanceTo(center);
-                    if (distance <= 12.0 || distance >= KNOCKBACK_RADIUS) {
+                    if (distance <= 12.0 || distance >= knockbackRadius) {
                         iterator.remove();
                         continue;
                     }
@@ -110,7 +113,7 @@ public final class BlastAftereffects {
                     double dz = entity.getZ() - center.z;
                     double horizontalDistance = Math.hypot(dx, dz);
                     if (horizontalDistance > 0.001) {
-                        double falloff = 1.0 - distance / KNOCKBACK_RADIUS;
+                        double falloff = 1.0 - distance / knockbackRadius;
                         double push = 2.3 * falloff;
                         entity.push(dx / horizontalDistance * push, 0.55 * falloff, dz / horizontalDistance * push);
                     }

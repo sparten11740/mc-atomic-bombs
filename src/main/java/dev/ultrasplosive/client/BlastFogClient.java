@@ -31,7 +31,7 @@ public final class BlastFogClient {
         }
         BlockPos center = new BlockPos(payload.x(), payload.y(), payload.z());
         if (payload.active()) {
-            ACTIVE.put(center, new Fog(level.getGameTime()));
+            ACTIVE.put(center, new Fog(level.getGameTime(), Math.max(0.1F, payload.yield())));
         } else {
             Fog fog = ACTIVE.get(center);
             if (fog != null) {
@@ -102,7 +102,7 @@ public final class BlastFogClient {
             }
             BlockPos center = entry.getKey();
             double distance = camera.distanceTo(center.getCenter());
-            float range = (float) Math.max(0, Math.min(1, (140 - distance) / 40));
+            float range = (float) Math.max(0, Math.min(1, (140 * fog.yield - distance) / (40 * fog.yield)));
             float fadeIn = Math.min(1, (now - fog.started + 1) / 3.0F);
             float fadeOut = fog.fadeBy == Long.MAX_VALUE ? 1 : Math.min(1, (fog.fadeBy - now) / 20.0F);
             float strength = range * fadeIn * fadeOut;
@@ -116,10 +116,12 @@ public final class BlastFogClient {
 
     private static final class Fog {
         private final long started;
+        private final float yield;
         private long fadeBy = Long.MAX_VALUE;
 
-        private Fog(long started) {
+        private Fog(long started, float yield) {
             this.started = started;
+            this.yield = yield;
         }
     }
 }

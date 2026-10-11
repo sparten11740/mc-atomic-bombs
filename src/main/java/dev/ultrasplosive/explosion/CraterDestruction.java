@@ -3,43 +3,67 @@ package dev.ultrasplosive.explosion;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import com.mojang.logging.LogUtils;
 import dev.ultrasplosive.network.BlastFogPayload;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
+import net.minecraft.server.level.ChunkMap;
+import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ThreadedLevelLightEngine;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.slf4j.Logger;
 
+/**
+ * Digs the crater over several ticks as an expanding wave from ground zero, raises a rim of displaced terrain
+ * around it and fuses sand into glass: the bowl's surface, the rim and a fading ring beyond it, the way desert
+ * tests left trinitite behind.
+ */
 public final class CraterDestruction {
+    // Sizes for yield 1.0; everything scales with NukeSettings.yield.
     private static final int RADIUS = 60;
-    private static final int RIM_RADIUS = 68;
+    private static final int RIM_WIDTH = 8;
+    private static final int GLAZE_WIDTH = 18;
     private static final int DEPTH = 30;
-        private static final int UPWARD_HEIGHT = 36;
+    private static final int UPWARD_HEIGHT = 36;
     private static final int BLOCK_CHECKS_PER_TICK = 8192;
     private static final int BLOCK_REMOVALS_PER_TICK = 4096;
-    private static final double WAVE_BLOCKS_PER_TICK = RIM_RADIUS / 20.0;
+    private static final int WAVE_TICKS = 20;
+    /**
+     * Craters at least this wide are not dug block by block along the wave; the bowl is cut out of the chunk
+     * sections directly in one tick (a yield-3 crater is ten million blocks, which the animated path would take
+     * minutes over). The rim and glass still follow as a wave, with a bigger budget.
+     */
+    private static final int INSTANT_RADIUS = 80;
+    private static final int INSTANT_BUDGET_MULTIPLIER = 4;
     private static final long WORK_BUDGET_NANOS = 25_000_000L;
     private static final int UPDATE_FLAGS = Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS;
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final List<Column> COLUMNS = createColumns();
+    private static final Map<Integer, List<Column>> COLUMN_CACHE = new HashMap<>();
     private static final Map<ServerLevel, ArrayDeque<Crater>> ACTIVE = new IdentityHashMap<>();
 
     private CraterDestruction() {
     }
 
-    public static void start(ServerLevel level, BlockPos center) {
-        ACTIVE.computeIfAbsent(level, ignored -> new ArrayDeque<>()).add(new Crater(center.immutable()));
-                sendFog(level, center, true);
+    public static void start(ServerLevel level, BlockPos center, NukeSettings settings) {
+        ACTIVE.computeIfAbsent(level, ignored -> new ArrayDeque<>()).add(new Crater(center.immutable(), settings));
+        sendFog(level, center, settings, true);
     }
 
     public static void onLevelTick(LevelTickEvent.Post event) {
@@ -53,9 +77,10 @@ public final class CraterDestruction {
 
         Crater crater = queue.peek();
         if (crater != null && crater.advance(level)) {
-            sendFog(level, crater.center, false);
-            LOGGER.info("Nuke crater at {} finished: {} blocks removed, {} rim blocks placed, {} unloaded positions skipped, {} unbreakable blocks preserved",
-                crater.center, crater.removedBlocks, crater.rimBlocks, crater.unloadedPositions, crater.unbreakableBlocks);
+            sendFog(level, crater.center, crater.settings, false);
+            LOGGER.info("Nuke crater at {} finished: {} blocks removed, {} rim blocks placed, {} sand fused to glass, "
+                + "{} unloaded positions skipped, {} unbreakable blocks preserved",
+                crater.center, crater.removedBlocks, crater.rimBlocks, crater.glassBlocks, crater.unloadedPositions, crater.unbreakableBlocks);
             queue.remove();
         }
         if (queue.isEmpty()) {
@@ -69,27 +94,31 @@ public final class CraterDestruction {
         }
     }
 
-    private static void sendFog(ServerLevel level, BlockPos center, boolean active) {
-        BlastFogPayload payload = new BlastFogPayload(center.getX(), center.getY(), center.getZ(), active);
+    private static void sendFog(ServerLevel level, BlockPos center, NukeSettings settings, boolean active) {
+        BlastFogPayload payload = new BlastFogPayload(center.getX(), center.getY(), center.getZ(), (float) settings.yield(), active);
+        double reach = settings.scale(192.0);
         for (ServerPlayer player : level.players()) {
-            if (player.position().distanceToSqr(center.getCenter()) <= 192.0 * 192.0) {
+            if (player.position().distanceToSqr(center.getCenter()) <= reach * reach) {
                 PacketDistributor.sendToPlayer(player, payload);
             }
         }
     }
 
-    private static List<Column> createColumns() {
-        List<Column> columns = new ArrayList<>();
-        for (int dx = -RIM_RADIUS; dx <= RIM_RADIUS; dx++) {
-            for (int dz = -RIM_RADIUS; dz <= RIM_RADIUS; dz++) {
-                int distanceSquared = dx * dx + dz * dz;
-                if (distanceSquared <= RIM_RADIUS * RIM_RADIUS) {
-                    columns.add(new Column(dx, dz, distanceSquared));
+    /** Every column within `radius`, nearest first, so the crater grows outward from ground zero. */
+    private static List<Column> columnsWithin(int radius) {
+        return COLUMN_CACHE.computeIfAbsent(radius, r -> {
+            List<Column> columns = new ArrayList<>();
+            for (int dx = -r; dx <= r; dx++) {
+                for (int dz = -r; dz <= r; dz++) {
+                    int distanceSquared = dx * dx + dz * dz;
+                    if (distanceSquared <= r * r) {
+                        columns.add(new Column(dx, dz, distanceSquared));
+                    }
                 }
             }
-        }
-        columns.sort(Comparator.comparingInt(Column::distanceSquared));
-        return List.copyOf(columns);
+            columns.sort(Comparator.comparingInt(Column::distanceSquared));
+            return List.copyOf(columns);
+        });
     }
 
     private record Column(int dx, int dz, int distanceSquared) {
@@ -97,35 +126,72 @@ public final class CraterDestruction {
 
     private static final class Crater {
         private final BlockPos center;
+        private final NukeSettings settings;
+        private final int radius;
+        private final int rimRadius;
+        private final int glazeRadius;
+        private final int depth;
+        private final int upwardHeight;
+        private final double waveBlocksPerTick;
+        private final List<Column> columns;
+        private final boolean instant;
+        private boolean bowlDug;
         private int columnIndex;
         private int waveTicks;
         private int y = Integer.MAX_VALUE;
         private int removedBlocks;
         private int rimBlocks;
+        private int glassBlocks;
         private int unloadedPositions;
         private int unbreakableBlocks;
 
-        private Crater(BlockPos center) {
+        private Crater(BlockPos center, NukeSettings settings) {
             this.center = center;
+            this.settings = settings;
+            this.radius = settings.scale(RADIUS);
+            this.rimRadius = radius + settings.scale(RIM_WIDTH);
+            this.glazeRadius = rimRadius + settings.scale(GLAZE_WIDTH);
+            this.depth = Math.max(4, settings.scale(DEPTH));
+            this.upwardHeight = settings.scale(UPWARD_HEIGHT);
+            this.waveBlocksPerTick = glazeRadius / (double) WAVE_TICKS;
+            this.columns = columnsWithin(glazeRadius);
+            this.instant = radius >= INSTANT_RADIUS;
         }
 
         private boolean advance(ServerLevel level) {
-            double waveRadius = Math.min(RIM_RADIUS, ++waveTicks * WAVE_BLOCKS_PER_TICK);
-            long deadline = System.nanoTime() + WORK_BUDGET_NANOS;
+            if (instant && !bowlDug) {
+                digInstant(level);
+                bowlDug = true;
+            }
+            int multiplier = instant ? INSTANT_BUDGET_MULTIPLIER : 1;
+            double waveRadius = Math.min(glazeRadius, ++waveTicks * waveBlocksPerTick);
+            long deadline = System.nanoTime() + WORK_BUDGET_NANOS * multiplier;
             int checked = 0;
             int changed = 0;
-            while (columnIndex < COLUMNS.size()
-                && checked < BLOCK_CHECKS_PER_TICK
-                && changed < BLOCK_REMOVALS_PER_TICK) {
+            while (columnIndex < columns.size()
+                && checked < BLOCK_CHECKS_PER_TICK * multiplier
+                && changed < BLOCK_REMOVALS_PER_TICK * multiplier) {
                 if ((checked & 63) == 0 && System.nanoTime() >= deadline) {
                     break;
                 }
-                Column column = COLUMNS.get(columnIndex);
+                Column column = columns.get(columnIndex);
                 if (column.distanceSquared() > waveRadius * waveRadius) {
                     break;
                 }
+                if (instant && column.distanceSquared() <= radius * radius) {
+                    // The bowl was cut out in one go; only the rim and the glass ring are left to sweep.
+                    columnIndex++;
+                    checked++;
+                    continue;
+                }
 
-                if (column.distanceSquared() > RADIUS * RADIUS) {
+                if (column.distanceSquared() > rimRadius * rimRadius) {
+                    changed += glazeSurface(level, column);
+                    columnIndex++;
+                    checked++;
+                    continue;
+                }
+                if (column.distanceSquared() > radius * radius) {
                     if (changed + 6 > BLOCK_REMOVALS_PER_TICK) {
                         break;
                     }
@@ -137,12 +203,14 @@ public final class CraterDestruction {
                     continue;
                 }
 
-                double falloff = 1.0 - column.distanceSquared() / (double) (RADIUS * RADIUS);
-                int depth = (int) Math.round(DEPTH * falloff);
+                double falloff = 1.0 - column.distanceSquared() / (double) (radius * radius);
+                int columnDepth = (int) Math.round(depth * falloff);
                 if (y == Integer.MAX_VALUE) {
-                    y = center.getY() + Math.max(3, (int) Math.round(UPWARD_HEIGHT * falloff));
+                    y = center.getY() + Math.max(3, (int) Math.round(upwardHeight * falloff));
                 }
-                if (y < center.getY() - depth) {
+                if (y < center.getY() - columnDepth) {
+                    // Column done: whatever now forms the bowl's surface fuses if it is sand.
+                    changed += vitrify(level, new BlockPos(center.getX() + column.dx(), y, center.getZ() + column.dz()));
                     columnIndex++;
                     y = Integer.MAX_VALUE;
                     continue;
@@ -169,16 +237,118 @@ public final class CraterDestruction {
                 y--;
                 checked++;
             }
-            if (waveTicks % 200 == 0 && columnIndex < COLUMNS.size()) {
+            if (waveTicks % 200 == 0 && columnIndex < columns.size()) {
                 LOGGER.info("Nuke crater at {} progress: {} / {} columns, {} blocks removed",
-                    center, columnIndex, COLUMNS.size(), removedBlocks);
+                    center, columnIndex, columns.size(), removedBlocks);
             }
-            return columnIndex == COLUMNS.size();
+            return columnIndex == columns.size();
+        }
+
+        /**
+         * Cuts the whole bowl out of the loaded chunks' sections in one pass. Going through the sections skips
+         * per-block neighbour updates, lighting and packets; afterwards the heightmaps are rebuilt, the light engine
+         * is told which sections emptied and asked to re-check the top of every column (sky light then floods down
+         * the air on its own), and the affected chunks are resent whole, which is far smaller than millions of
+         * single block updates.
+         */
+        private void digInstant(ServerLevel level) {
+            ServerChunkCache chunkSource = level.getChunkSource();
+            ThreadedLevelLightEngine lightEngine = chunkSource.getLightEngine();
+            int minY = level.getMinBuildHeight();
+            int maxY = level.getMaxBuildHeight();
+            int radiusSquared = radius * radius;
+            BlockState air = Blocks.AIR.defaultBlockState();
+            BlockState glass = Blocks.GLASS.defaultBlockState();
+            List<LevelChunk> touched = new ArrayList<>();
+            List<BlockPos> lightChecks = new ArrayList<>();
+            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+
+            int chunkX0 = SectionPos.blockToSectionCoord(center.getX() - radius);
+            int chunkX1 = SectionPos.blockToSectionCoord(center.getX() + radius);
+            int chunkZ0 = SectionPos.blockToSectionCoord(center.getZ() - radius);
+            int chunkZ1 = SectionPos.blockToSectionCoord(center.getZ() + radius);
+            for (int chunkX = chunkX0; chunkX <= chunkX1; chunkX++) {
+                for (int chunkZ = chunkZ0; chunkZ <= chunkZ1; chunkZ++) {
+                    LevelChunk chunk = chunkSource.getChunkNow(chunkX, chunkZ);
+                    if (chunk == null) {
+                        unloadedPositions += 256;
+                        continue;
+                    }
+                    boolean changed = false;
+                    lightChecks.clear();
+                    for (int localX = 0; localX < 16; localX++) {
+                        for (int localZ = 0; localZ < 16; localZ++) {
+                            int x = SectionPos.sectionToBlockCoord(chunkX, localX);
+                            int z = SectionPos.sectionToBlockCoord(chunkZ, localZ);
+                            int dx = x - center.getX();
+                            int dz = z - center.getZ();
+                            int distanceSquared = dx * dx + dz * dz;
+                            if (distanceSquared > radiusSquared || !level.getWorldBorder().isWithinBounds(pos.set(x, center.getY(), z))) {
+                                continue;
+                            }
+                            double falloff = 1.0 - distanceSquared / (double) radiusSquared;
+                            int top = Math.min(maxY - 1, center.getY() + Math.max(3, (int) Math.round(upwardHeight * falloff)));
+                            int bottom = Math.max(minY, center.getY() - (int) Math.round(depth * falloff));
+                            for (int y = top; y >= bottom; y--) {
+                                LevelChunkSection section = chunk.getSection(chunk.getSectionIndex(y));
+                                BlockState state = section.getBlockState(localX, y & 15, localZ);
+                                if (state.isAir()) {
+                                    continue;
+                                }
+                                pos.set(x, y, z);
+                                if (state.getDestroySpeed(level, pos) < 0) {
+                                    unbreakableBlocks++;
+                                    continue;
+                                }
+                                if (state.hasBlockEntity()) {
+                                    chunk.removeBlockEntity(pos);
+                                }
+                                section.setBlockState(localX, y & 15, localZ, air, false);
+                                removedBlocks++;
+                                changed = true;
+                            }
+                            // The new bowl surface fuses if it is sand.
+                            int floorY = bottom - 1;
+                            if (floorY >= minY) {
+                                LevelChunkSection floor = chunk.getSection(chunk.getSectionIndex(floorY));
+                                if (floor.getBlockState(localX, floorY & 15, localZ).is(BlockTags.SAND)) {
+                                    floor.setBlockState(localX, floorY & 15, localZ, glass, false);
+                                    glassBlocks++;
+                                    changed = true;
+                                }
+                            }
+                            lightChecks.add(new BlockPos(x, top, z));
+                        }
+                    }
+                    if (!changed) {
+                        continue;
+                    }
+                    touched.add(chunk);
+                    chunk.setUnsaved(true);
+                    Heightmap.primeHeightmaps(chunk, chunk.getPersistedStatus().heightmapsAfter());
+                    for (int index = 0; index < chunk.getSectionsCount(); index++) {
+                        LevelChunkSection section = chunk.getSection(index);
+                        lightEngine.updateSectionStatus(SectionPos.of(chunkX, chunk.getSectionYFromSectionIndex(index), chunkZ), section.hasOnlyAir());
+                    }
+                    for (BlockPos check : lightChecks) {
+                        lightEngine.checkBlock(check);
+                    }
+                }
+            }
+
+            ChunkMap chunkMap = chunkSource.chunkMap;
+            for (LevelChunk chunk : touched) {
+                Packet<?> packet = new ClientboundLevelChunkWithLightPacket(chunk, level.getLightEngine(), null, null);
+                for (ServerPlayer player : chunkMap.getPlayers(chunk.getPos(), false)) {
+                    player.connection.send(packet);
+                }
+            }
+            LOGGER.info("Nuke crater at {} cut instantly: {} blocks removed across {} chunks", center, removedBlocks, touched.size());
         }
 
         private int raiseRim(ServerLevel level, Column column) {
             double distance = Math.sqrt(column.distanceSquared());
-            int maxHeight = distance < RADIUS + 2 ? 5 : distance < RADIUS + 5 ? 3 : 1;
+            int maxHeight = distance < radius + 2 ? 5 : distance < radius + 5 ? 3 : 1;
             int variation = Math.floorMod(center.getX() * 31 + center.getZ() * 17 + column.dx() * 11 + column.dz() * 7, 5) == 0 ? 1 : 0;
             int height = Math.max(1, maxHeight - variation);
 
@@ -210,8 +380,52 @@ public final class CraterDestruction {
                 for (int step = 1; step < height; step++) {
                     level.setBlock(surface.above(step), fill, UPDATE_FLAGS);
                 }
+                // A sand rim this close to the fireball is fused glass rather than loose sand.
+                if (top.is(BlockTags.SAND)) {
+                    glassBlocks++;
+                    top = Blocks.GLASS.defaultBlockState();
+                }
                 level.setBlock(surface.above(height), top, UPDATE_FLAGS);
                 return height + 1;
+            }
+            return 0;
+        }
+
+        /** Beyond the rim the heat only reaches the surface: exposed sand fuses, with the chance fading outward. */
+        private int glazeSurface(ServerLevel level, Column column) {
+            double distance = Math.sqrt(column.distanceSquared());
+            double chance = 1.0 - (distance - rimRadius) / (double) (glazeRadius - rimRadius);
+            int roll = Math.floorMod(center.getX() * 73 + center.getZ() * 41 + column.dx() * 29 + column.dz() * 13, 100);
+            if (roll >= chance * 100) {
+                return 0;
+            }
+            for (int surfaceY = center.getY() + 8; surfaceY >= center.getY() - 8; surfaceY--) {
+                BlockPos pos = new BlockPos(center.getX() + column.dx(), surfaceY, center.getZ() + column.dz());
+                if (!level.isLoaded(pos) || !level.getWorldBorder().isWithinBounds(pos)) {
+                    return 0;
+                }
+                BlockState state = level.getBlockState(pos);
+                if (state.isAir() || !state.getFluidState().isEmpty()) {
+                    continue;
+                }
+                // Only the first solid block from above counts as the surface.
+                return state.is(BlockTags.SAND) && level.getBlockState(pos.above()).isAir() ? vitrify(level, pos) : 0;
+            }
+            return 0;
+        }
+
+        /** Turns a sand block into glass, returning the number of blocks changed. */
+        private int vitrify(ServerLevel level, BlockPos pos) {
+            if (pos.getY() < level.getMinBuildHeight() || pos.getY() >= level.getMaxBuildHeight()
+                || !level.isLoaded(pos) || !level.getWorldBorder().isWithinBounds(pos)) {
+                return 0;
+            }
+            if (!level.getBlockState(pos).is(BlockTags.SAND)) {
+                return 0;
+            }
+            if (level.setBlock(pos, Blocks.GLASS.defaultBlockState(), UPDATE_FLAGS)) {
+                glassBlocks++;
+                return 1;
             }
             return 0;
         }

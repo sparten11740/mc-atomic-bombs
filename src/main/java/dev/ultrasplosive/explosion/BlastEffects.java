@@ -16,7 +16,9 @@ public final class BlastEffects {
     private BlastEffects() {
     }
 
-    public static void trigger(ServerLevel level, Vec3 center) {
+    public static void trigger(ServerLevel level, Vec3 center, NukeSettings settings) {
+        double shakeRadius = settings.scale(SHAKE_RADIUS);
+        double flashRadius = settings.scale(FLASH_RADIUS);
         for (ServerPlayer player : level.players()) {
             if (player.isSpectator()) {
                 continue;
@@ -24,18 +26,18 @@ public final class BlastEffects {
             Vec3 from = player.getEyePosition();
             Vec3 towardBlast = center.subtract(from);
             double distance = towardBlast.length();
-            if (distance >= SHAKE_RADIUS) {
+            if (distance >= shakeRadius) {
                 continue;
             }
             // The flash is purely a client-side wash that never fully covers the screen, so a player facing the
             // blast is dazzled but still sees the fireball and shockwave through it. Its strength falls off with
             // distance and it only triggers with a clear line of sight while looking roughly toward the blast.
-            boolean facing = distance < FLASH_RADIUS
+            boolean facing = distance < flashRadius
                 && (distance < 1 || player.getLookAngle().dot(towardBlast.scale(1.0 / distance)) >= LOOK_THRESHOLD)
                 && level.clip(new ClipContext(from, center, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player))
                     .getType() == HitResult.Type.MISS;
-            float flash = facing ? (float) (1 - distance / FLASH_RADIUS) : 0;
-            PacketDistributor.sendToPlayer(player, new BlastEffectsPayload((float) (1 - distance / SHAKE_RADIUS), flash));
+            float flash = facing ? (float) (1 - distance / flashRadius) : 0;
+            PacketDistributor.sendToPlayer(player, new BlastEffectsPayload((float) (1 - distance / shakeRadius), flash));
         }
     }
 }

@@ -1,12 +1,8 @@
 package dev.ultrasplosive.block;
 
 import com.mojang.serialization.MapCodec;
-import dev.ultrasplosive.explosion.BlastAftereffects;
-import dev.ultrasplosive.explosion.BlastEffects;
-import dev.ultrasplosive.explosion.BlastFires;
-import dev.ultrasplosive.explosion.CraterDestruction;
-import dev.ultrasplosive.explosion.FalloutGeiger;
-import dev.ultrasplosive.explosion.MushroomCloud;
+import dev.ultrasplosive.explosion.NukeDetonation;
+import dev.ultrasplosive.explosion.NukeSettings;
 import dev.ultrasplosive.sound.ModSounds;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -46,7 +42,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-public final class NukeBlock extends HorizontalDirectionalBlock {
+public class NukeBlock extends HorizontalDirectionalBlock {
     public static final MapCodec<NukeBlock> CODEC = simpleCodec(NukeBlock::new);
     public static final IntegerProperty SEGMENT = IntegerProperty.create("segment", 0, 3);
     public static final BooleanProperty RIGHT = BooleanProperty.create("right");
@@ -59,7 +55,8 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
      */
     public static final BooleanProperty SAFE = BooleanProperty.create("safe");
 
-    private static final int FUSE_SECONDS = 10;
+    /** The display has panels for 1..10, so the FUSE property never shows more than that. */
+    static final int FUSE_DISPLAY_MAX = 10;
     private static final int REMOVE_FLAGS = Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS;
     private static final ThreadLocal<Boolean> REMOVING = ThreadLocal.withInitial(() -> false);
     // The casing is 27.5 px across and sits on a cradle that reaches the ground, so each half-tile is solid from
@@ -206,14 +203,14 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
     }
 
     /** Cancels a running countdown. Keeps passive triggers suppressed while whatever started it is still there. */
-    private void disarm(Level level, BlockPos pos, BlockState state) {
+    void disarm(Level level, BlockPos pos, BlockState state) {
         BlockPos anchor = anchorPos(pos, state);
         BlockState anchorState = level.getBlockState(anchor);
         if (!anchorState.is(this) || anchorState.getValue(FUSE) == 0) {
             return;
         }
         Direction facing = anchorState.getValue(FACING);
-        setFuse(level, anchor, facing, 0);
+        setRemainingSeconds(level, anchor, facing, 0);
         anchorState = level.getBlockState(anchor);
         level.setBlock(anchor, anchorState.setValue(SAFE, anyPartHasIgnitionSource(level, anchor, facing)), Block.UPDATE_CLIENTS);
         if (level instanceof ServerLevel serverLevel) {
@@ -239,7 +236,7 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
      * places at x 27..29, y 12..23, z -6.5..1.5 in model space (nose toward -z, the anchor block at the origin).
      * The hit is converted into that frame for any facing, with a little slack so the lever handle counts too.
      */
-    private static boolean isArmingConsoleHit(BlockState state, BlockPos pos, Vec3 hit) {
+    static boolean isArmingConsoleHit(BlockState state, BlockPos pos, Vec3 hit) {
         if (!state.getValue(RIGHT) || state.getValue(SEGMENT) > 1) {
             return false;
         }
@@ -283,7 +280,7 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
         if (anchorState.getValue(SAFE)) {
             level.setBlock(anchor, anchorState.setValue(SAFE, false), Block.UPDATE_CLIENTS);
         }
-        setFuse(level, anchor, anchorState.getValue(FACING), FUSE_SECONDS);
+        setRemainingSeconds(level, anchor, anchorState.getValue(FACING), settings(level, anchor).fuseSeconds());
         // A countdown cancelled and restarted within the same second still has its old tick pending; a second
         // chain would make the fuse count twice as fast.
         if (!level.getBlockTicks().hasScheduledTick(anchor, this)) {
@@ -328,12 +325,12 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
         if (state.getValue(SEGMENT) != 0 || state.getValue(RIGHT) || state.getValue(UPPER) || state.getValue(FUSE) == 0) {
             return;
         }
-        int remaining = state.getValue(FUSE) - 1;
-        if (remaining == 0) {
+        int remaining = remainingSeconds(level, pos, state) - 1;
+        if (remaining <= 0) {
             detonate(level, pos, state);
             return;
         }
-        setFuse(level, pos, state.getValue(FACING), remaining);
+        setRemainingSeconds(level, pos, state.getValue(FACING), remaining);
         level.sendParticles(ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 1.9, pos.getZ() + 0.5,
             8, 0.7, 0.2, 0.7, 0.02);
         level.scheduleTick(pos, this, 20);
@@ -341,19 +338,30 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
 
     private void detonate(ServerLevel level, BlockPos anchor, BlockState state) {
         Direction facing = state.getValue(FACING);
+        // Read the settings before the anchor (and any block entity holding them) is removed.
+        NukeSettings settings = settings(level, anchor);
         level.setBlock(anchor, Blocks.AIR.defaultBlockState(), REMOVE_FLAGS);
         double x = anchor.getX() + 0.5 + facing.getClockWise().getStepX() * 0.5 + facing.getStepX() * 1.5;
         double y = anchor.getY() + 1.0;
         double z = anchor.getZ() + 0.5 + facing.getClockWise().getStepZ() * 0.5 + facing.getStepZ() * 1.5;
-        BlastEffects.trigger(level, new Vec3(x, y, z));
-                level.explode(null, null, null, x, y, z, 12.0F, false, Level.ExplosionInteraction.NONE,
-                    ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION_EMITTER, ModSounds.NUKE_BLAST);
-        BlockPos center = BlockPos.containing(x, y, z);
-        BlastAftereffects.start(level, new Vec3(x, y, z));
-        CraterDestruction.start(level, center);
-        BlastFires.start(level, center);
-        MushroomCloud.start(level, new Vec3(x, y, z));
-        FalloutGeiger.start(level, new Vec3(x, y, z));
+        NukeDetonation.detonate(level, new Vec3(x, y, z), settings);
+    }
+
+    /** How this bomb detonates. The regular Fat Man is fixed; the creative one reads its control panel. */
+    protected NukeSettings settings(Level level, BlockPos anchor) {
+        return NukeSettings.DEFAULT;
+    }
+
+    /**
+     * Seconds left on the countdown. The regular bomb keeps it in the FUSE property, which also drives the
+     * display; bombs with longer fuses keep the real count elsewhere and only mirror the last ten seconds.
+     */
+    protected int remainingSeconds(Level level, BlockPos anchor, BlockState anchorState) {
+        return anchorState.getValue(FUSE);
+    }
+
+    protected void setRemainingSeconds(Level level, BlockPos anchor, Direction facing, int seconds) {
+        setFuse(level, anchor, facing, Math.min(seconds, FUSE_DISPLAY_MAX));
     }
 
     private static BlockPos partPos(BlockPos anchor, Direction facing, int segment, boolean right, boolean upper) {
@@ -361,7 +369,7 @@ public final class NukeBlock extends HorizontalDirectionalBlock {
             .above(upper ? 1 : 0);
     }
 
-    private static BlockPos anchorPos(BlockPos pos, BlockState state) {
+    static BlockPos anchorPos(BlockPos pos, BlockState state) {
         Direction facing = state.getValue(FACING);
         return pos.below(state.getValue(UPPER) ? 1 : 0)
             .relative(facing.getOpposite(), state.getValue(SEGMENT))

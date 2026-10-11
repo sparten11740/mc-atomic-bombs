@@ -1,0 +1,94 @@
+package dev.ultrasplosive.explosion;
+
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.util.Mth;
+
+/**
+ * Everything about a detonation that can be tuned: the regular Fat Man always uses {@link #DEFAULT}, the creative
+ * one lets the player edit these on its control panel.
+ *
+ * @param yield          Size multiplier for the whole event: crater, cloud, blast wave, knockback, flash and fire
+ *                       radius all scale with it. 1.0 is the regular bomb.
+ * @param fuseSeconds    Countdown length once armed.
+ * @param fires          Whether the blast ignites the surroundings.
+ * @param crater         Whether the blast digs a crater (and fuses sand to glass).
+ * @param falloutMinutes How long the Geiger counter keeps ticking afterwards; 0 disables it.
+ */
+public record NukeSettings(double yield, int fuseSeconds, boolean fires, boolean crater, int falloutMinutes) {
+    public static final double MIN_YIELD = 0.25;
+    public static final double MAX_YIELD = 3.0;
+    public static final int MIN_FUSE = 1;
+    public static final int MAX_FUSE = 60;
+    public static final int MAX_FALLOUT = 10;
+    public static final NukeSettings DEFAULT = new NukeSettings(1.0, 10, true, true, 4);
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, NukeSettings> STREAM_CODEC = StreamCodec.composite(
+        ByteBufCodecs.DOUBLE, NukeSettings::yield,
+        ByteBufCodecs.VAR_INT, NukeSettings::fuseSeconds,
+        ByteBufCodecs.BOOL, NukeSettings::fires,
+        ByteBufCodecs.BOOL, NukeSettings::crater,
+        ByteBufCodecs.VAR_INT, NukeSettings::falloutMinutes,
+        NukeSettings::new
+    );
+
+    /** Returns a copy with every value forced into its legal range; applied to anything that arrives over the wire. */
+    public NukeSettings clamped() {
+        return new NukeSettings(
+            Mth.clamp(Double.isFinite(yield) ? yield : 1.0, MIN_YIELD, MAX_YIELD),
+            Mth.clamp(fuseSeconds, MIN_FUSE, MAX_FUSE),
+            fires,
+            crater,
+            Mth.clamp(falloutMinutes, 0, MAX_FALLOUT)
+        );
+    }
+
+    public NukeSettings withYield(double value) {
+        return new NukeSettings(value, fuseSeconds, fires, crater, falloutMinutes).clamped();
+    }
+
+    public NukeSettings withFuseSeconds(int value) {
+        return new NukeSettings(yield, value, fires, crater, falloutMinutes).clamped();
+    }
+
+    public NukeSettings withFires(boolean value) {
+        return new NukeSettings(yield, fuseSeconds, value, crater, falloutMinutes);
+    }
+
+    public NukeSettings withCrater(boolean value) {
+        return new NukeSettings(yield, fuseSeconds, fires, value, falloutMinutes);
+    }
+
+    public NukeSettings withFalloutMinutes(int value) {
+        return new NukeSettings(yield, fuseSeconds, fires, crater, value).clamped();
+    }
+
+    /** Scales a distance that grows with the bomb's size. */
+    public double scale(double blocks) {
+        return blocks * yield;
+    }
+
+    public int scale(int blocks) {
+        return Math.max(1, (int) Math.round(blocks * yield));
+    }
+
+    public CompoundTag save(CompoundTag tag) {
+        tag.putDouble("yield", yield);
+        tag.putInt("fuse", fuseSeconds);
+        tag.putBoolean("fires", fires);
+        tag.putBoolean("crater", crater);
+        tag.putInt("fallout", falloutMinutes);
+        return tag;
+    }
+
+    public static NukeSettings load(CompoundTag tag) {
+        if (!tag.contains("yield")) {
+            return DEFAULT;
+        }
+        return new NukeSettings(
+            tag.getDouble("yield"), tag.getInt("fuse"), tag.getBoolean("fires"), tag.getBoolean("crater"), tag.getInt("fallout")
+        ).clamped();
+    }
+}
