@@ -2,12 +2,16 @@ package dev.ultrasplosive.explosion;
 
 import com.mojang.logging.LogUtils;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -26,6 +30,11 @@ public final class BlastFires {
     private static final int FIRES_PER_BLAST = 768;
     private static final int RANDOM_FIRE_LIMIT = 192;
     private static final int MAX_FIRES_PER_BLAST = 6144;
+    // Some of the fires keep sending up tall columns of smoke long after the flames themselves have died down.
+    private static final int SMOKE_TICKS = 1800;
+    private static final int SMOKE_SOURCE_STRIDE = 6;
+    private static final int MAX_SMOKE_SOURCES = 120;
+    private static final double SMOKE_VIEW_DISTANCE = 224.0;
     private static final long WORK_BUDGET_NANOS = 8_000_000L;
     private static final int UPDATE_FLAGS = Block.UPDATE_ALL;
     private static final Direction[] FACES = Direction.values();
@@ -49,12 +58,7 @@ public final class BlastFires {
         if (tasks == null) {
             return;
         }
-        FireTask task = tasks.peek();
-        if (task != null && task.advance(level)) {
-            LOGGER.info("Nuke fires at {} finished: {} fires placed (limit {}), {} positions examined",
-                task.center, task.fires, task.firesPerBlast, task.positionsExamined);
-            tasks.remove();
-        }
+        tasks.removeIf(task -> task.advance(level));
         if (tasks.isEmpty()) {
             ACTIVE.remove(level);
         }
@@ -116,6 +120,9 @@ public final class BlastFires {
         private int positionsExamined;
         private int checks;
         private int placedThisTick;
+        private final List<BlockPos> smokeSources = new ArrayList<>();
+        private boolean placed;
+        private int smokeTicks;
 
         private FireTask(ServerLevel level, BlockPos center, NukeSettings settings) {
             this.center = center;
@@ -133,7 +140,50 @@ public final class BlastFires {
             this.stride = candidate;
         }
 
+        /** Places fires until the budget is spent, then keeps the smoke columns going; true when all done. */
         private boolean advance(ServerLevel level) {
+            if (!placed) {
+                placed = place(level);
+                if (placed) {
+                    LOGGER.info("Nuke fires at {} finished: {} fires placed (limit {}), {} positions examined, {} smoke columns",
+                        center, fires, firesPerBlast, positionsExamined, smokeSources.size());
+                }
+                return false;
+            }
+            smoke(level);
+            return smokeTicks >= SMOKE_TICKS || smokeSources.isEmpty();
+        }
+
+        /** Tall thin smoke from a sample of the fires, thinning out as the blaze burns down. */
+        private void smoke(ServerLevel level) {
+            smokeTicks++;
+            if (smokeTicks % 3 != 0) {
+                return;
+            }
+            List<ServerPlayer> viewers = level.players().stream()
+                .filter(player -> player.position().distanceToSqr(center.getCenter()) <= SMOKE_VIEW_DISTANCE * SMOKE_VIEW_DISTANCE)
+                .toList();
+            if (viewers.isEmpty()) {
+                return;
+            }
+            double fade = 1.0 - smokeTicks / (double) SMOKE_TICKS;
+            for (BlockPos source : smokeSources) {
+                if (level.random.nextDouble() > 0.3 + 0.7 * fade) {
+                    continue;
+                }
+                double x = source.getX() + 0.5;
+                double y = source.getY() + 0.6;
+                double z = source.getZ() + 0.5;
+                for (ServerPlayer player : viewers) {
+                    level.sendParticles(player, ParticleTypes.CAMPFIRE_SIGNAL_SMOKE, true, x, y, z, 0, 0.0, 0.09, 0.0, 1.0);
+                    if (level.random.nextInt(4) == 0) {
+                        level.sendParticles(player, ParticleTypes.LARGE_SMOKE, true, x, y + 1.0, z, 2, 0.4, 0.5, 0.4, 0.01);
+                    }
+                }
+            }
+        }
+
+        private boolean place(ServerLevel level) {
             long deadline = System.nanoTime() + WORK_BUDGET_NANOS;
             checks = 0;
             placedThisTick = 0;
@@ -234,6 +284,9 @@ public final class BlastFires {
             if (level.setBlock(target, fire, UPDATE_FLAGS)) {
                 fires++;
                 placedThisTick++;
+                if (fires % SMOKE_SOURCE_STRIDE == 0 && smokeSources.size() < MAX_SMOKE_SOURCES) {
+                    smokeSources.add(target.immutable());
+                }
                 return true;
             }
             return false;

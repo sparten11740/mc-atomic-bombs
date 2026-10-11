@@ -39,6 +39,18 @@ public final class ModParticles {
         () -> new SimpleParticleType(false)
     );
 
+    /** Glowing embers drifting up from the crater floor. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> NUKE_EMBER = PARTICLES.register(
+        "nuke_ember",
+        () -> new SimpleParticleType(false)
+    );
+
+    /** Black rain under the cloud. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> NUKE_RAIN = PARTICLES.register(
+        "nuke_rain",
+        () -> new SimpleParticleType(false)
+    );
+
     private ModParticles() {
     }
 

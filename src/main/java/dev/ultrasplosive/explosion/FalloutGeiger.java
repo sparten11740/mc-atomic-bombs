@@ -1,6 +1,7 @@
 package dev.ultrasplosive.explosion;
 
 import dev.ultrasplosive.effect.ModEffects;
+import dev.ultrasplosive.particle.ModParticles;
 import dev.ultrasplosive.sound.ModSounds;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -9,12 +10,16 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
@@ -40,6 +45,10 @@ public final class FalloutGeiger {
     private static final float DOSE_MAX = 300.0F;
     private static final float[] STAGE_THRESHOLDS = { 8.0F, 45.0F, 120.0F };
     private static final int EFFECT_REFRESH_TICKS = 20 * 12;
+    // Ground zero keeps glowing: embers lift off the molten floor, with the odd lava pop and wisp of smoke.
+    private static final double GLOW_RADIUS = 30.0;
+    private static final double GLOW_VIEW_DISTANCE = 192.0;
+    private static final int EMBERS_PER_TICK = 3;
     private static final Map<ServerLevel, List<Fallout>> ACTIVE = new IdentityHashMap<>();
     private static final Map<ServerLevel, Map<UUID, Float>> DOSES = new IdentityHashMap<>();
 
@@ -52,7 +61,7 @@ public final class FalloutGeiger {
         }
         List<Fallout> zones = ACTIVE.computeIfAbsent(level, ignored -> new ArrayList<>());
         if (zones.size() < MAX_ACTIVE) {
-            zones.add(new Fallout(center, settings.scale(RADIUS), settings.falloutMinutes() * TICKS_PER_MINUTE));
+            zones.add(new Fallout(center, settings.scale(RADIUS), settings.scale(GLOW_RADIUS), settings.falloutMinutes() * TICKS_PER_MINUTE));
         }
     }
 
@@ -84,6 +93,9 @@ public final class FalloutGeiger {
 
         if (zones == null) {
             return;
+        }
+        for (Fallout zone : zones) {
+            zone.emitAfterglow(level);
         }
         for (ServerPlayer player : level.players()) {
             // Stagger players so a crowd does not all restart the clip on the same tick.
@@ -165,16 +177,56 @@ public final class FalloutGeiger {
     private static final class Fallout {
         private final Vec3 center;
         private final double radius;
+        private final double glowRadius;
         private final int durationTicks;
         /** The reading fades out over the last quarter of the fallout, at most a minute. */
         private final int decayTicks;
         private int age;
 
-        private Fallout(Vec3 center, double radius, int durationTicks) {
+        private Fallout(Vec3 center, double radius, double glowRadius, int durationTicks) {
             this.center = center;
             this.radius = radius;
+            this.glowRadius = glowRadius;
             this.durationTicks = durationTicks;
             this.decayTicks = Math.min(TICKS_PER_MINUTE, Math.max(1, durationTicks / 4));
+        }
+
+        /** Embers off the crater floor, fading with the fallout; only sent to players close enough to see them. */
+        private void emitAfterglow(ServerLevel level) {
+            if (age < START_DELAY_TICKS) {
+                return;
+            }
+            List<ServerPlayer> viewers = level.players().stream()
+                .filter(player -> player.position().distanceToSqr(center) <= GLOW_VIEW_DISTANCE * GLOW_VIEW_DISTANCE)
+                .toList();
+            if (viewers.isEmpty()) {
+                return;
+            }
+            int remaining = START_DELAY_TICKS + durationTicks - age;
+            float fade = Mth.clamp(remaining / (float) decayTicks, 0.0F, 1.0F);
+            RandomSource random = level.random;
+            int embers = (int) Math.ceil(EMBERS_PER_TICK * Math.sqrt(glowRadius / GLOW_RADIUS) * (0.3 + 0.7 * fade));
+            for (int i = 0; i < embers; i++) {
+                double distance = glowRadius * Math.sqrt(random.nextDouble());
+                double angle = random.nextDouble() * Mth.TWO_PI;
+                double x = center.x + Math.cos(angle) * distance;
+                double z = center.z + Math.sin(angle) * distance;
+                BlockPos probe = BlockPos.containing(x, center.y, z);
+                if (!level.isLoaded(probe)) {
+                    continue;
+                }
+                double y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, probe.getX(), probe.getZ()) + 0.1;
+                for (ServerPlayer player : viewers) {
+                    level.sendParticles(player, ModParticles.NUKE_EMBER.get(), true, x, y, z, 0,
+                        (random.nextDouble() - 0.5) * 0.01, 0.025 + random.nextDouble() * 0.03, (random.nextDouble() - 0.5) * 0.01, 1.0);
+                    if (i == 0 && age % 2 == 0) {
+                        level.sendParticles(player, ParticleTypes.SMOKE, true, x, y + 0.3, z, 2, 0.6, 0.2, 0.6, 0.01);
+                    }
+                    if (i == 0 && age % 9 == 0) {
+                        level.sendParticles(player, ParticleTypes.LAVA, true, x, y, z, 1, 0.3, 0.1, 0.3, 0.0);
+                    }
+                }
+            }
         }
 
         /** 0..1: how hot the ground is where this player stands, falling off with distance and decaying over time. */

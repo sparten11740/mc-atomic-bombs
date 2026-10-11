@@ -54,6 +54,7 @@ public final class Ultrasplosive {
             NeoForge.EVENT_BUS.addListener(BlastFogClient::onRenderFog);
             NeoForge.EVENT_BUS.addListener(BlastFogClient::onFogColor);
             NeoForge.EVENT_BUS.addListener(BlastGloomClient::onFogColor);
+            NeoForge.EVENT_BUS.addListener(BlastGloomClient::onClientTick);
         }
         NeoForge.EVENT_BUS.addListener(BlastDebris::onLevelTick);
         NeoForge.EVENT_BUS.addListener(BlastDebris::onLevelUnload);

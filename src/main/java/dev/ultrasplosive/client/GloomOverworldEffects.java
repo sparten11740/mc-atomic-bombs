@@ -2,6 +2,7 @@ package dev.ultrasplosive.client;
 
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.DimensionSpecialEffects;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
 import net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent;
 import org.joml.Vector3f;
@@ -14,6 +15,12 @@ import org.joml.Vector3f;
 public final class GloomOverworldEffects extends DimensionSpecialEffects.OverworldEffects {
     public static void register(RegisterDimensionSpecialEffectsEvent event) {
         event.register(BuiltinDimensionTypes.OVERWORLD_EFFECTS, new GloomOverworldEffects());
+    }
+
+    /** Inside the gloom the sky is dropping black rain; vanilla's blue rain curtain would only clash with it. */
+    @Override
+    public boolean renderSnowAndRain(ClientLevel level, int ticks, float partialTick, LightTexture lightTexture, double camX, double camY, double camZ) {
+        return BlastGloomClient.hideVanillaRain();
     }
 
     @Override

@@ -20,12 +20,15 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ThreadedLevelLightEngine;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -41,6 +44,12 @@ public final class CraterDestruction {
     private static final int RADIUS = 60;
     private static final int RIM_WIDTH = 8;
     private static final int GLAZE_WIDTH = 18;
+    /**
+     * Beyond the glass, the thermal pulse scorches the ground: grass to bare dirt, plants and snow gone, leaves
+     * stripped, thinning with distance. Ground the fireball could not see keeps its cover, which leaves the
+     * silhouettes of trunks, walls and rocks printed on the land, the way shadows were burned into Hiroshima.
+     */
+    private static final int SCORCH_WIDTH = 28;
     private static final int DEPTH = 30;
     private static final int UPWARD_HEIGHT = 36;
     private static final int BLOCK_CHECKS_PER_TICK = 8192;
@@ -86,9 +95,10 @@ public final class CraterDestruction {
         if (crater != null && crater.advance(level)) {
             sendFog(level, crater.center, crater.settings, false);
             LOGGER.info("Nuke crater at {} finished: {} blocks removed, {} rim blocks placed, {} sand fused to glass, "
-                + "{} magma and {} lava placed, {} unloaded positions skipped, {} unbreakable blocks preserved",
+                + "{} magma and {} lava placed, {} blocks scorched ({} columns kept in shadow), {} unloaded positions skipped, "
+                + "{} unbreakable blocks preserved",
                 crater.center, crater.removedBlocks, crater.rimBlocks, crater.glassBlocks, crater.magmaBlocks, crater.lavaBlocks,
-                crater.unloadedPositions, crater.unbreakableBlocks);
+                crater.scorchedBlocks, crater.shadowedColumns, crater.unloadedPositions, crater.unbreakableBlocks);
             queue.remove();
         }
         if (queue.isEmpty()) {
@@ -138,6 +148,7 @@ public final class CraterDestruction {
         private final int radius;
         private final int rimRadius;
         private final int glazeRadius;
+        private final int scorchRadius;
         private final int depth;
         private final int upwardHeight;
         private final double waveBlocksPerTick;
@@ -154,6 +165,8 @@ public final class CraterDestruction {
         private int glassBlocks;
         private int magmaBlocks;
         private int lavaBlocks;
+        private int scorchedBlocks;
+        private int shadowedColumns;
         private int unloadedPositions;
         private int unbreakableBlocks;
 
@@ -165,8 +178,9 @@ public final class CraterDestruction {
             this.glazeRadius = rimRadius + settings.scale(GLAZE_WIDTH);
             this.depth = Math.max(4, settings.scale(DEPTH));
             this.upwardHeight = settings.scale(UPWARD_HEIGHT);
-            this.waveBlocksPerTick = glazeRadius / (double) WAVE_TICKS;
-            this.columns = columnsWithin(glazeRadius);
+            this.scorchRadius = glazeRadius + settings.scale(SCORCH_WIDTH);
+            this.waveBlocksPerTick = scorchRadius / (double) WAVE_TICKS;
+            this.columns = columnsWithin(scorchRadius);
             this.instant = radius >= INSTANT_RADIUS;
         }
 
@@ -198,9 +212,9 @@ public final class CraterDestruction {
                 }
 
                 if (column.distanceSquared() > rimRadius * rimRadius) {
-                    changed += glazeSurface(level, column);
+                    changed += glazeOrScorch(level, column);
                     columnIndex++;
-                    checked++;
+                    checked += 8;
                     continue;
                 }
                 if (column.distanceSquared() > radius * radius) {
@@ -425,27 +439,105 @@ public final class CraterDestruction {
             return 0;
         }
 
-        /** Beyond the rim the heat only reaches the surface: exposed sand fuses, with the chance fading outward. */
-        private int glazeSurface(ServerLevel level, Column column) {
-            double distance = Math.sqrt(column.distanceSquared());
-            double chance = 1.0 - (distance - rimRadius) / (double) (glazeRadius - rimRadius);
-            int roll = Math.floorMod(center.getX() * 73 + center.getZ() * 41 + column.dx() * 29 + column.dz() * 13, 100);
-            if (roll >= chance * 100) {
+        /**
+         * Beyond the rim the heat only reaches the surface: exposed sand fuses to glass (chance fading out to the
+         * glaze radius), everything else is scorched out to the scorch radius.
+         */
+        private int glazeOrScorch(ServerLevel level, Column column) {
+            int x = center.getX() + column.dx();
+            int z = center.getZ() + column.dz();
+            BlockPos probe = new BlockPos(x, center.getY(), z);
+            if (!level.isLoaded(probe) || !level.getWorldBorder().isWithinBounds(probe)) {
                 return 0;
             }
-            for (int surfaceY = center.getY() + 8; surfaceY >= center.getY() - 8; surfaceY--) {
-                BlockPos pos = new BlockPos(center.getX() + column.dx(), surfaceY, center.getZ() + column.dz());
-                if (!level.isLoaded(pos) || !level.getWorldBorder().isWithinBounds(pos)) {
-                    return 0;
-                }
-                BlockState state = level.getBlockState(pos);
-                if (state.isAir() || !state.getFluidState().isEmpty()) {
+            // The ground under any canopy, never the leaves themselves.
+            int surfaceY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+            if (Math.abs(surfaceY - center.getY()) > 24 || surfaceY < level.getMinBuildHeight()) {
+                return 0;
+            }
+            BlockPos pos = new BlockPos(x, surfaceY, z);
+            BlockState state = level.getBlockState(pos);
+            if (state.isAir() || !state.getFluidState().isEmpty()) {
+                return 0;
+            }
+            double distance = Math.sqrt(column.distanceSquared());
+            if (distance <= glazeRadius && state.is(BlockTags.SAND)) {
+                double chance = 1.0 - (distance - rimRadius) / (double) (glazeRadius - rimRadius);
+                int roll = Math.floorMod(center.getX() * 73 + center.getZ() * 41 + column.dx() * 29 + column.dz() * 13, 100);
+                return roll < chance * 100 ? vitrify(level, pos) : 0;
+            }
+            return scorch(level, pos, state, distance);
+        }
+
+        /** Strips cover and bakes the ground at a column, unless something stood between it and the fireball. */
+        private int scorch(ServerLevel level, BlockPos ground, BlockState groundState, double distance) {
+            double t = Mth.clamp((distance - rimRadius) / (double) (scorchRadius - rimRadius), 0.0, 1.0);
+            int roll = Math.floorMod(ground.getX() * 92821 + ground.getZ() * 68917 + center.getX() * 7 + center.getZ() * 3, 1000);
+            if (roll >= 1000 * (1.0 - 0.85 * t)) {
+                return 0;
+            }
+            // Line of sight to the fireball: blocked means this ground was in a nuclear shadow and keeps its cover.
+            // The fireball is taken to hang about one crater radius up, which keeps the silhouettes compact, and
+            // leaves and plants do not count as cover (they burn off), only trunks, walls and rock do.
+            Vec3 from = ground.getCenter().add(0, 0.6, 0);
+            Vec3 fireball = center.getCenter().add(0, Math.max(20.0, radius), 0);
+            if (shadowed(level, from, fireball)) {
+                shadowedColumns++;
+                return 0;
+            }
+
+            int changed = 0;
+            // Canopy: leaves above the ground burn away, more reliably close in.
+            int canopyTop = level.getHeight(Heightmap.Types.WORLD_SURFACE, ground.getX(), ground.getZ()) - 1;
+            int scanned = 0;
+            for (int y = canopyTop; y > ground.getY() && scanned < 24; y--, scanned++) {
+                BlockPos leafPos = new BlockPos(ground.getX(), y, ground.getZ());
+                BlockState leaf = level.getBlockState(leafPos);
+                if (!leaf.is(BlockTags.LEAVES)) {
                     continue;
                 }
-                // Only the first solid block from above counts as the surface.
-                return state.is(BlockTags.SAND) && level.getBlockState(pos.above()).isAir() ? vitrify(level, pos) : 0;
+                int leafRoll = Math.floorMod(roll * 31 + y * 17, 1000);
+                if (leafRoll < 1000 * (1.0 - 0.7 * t) && level.setBlock(leafPos, Blocks.AIR.defaultBlockState(), UPDATE_FLAGS)) {
+                    changed++;
+                }
             }
-            return 0;
+            // Whatever grows or lies on the ground is gone.
+            BlockPos above = ground.above();
+            BlockState cover = level.getBlockState(above);
+            if (!cover.isAir() && cover.getFluidState().isEmpty() && (cover.canBeReplaced() || cover.is(Blocks.SNOW))
+                && level.setBlock(above, Blocks.AIR.defaultBlockState(), UPDATE_FLAGS)) {
+                changed++;
+            }
+            // The ground itself bakes bare.
+            BlockState baked = null;
+            if (groundState.is(Blocks.GRASS_BLOCK) || groundState.is(Blocks.PODZOL) || groundState.is(Blocks.MYCELIUM)
+                || groundState.is(Blocks.DIRT_PATH) || groundState.is(Blocks.MOSS_BLOCK) || groundState.is(Blocks.ROOTED_DIRT)) {
+                baked = (t < 0.45 ? Blocks.COARSE_DIRT : Blocks.DIRT).defaultBlockState();
+            } else if (groundState.is(Blocks.DIRT) && t < 0.3) {
+                baked = Blocks.COARSE_DIRT.defaultBlockState();
+            } else if (groundState.is(Blocks.SNOW_BLOCK) || groundState.is(Blocks.POWDER_SNOW)) {
+                baked = Blocks.AIR.defaultBlockState();
+            }
+            if (baked != null && level.setBlock(ground, baked, UPDATE_FLAGS)) {
+                changed++;
+            }
+            scorchedBlocks += changed;
+            return changed;
+        }
+
+        /** Whether anything solid other than foliage lies on the straight line from `from` to `to`. */
+        private static boolean shadowed(ServerLevel level, Vec3 from, Vec3 to) {
+            BlockPos start = BlockPos.containing(from);
+            Boolean hit = BlockGetter.traverseBlocks(from, to, null, (ignored, pos) -> {
+                if (pos.equals(start) || !level.isLoaded(pos)) {
+                    return null;
+                }
+                BlockState state = level.getBlockState(pos);
+                boolean cover = !state.isAir() && state.getFluidState().isEmpty()
+                    && !state.is(BlockTags.LEAVES) && !state.canBeReplaced() && !state.getCollisionShape(level, pos).isEmpty();
+                return cover ? Boolean.TRUE : null;
+            }, ignored -> Boolean.FALSE);
+            return hit;
         }
 
         /** The y of the top water block in a column, or MIN_VALUE when the column's surface is not water. */

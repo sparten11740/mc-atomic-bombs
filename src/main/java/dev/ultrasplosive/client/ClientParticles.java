@@ -19,5 +19,7 @@ public final class ClientParticles {
         event.registerSpriteSet(ModParticles.NUKE_WAVE.get(), sprites -> new NukeCloudParticle.Provider(sprites, NukeCloudParticle.Kind.WAVE));
         event.registerSpriteSet(ModParticles.NUKE_WILSON.get(), sprites -> new NukeCloudParticle.Provider(sprites, NukeCloudParticle.Kind.WILSON));
         event.registerSpriteSet(ModParticles.NUKE_STEAM.get(), sprites -> new NukeCloudParticle.Provider(sprites, NukeCloudParticle.Kind.STEAM));
+        event.registerSpriteSet(ModParticles.NUKE_EMBER.get(), sprites -> new NukeCloudParticle.Provider(sprites, NukeCloudParticle.Kind.EMBER));
+        event.registerSpriteSet(ModParticles.NUKE_RAIN.get(), sprites -> new NukeCloudParticle.Provider(sprites, NukeCloudParticle.Kind.RAIN));
     }
 }
