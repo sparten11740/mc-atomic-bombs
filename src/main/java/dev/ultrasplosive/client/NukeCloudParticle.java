@@ -65,6 +65,8 @@ public final class NukeCloudParticle extends TextureSheetParticle {
     private final Kind kind;
     private final Look look;
     private final float spin;
+    /** Culling box, refreshed once per tick rather than allocated every frame. */
+    private AABB renderBox;
 
     private NukeCloudParticle(
         ClientLevel level, double x, double y, double z, double xd, double yd, double zd, SpriteSet sprites, Kind kind
@@ -107,8 +109,16 @@ public final class NukeCloudParticle extends TextureSheetParticle {
         updateAppearance((float) age / lifetime);
     }
 
+    private AABB boxAround() {
+        // The default box is ~1 block; a 10-block quad would be frustum-culled while still partly on screen. The
+        // margin also covers the interpolation between the last tick's position and this one.
+        double reach = quadSize * 1.5;
+        return new AABB(x - reach, y - reach, z - reach, x + reach, y + reach, z + reach);
+    }
+
     private void updateAppearance(float t) {
         quadSize = look.baseSize() * (1.0F + look.growth() * t);
+        renderBox = boxAround();
         float fadeIn = Mth.clamp(t / look.fadeInEnd(), 0.0F, 1.0F);
         float fadeOut = Mth.clamp((1.0F - t) / (1.0F - look.fadeOutStart()), 0.0F, 1.0F);
         alpha = look.peakAlpha() * fadeIn * fadeOut;
@@ -184,9 +194,7 @@ public final class NukeCloudParticle extends TextureSheetParticle {
 
     @Override
     public AABB getRenderBoundingBox(float partialTicks) {
-        // The default box is ~1 block; a 10-block quad would be frustum-culled while still partly on screen.
-        double reach = quadSize * 1.5;
-        return new AABB(x - reach, y - reach, z - reach, x + reach, y + reach, z + reach);
+        return renderBox;
     }
 
     @Override

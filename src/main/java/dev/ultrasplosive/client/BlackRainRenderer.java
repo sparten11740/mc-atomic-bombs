@@ -31,6 +31,8 @@ public final class BlackRainRenderer {
     /** Per-column quad orientation, perpendicular to the camera's view of the column (vanilla's rainSizeX/Z). */
     private static final float[] SIZE_X = new float[1024];
     private static final float[] SIZE_Z = new float[1024];
+    /** Reseeded per column, like vanilla's weather random; render thread only. */
+    private static final RandomSource RANDOM = RandomSource.create();
 
     static {
         for (int i = 0; i < 32; i++) {
@@ -88,9 +90,9 @@ public final class BlackRainRenderer {
                         continue;
                     }
                     int seed = x * x * 3121 + x * 45238971 + z * z * 418711 + z * 13761;
-                    RandomSource random = RandomSource.create(seed + pass * 7919L);
+                    RANDOM.setSeed(seed + pass * 7919L);
                     int phase = (seed + pass * 97) & 0xFF;
-                    float speed = 3.0F + random.nextFloat();
+                    float speed = 3.0F + RANDOM.nextFloat();
                     float scroll = (-((ticks & 131071) + phase + partialTick) / 32.0F * speed) % 32.0F;
                     double ox = x + 0.5 + shift - camX;
                     double oz = z + 0.5 + shift - camZ;
