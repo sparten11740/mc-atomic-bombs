@@ -11,11 +11,15 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
-public record BlastEffectsPayload(float intensity, boolean flash) implements CustomPacketPayload {
+/**
+ * @param intensity 0..1 screen-shake strength, by distance.
+ * @param flash     0..1 strength of the white flash wash; 0 when the player was not looking at the blast.
+ */
+public record BlastEffectsPayload(float intensity, float flash) implements CustomPacketPayload {
     public static final Type<BlastEffectsPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Ultrasplosive.MOD_ID, "blast_effects"));
     public static final StreamCodec<RegistryFriendlyByteBuf, BlastEffectsPayload> CODEC = StreamCodec.composite(
         ByteBufCodecs.FLOAT, BlastEffectsPayload::intensity,
-        ByteBufCodecs.BOOL, BlastEffectsPayload::flash,
+        ByteBufCodecs.FLOAT, BlastEffectsPayload::flash,
         BlastEffectsPayload::new
     );
 

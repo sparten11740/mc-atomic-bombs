@@ -44,13 +44,19 @@ public final class BlastFogClient {
         if (event.getType() != FogType.NONE) {
             return;
         }
-        float strength = strength(event.getCamera().getPosition());
+        Sample sample = sample(event.getCamera().getPosition());
+        float strength = sample.strength();
         if (strength <= 0) {
             return;
         }
         float upward = upwardVisibility(event.getCamera().getLookVector().y());
-        event.setNearPlaneDistance(0);
-        event.setFarPlaneDistance(Math.min(event.getFarPlaneDistance(), 48 - strength * 36 + upward * strength * 120));
+        // Thick dust near ground zero, but the blast itself has to stay at least partly visible: the far plane
+        // is never pulled closer than a little beyond the blast, so the fireball and cloud read through the haze.
+        float dense = 48 - strength * 36 + upward * strength * 120;
+        float keepBlastVisible = (float) (sample.distance() * 1.25 + 20);
+        float far = Math.min(event.getFarPlaneDistance(), Math.max(dense, keepBlastVisible));
+        event.setNearPlaneDistance(Math.min(far * 0.3F, (float) sample.distance() * 0.3F));
+        event.setFarPlaneDistance(far);
         event.setFogShape(FogShape.SPHERE);
         event.setCanceled(true);
     }
@@ -59,7 +65,7 @@ public final class BlastFogClient {
         if (event.getCamera().getFluidInCamera() != FogType.NONE) {
             return;
         }
-        float strength = strength(event.getCamera().getPosition())
+        float strength = sample(event.getCamera().getPosition()).strength()
             * (1 - 0.8F * upwardVisibility(event.getCamera().getLookVector().y()));
         if (strength <= 0) {
             return;
@@ -73,14 +79,20 @@ public final class BlastFogClient {
         return Math.max(0, Math.min(1, lookY * 2));
     }
 
-    private static float strength(Vec3 camera) {
+    /** Dust fog at the camera: its strength and the distance to the blast producing it. */
+    private record Sample(float strength, double distance) {
+        private static final Sample NONE = new Sample(0, 0);
+    }
+
+    private static Sample sample(Vec3 camera) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null || level != activeLevel) {
             ACTIVE.clear();
-            return 0;
+            return Sample.NONE;
         }
         long now = level.getGameTime();
         float strongest = 0;
+        double strongestDistance = 0;
         for (Iterator<Map.Entry<BlockPos, Fog>> iterator = ACTIVE.entrySet().iterator(); iterator.hasNext();) {
             Map.Entry<BlockPos, Fog> entry = iterator.next();
             Fog fog = entry.getValue();
@@ -93,9 +105,13 @@ public final class BlastFogClient {
             float range = (float) Math.max(0, Math.min(1, (110 - distance) / 35));
             float fadeIn = Math.min(1, (now - fog.started + 1) / 3.0F);
             float fadeOut = fog.fadeBy == Long.MAX_VALUE ? 1 : Math.min(1, (fog.fadeBy - now) / 20.0F);
-            strongest = Math.max(strongest, range * fadeIn * fadeOut);
+            float strength = range * fadeIn * fadeOut;
+            if (strength > strongest) {
+                strongest = strength;
+                strongestDistance = distance;
+            }
         }
-        return strongest;
+        return strongest > 0 ? new Sample(strongest, strongestDistance) : Sample.NONE;
     }
 
     private static final class Fog {

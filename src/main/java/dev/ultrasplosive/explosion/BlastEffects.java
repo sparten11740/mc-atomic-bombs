@@ -3,8 +3,6 @@ package dev.ultrasplosive.explosion;
 import dev.ultrasplosive.network.BlastEffectsPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -29,14 +27,14 @@ public final class BlastEffects {
             if (distance >= SHAKE_RADIUS) {
                 continue;
             }
-            boolean flash = distance < FLASH_RADIUS
+            // The flash is purely a client-side wash that never fully covers the screen, so a player facing the
+            // blast is dazzled but still sees the fireball and shockwave through it. Its strength falls off with
+            // distance and it only triggers with a clear line of sight while looking roughly toward the blast.
+            boolean facing = distance < FLASH_RADIUS
                 && (distance < 1 || player.getLookAngle().dot(towardBlast.scale(1.0 / distance)) >= LOOK_THRESHOLD)
                 && level.clip(new ClipContext(from, center, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player))
                     .getType() == HitResult.Type.MISS;
-            if (flash) {
-                int blindTicks = Math.max(30, (int) (95 * (1 - distance / FLASH_RADIUS)));
-                player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, blindTicks, 0, false, false));
-            }
+            float flash = facing ? (float) (1 - distance / FLASH_RADIUS) : 0;
             PacketDistributor.sendToPlayer(player, new BlastEffectsPayload((float) (1 - distance / SHAKE_RADIUS), flash));
         }
     }

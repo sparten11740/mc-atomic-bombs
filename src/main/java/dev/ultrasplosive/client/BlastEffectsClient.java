@@ -11,7 +11,10 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 
 public final class BlastEffectsClient {
     private static final int SHAKE_TICKS = 70;
-    private static final int FLASH_TICKS = 12;
+    private static final int FLASH_TICKS = 30;
+    // The wash is deliberately capped short of opaque so the fireball and shockwave stay visible through it.
+    private static final float FLASH_MIN_ALPHA = 0.30F;
+    private static final float FLASH_MAX_ALPHA = 0.72F;
     private static final List<Effect> EFFECTS = new ArrayList<>();
     private static ClientLevel activeLevel;
 
@@ -30,7 +33,8 @@ public final class BlastEffectsClient {
         if (EFFECTS.size() == 4) {
             EFFECTS.removeFirst();
         }
-        EFFECTS.add(new Effect(level.getGameTime(), Math.max(0, Math.min(1, payload.intensity())), payload.flash()));
+        EFFECTS.add(new Effect(level.getGameTime(), Math.max(0, Math.min(1, payload.intensity())),
+            Math.max(0, Math.min(1, payload.flash()))));
     }
 
     public static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
@@ -68,13 +72,15 @@ public final class BlastEffectsClient {
             long elapsed = now - effect.started;
             if (elapsed >= SHAKE_TICKS) {
                 iterator.remove();
-            } else if (effect.flash && elapsed >= 0 && elapsed < FLASH_TICKS) {
+            } else if (effect.flash > 0 && elapsed >= 0 && elapsed < FLASH_TICKS) {
+                // Quadratic fade: a hard initial hit that clears quickly, leaving a soft glare for the rest.
                 float fade = 1 - elapsed / (float) FLASH_TICKS;
-                whiteness = Math.max(whiteness, (0.55F + 0.45F * effect.intensity) * fade * fade);
+                float peak = FLASH_MIN_ALPHA + (FLASH_MAX_ALPHA - FLASH_MIN_ALPHA) * effect.flash;
+                whiteness = Math.max(whiteness, peak * fade * fade);
             }
         }
         if (whiteness > 0) {
-            int alpha = Math.min(255, (int) (whiteness * 255));
+            int alpha = Math.min((int) (FLASH_MAX_ALPHA * 255), (int) (whiteness * 255));
             Minecraft minecraft = Minecraft.getInstance();
             event.getGuiGraphics().fill(0, 0, minecraft.getWindow().getGuiScaledWidth(),
                 minecraft.getWindow().getGuiScaledHeight(), (alpha << 24) | 0xFFFFFF);
@@ -90,6 +96,6 @@ public final class BlastEffectsClient {
         return level;
     }
 
-    private record Effect(long started, float intensity, boolean flash) {
+    private record Effect(long started, float intensity, float flash) {
     }
 }
