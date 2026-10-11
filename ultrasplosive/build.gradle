@@ -14,6 +14,21 @@ java {
     toolchain.languageVersion = JavaLanguageVersion.of(21)
 }
 
+repositories {
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+}
+
+// Optional integrations: compiled against, never bundled or required. The code that uses them only loads when
+// the other mod is installed.
+def supplementariesVersion = '1.21.1-3.9.9'
+dependencies {
+    compileOnly "maven.modrinth:supplementaries:${supplementariesVersion}"
+    compileOnly 'maven.modrinth:moonlight:1.21.1-3.7.0'
+}
+
 neoForge {
     version = project.neo_version
 
@@ -48,7 +63,8 @@ def generateModMetadata = tasks.register('generateModMetadata', ProcessResources
         mod_license: mod_license,
         loader_version_range: loader_version_range,
         neo_version: neo_version,
-        minecraft_version_range: minecraft_version_range
+        minecraft_version_range: minecraft_version_range,
+        supplementaries_version_range: "[${supplementariesVersion},)"
     ]
     inputs.properties properties
     expand properties

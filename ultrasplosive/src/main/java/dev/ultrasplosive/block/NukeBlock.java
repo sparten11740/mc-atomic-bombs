@@ -402,8 +402,8 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
      * One of the assembly's sixteen blocks: segment 0..3 from the tail toward the nose, the left or right half,
      * the lower or upper layer. The anchor is the tail's lower left block.
      */
-    private record Part(int segment, boolean right, boolean upper) {
-        static final List<Part> ALL = all();
+    public record Part(int segment, boolean right, boolean upper) {
+        public static final List<Part> ALL = all();
 
         private static List<Part> all() {
             List<Part> parts = new ArrayList<>(16);
@@ -421,7 +421,7 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
             return segment == 0 && !right && !upper;
         }
 
-        BlockPos at(BlockPos anchor, Direction facing) {
+        public BlockPos at(BlockPos anchor, Direction facing) {
             return anchor.relative(facing, segment).relative(facing.getClockWise(), right ? 1 : 0).above(upper ? 1 : 0);
         }
 
@@ -429,7 +429,7 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
             return state.getValue(SEGMENT) == segment && state.getValue(RIGHT) == right && state.getValue(UPPER) == upper;
         }
 
-        BlockState applyTo(BlockState state) {
+        public BlockState applyTo(BlockState state) {
             return state.setValue(SEGMENT, segment).setValue(RIGHT, right).setValue(UPPER, upper);
         }
     }

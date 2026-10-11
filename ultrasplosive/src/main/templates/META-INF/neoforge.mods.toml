@@ -26,3 +26,11 @@ side="BOTH"
 
 [[mixins]]
 config="${mod_id}.mixins.json"
+
+# Optional: with Supplementaries installed, its cannon can fire the Fat Man.
+[[dependencies.${mod_id}]]
+modId="supplementaries"
+type="optional"
+versionRange="${supplementaries_version_range}"
+ordering="NONE"
+side="BOTH"

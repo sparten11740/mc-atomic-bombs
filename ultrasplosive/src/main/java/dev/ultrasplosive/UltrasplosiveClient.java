@@ -7,18 +7,23 @@ import dev.ultrasplosive.client.BlastGloomClient;
 import dev.ultrasplosive.client.ClientParticles;
 import dev.ultrasplosive.client.CreativeNukeClient;
 import dev.ultrasplosive.client.DevAutoJoin;
+import dev.ultrasplosive.client.FlyingNukeRenderer;
 import dev.ultrasplosive.network.BlastEffectsPayload;
 import dev.ultrasplosive.network.BlastFogPayload;
 import dev.ultrasplosive.network.BlastGloomPayload;
 import dev.ultrasplosive.network.ModNetwork;
+import dev.ultrasplosive.registry.ModEntities;
+
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 /** The client half of the mod: everything that renders, plays sounds or opens screens is wired up here. */
 @Mod(value = Ultrasplosive.MOD_ID, dist = Dist.CLIENT)
 public final class UltrasplosiveClient {
+
     public UltrasplosiveClient(IEventBus modEventBus) {
         CreativeNukeBlock.setPanelOpener(CreativeNukeClient::openPanel);
         ModNetwork.setClientHandler(new ModNetwork.ClientHandler() {
@@ -38,6 +43,7 @@ public final class UltrasplosiveClient {
             }
         });
         modEventBus.addListener(ClientParticles::onRegisterParticleProviders);
+        modEventBus.addListener(UltrasplosiveClient::onRegisterRenderers);
         NeoForge.EVENT_BUS.addListener(BlastEffectsClient::onCameraAngles);
         NeoForge.EVENT_BUS.addListener(BlastEffectsClient::onRenderGui);
         NeoForge.EVENT_BUS.addListener(BlastEffectsClient::onPlaySound);
@@ -46,5 +52,9 @@ public final class UltrasplosiveClient {
         NeoForge.EVENT_BUS.addListener(BlastGloomClient::onFogColor);
         NeoForge.EVENT_BUS.addListener(BlastGloomClient::onClientTick);
         NeoForge.EVENT_BUS.addListener(DevAutoJoin::onScreenOpening);
+    }
+
+    private static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(ModEntities.FLYING_NUKE.get(), FlyingNukeRenderer::new);
     }
 }
