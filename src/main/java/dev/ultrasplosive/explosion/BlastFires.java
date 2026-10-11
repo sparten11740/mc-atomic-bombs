@@ -3,7 +3,7 @@ package dev.ultrasplosive.explosion;
 import com.mojang.logging.LogUtils;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.Arrays;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,7 +38,7 @@ public final class BlastFires {
     private static final long WORK_BUDGET_NANOS = 8_000_000L;
     private static final int UPDATE_FLAGS = Block.UPDATE_ALL;
     private static final Direction[] FACES = Direction.values();
-    private static final Map<Integer, int[]> COLUMN_CACHE = new HashMap<>();
+
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Map<ServerLevel, ArrayDeque<FireTask>> ACTIVE = new IdentityHashMap<>();
 
@@ -70,30 +70,22 @@ public final class BlastFires {
         }
     }
 
-    /** Every (x, z) column in the ring between the two radii, packed as two 16-bit offsets from -outer. */
+    /**
+     * Every (x, z) column in the ring between the two radii, packed as two 16-bit offsets from -outer. Built fresh
+     * per blast: it takes a few milliseconds once, and a cache per yield only grew without bound.
+     */
     private static int[] columnsFor(int inner, int outer) {
-        return COLUMN_CACHE.computeIfAbsent(outer, ignored -> {
-            int count = 0;
-            for (int x = -outer; x <= outer; x++) {
-                for (int z = -outer; z <= outer; z++) {
-                    int distance = x * x + z * z;
-                    if (distance >= inner * inner && distance <= outer * outer) {
-                        count++;
-                    }
+        int[] columns = new int[(2 * outer + 1) * (2 * outer + 1)];
+        int count = 0;
+        for (int x = -outer; x <= outer; x++) {
+            for (int z = -outer; z <= outer; z++) {
+                int distance = x * x + z * z;
+                if (distance >= inner * inner && distance <= outer * outer) {
+                    columns[count++] = ((x + outer) << 16) | (z + outer);
                 }
             }
-            int[] columns = new int[count];
-            int index = 0;
-            for (int x = -outer; x <= outer; x++) {
-                for (int z = -outer; z <= outer; z++) {
-                    int distance = x * x + z * z;
-                    if (distance >= inner * inner && distance <= outer * outer) {
-                        columns[index++] = ((x + outer) << 16) | (z + outer);
-                    }
-                }
-            }
-            return columns;
-        });
+        }
+        return Arrays.copyOf(columns, count);
     }
 
     private static int gcd(int a, int b) {
