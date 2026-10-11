@@ -74,6 +74,9 @@ public final class Ultrasplosive {
         NeoForge.EVENT_BUS.addListener(MushroomCloud::onLevelUnload);
         NeoForge.EVENT_BUS.addListener(FalloutGeiger::onLevelTick);
         NeoForge.EVENT_BUS.addListener(FalloutGeiger::onLevelUnload);
+        NeoForge.EVENT_BUS.addListener(FalloutGeiger::onPlayerDeath);
+        NeoForge.EVENT_BUS.addListener(FalloutGeiger::onPlayerLoggedOut);
+        NeoForge.EVENT_BUS.addListener(FalloutGeiger::onServerStopped);
         LOGGER.info("Ultrasplosive loaded");
     }
 }

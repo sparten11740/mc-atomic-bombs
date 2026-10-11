@@ -6,7 +6,6 @@ import dev.ultrasplosive.sound.ModSounds;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -21,7 +20,10 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 /**
@@ -50,7 +52,8 @@ public final class FalloutGeiger {
     private static final double GLOW_VIEW_DISTANCE = 192.0;
     private static final int EMBERS_PER_TICK = 3;
     private static final Map<ServerLevel, List<Fallout>> ACTIVE = new IdentityHashMap<>();
-    private static final Map<ServerLevel, Map<UUID, Float>> DOSES = new IdentityHashMap<>();
+    /** Dose belongs to the player, not the level: it travels through portals and only ends with death or logout. */
+    private static final Map<UUID, Float> DOSES = new HashMap<>();
 
     private FalloutGeiger() {
     }
@@ -69,29 +72,19 @@ public final class FalloutGeiger {
         if (!(event.getLevel() instanceof ServerLevel level)) {
             return;
         }
-        List<Fallout> zones = ACTIVE.get(level);
-        Map<UUID, Float> doses = DOSES.get(level);
-        if (zones == null && doses == null) {
+        List<Fallout> zones = ACTIVE.getOrDefault(level, List.of());
+        if (zones.isEmpty() && DOSES.isEmpty()) {
             return;
         }
-        if (zones != null) {
-            for (Iterator<Fallout> iterator = zones.iterator(); iterator.hasNext();) {
-                Fallout zone = iterator.next();
-                if (++zone.age > START_DELAY_TICKS + zone.durationTicks) {
-                    iterator.remove();
-                }
-            }
-            if (zones.isEmpty()) {
-                ACTIVE.remove(level);
-                zones = null;
-            }
+        if (!zones.isEmpty() && zones.removeIf(zone -> ++zone.age > START_DELAY_TICKS + zone.durationTicks) && zones.isEmpty()) {
+            ACTIVE.remove(level);
         }
 
         if (level.getGameTime() % 20 == 0) {
-            doses = updateDoses(level, zones, doses);
+            updateDoses(level, zones);
         }
 
-        if (zones == null) {
+        if (zones.isEmpty()) {
             return;
         }
         for (Fallout zone : zones) {
@@ -107,7 +100,7 @@ public final class FalloutGeiger {
             for (Fallout zone : zones) {
                 volume = Math.max(volume, zone.volumeFor(player));
             }
-            float dose = doses != null ? doses.getOrDefault(player.getUUID(), 0.0F) : 0.0F;
+            float dose = DOSES.getOrDefault(player.getUUID(), 0.0F);
             volume *= 1.0F + Math.min(1.0F, dose / STAGE_THRESHOLDS[2]);
             if (volume > 0) {
                 float pitch = 0.96F + level.random.nextFloat() * 0.08F;
@@ -120,58 +113,62 @@ public final class FalloutGeiger {
     }
 
     /** Once a second: accumulate dose inside zones, bleed it off outside, and keep the Radiation effect in step. */
-    private static Map<UUID, Float> updateDoses(ServerLevel level, List<Fallout> zones, Map<UUID, Float> doses) {
+    private static void updateDoses(ServerLevel level, List<Fallout> zones) {
         for (ServerPlayer player : level.players()) {
-            float exposure = 0;
-            if (zones != null) {
-                for (Fallout zone : zones) {
-                    exposure = Math.max(exposure, zone.exposureFor(player));
-                }
+            // A body lying at ground zero does not keep soaking up dose for the player who respawns.
+            if (!player.isAlive()) {
+                continue;
             }
-            float dose = doses != null ? doses.getOrDefault(player.getUUID(), 0.0F) : 0.0F;
+            float exposure = 0;
+            for (Fallout zone : zones) {
+                exposure = Math.max(exposure, zone.exposureFor(player));
+            }
+            float dose = DOSES.getOrDefault(player.getUUID(), 0.0F);
             if (exposure > 0) {
                 dose = Math.min(DOSE_MAX, dose + exposure * DOSE_PER_SECOND);
             } else {
                 dose = Math.max(0.0F, dose - DOSE_DECAY_PER_SECOND);
             }
             if (dose <= 0) {
-                if (doses != null) {
-                    doses.remove(player.getUUID());
-                }
+                DOSES.remove(player.getUUID());
                 continue;
             }
-            if (doses == null) {
-                doses = DOSES.computeIfAbsent(level, ignored -> new HashMap<>());
-            }
-            doses.put(player.getUUID(), dose);
+            DOSES.put(player.getUUID(), dose);
 
             // Creative players get the effect too, for the vignette and the Geiger ramp; the effect itself skips
             // damage and hunger for anyone invulnerable. Spectators are not really there.
             if (player.isSpectator()) {
                 continue;
             }
-            int stage = -1;
-            for (int i = 0; i < STAGE_THRESHOLDS.length; i++) {
-                if (dose >= STAGE_THRESHOLDS[i]) {
-                    stage = i;
+            for (int stage = STAGE_THRESHOLDS.length - 1; stage >= 0; stage--) {
+                if (dose >= STAGE_THRESHOLDS[stage]) {
+                    player.addEffect(new MobEffectInstance(ModEffects.RADIATION, EFFECT_REFRESH_TICKS, stage, false, true, true));
+                    break;
                 }
             }
-            if (stage >= 0) {
-                player.addEffect(new MobEffectInstance(ModEffects.RADIATION, EFFECT_REFRESH_TICKS, stage, false, true, true));
-            }
         }
-        if (doses != null && doses.isEmpty()) {
-            DOSES.remove(level);
-            return null;
-        }
-        return doses;
     }
 
     public static void onLevelUnload(LevelEvent.Unload event) {
         if (event.getLevel() instanceof ServerLevel level) {
             ACTIVE.remove(level);
-            DOSES.remove(level);
         }
+    }
+
+    /** Death ends the dose: the respawned player starts clean instead of dying again from the old body's reading. */
+    public static void onPlayerDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            DOSES.remove(player.getUUID());
+        }
+    }
+
+    public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        DOSES.remove(event.getEntity().getUUID());
+    }
+
+    /** The map is static; without this a single-player dose would follow the player into the next world. */
+    public static void onServerStopped(ServerStoppedEvent event) {
+        DOSES.clear();
     }
 
     private static final class Fallout {
