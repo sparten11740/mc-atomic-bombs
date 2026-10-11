@@ -117,7 +117,7 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
             }
         }
         return defaultBlockState().setValue(FACING, facing)
-            .setValue(WATERLOGGED, level.getFluidState(anchor).getType() == Fluids.WATER);
+            .setValue(WATERLOGGED, level.getFluidState(anchor).isSourceOfType(Fluids.WATER));
     }
 
     @Override
@@ -130,7 +130,8 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
                         continue;
                     }
                     BlockPos part = partPos(anchor, facing, segment, side == 1, layer == 1);
-                    boolean inWater = level.getFluidState(part).getType() == Fluids.WATER;
+                    // Only still water: a part in a flowing stream would turn into a source block when removed.
+                    boolean inWater = level.getFluidState(part).isSourceOfType(Fluids.WATER);
                     level.setBlock(part, state.setValue(SEGMENT, segment)
                         .setValue(RIGHT, side == 1).setValue(UPPER, layer == 1).setValue(WATERLOGGED, inWater), Block.UPDATE_ALL);
                 }
