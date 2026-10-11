@@ -46,6 +46,12 @@ public final class NukeDetonation {
     private static final int STORM_BASE_TICKS = 20 * 120;
     private static final int STORM_PER_YIELD_TICKS = 20 * 60;
     /**
+     * The storm is not there the instant the bomb goes off: it gathers once the cloud has climbed to its full
+     * height, and vanilla then fades the rain in over a few seconds.
+     */
+    private static final int STORM_DELAY_TICKS = 20 * 30;
+    private static final Map<ServerLevel, List<PendingStorm>> STORMS = new IdentityHashMap<>();
+    /**
      * Bombs set off by another blast. Each is consumed at once (its blocks are gone) but its own detonation waits
      * for a later tick, one per tick: a field of bombs then goes off as a rapid ripple instead of every blast
      * running inside the one before it, which froze the server and could overflow the stack.
@@ -54,6 +60,9 @@ public final class NukeDetonation {
     private static boolean detonating;
 
     private record Queued(Vec3 center, NukeSettings settings) {
+    }
+
+    private record PendingStorm(long dueGameTime, int durationTicks) {
     }
 
     private NukeDetonation() {
@@ -76,6 +85,20 @@ public final class NukeDetonation {
         if (!(event.getLevel() instanceof ServerLevel level)) {
             return;
         }
+        List<PendingStorm> storms = STORMS.get(level);
+        if (storms != null) {
+            long now = level.getGameTime();
+            storms.removeIf(storm -> {
+                if (storm.dueGameTime() > now) {
+                    return false;
+                }
+                level.setWeatherParameters(0, storm.durationTicks(), true, true);
+                return true;
+            });
+            if (storms.isEmpty()) {
+                STORMS.remove(level);
+            }
+        }
         ArrayDeque<Queued> queue = QUEUED.get(level);
         if (queue == null) {
             return;
@@ -90,6 +113,7 @@ public final class NukeDetonation {
     public static void onLevelUnload(LevelEvent.Unload event) {
         if (event.getLevel() instanceof ServerLevel level) {
             QUEUED.remove(level);
+            STORMS.remove(level);
         }
     }
 
@@ -214,7 +238,7 @@ public final class NukeDetonation {
         }
     }
 
-    /** The cloud blots out the sun: clients dim the world around ground zero, and a storm rolls in. */
+    /** The cloud blots out the sun: clients dim the world around ground zero, and a storm rolls in after a while. */
     private static void darkenSky(ServerLevel level, Vec3 center, NukeSettings settings) {
         int duration = (int) (GLOOM_BASE_TICKS + GLOOM_PER_YIELD_TICKS * settings.yield());
         BlastGloomPayload payload = new BlastGloomPayload(center.x, center.y, center.z, (float) settings.yield(), duration);
@@ -225,6 +249,7 @@ public final class NukeDetonation {
             }
         }
         int storm = (int) (STORM_BASE_TICKS + STORM_PER_YIELD_TICKS * settings.yield());
-        level.setWeatherParameters(0, storm, true, true);
+        STORMS.computeIfAbsent(level, ignored -> new ArrayList<>())
+            .add(new PendingStorm(level.getGameTime() + STORM_DELAY_TICKS, storm));
     }
 }
