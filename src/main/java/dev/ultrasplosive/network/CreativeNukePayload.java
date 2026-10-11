@@ -12,7 +12,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
@@ -22,7 +21,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  */
 public record CreativeNukePayload(BlockPos anchor, NukeSettings settings, CreativeNukeBlock.PanelAction action) implements CustomPacketPayload {
     public static final Type<CreativeNukePayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Ultrasplosive.MOD_ID, "creative_nuke"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, CreativeNukePayload> CODEC = StreamCodec.composite(
+    public static final StreamCodec<RegistryFriendlyByteBuf, CreativeNukePayload> STREAM_CODEC = StreamCodec.composite(
         BlockPos.STREAM_CODEC, CreativeNukePayload::anchor,
         NukeSettings.STREAM_CODEC, CreativeNukePayload::settings,
         CreativeNukeBlock.PanelAction.STREAM_CODEC, CreativeNukePayload::action,
@@ -35,11 +34,7 @@ public record CreativeNukePayload(BlockPos anchor, NukeSettings settings, Creati
         return TYPE;
     }
 
-    public static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").playToServer(TYPE, CODEC, CreativeNukePayload::handle);
-    }
-
-    private static void handle(CreativeNukePayload payload, IPayloadContext context) {
+    static void handle(CreativeNukePayload payload, IPayloadContext context) {
         if (!(context.player() instanceof ServerPlayer player)) {
             return;
         }

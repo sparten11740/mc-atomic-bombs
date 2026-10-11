@@ -1,18 +1,13 @@
 package dev.ultrasplosive.client;
 
-import dev.ultrasplosive.Ultrasplosive;
 import dev.ultrasplosive.particle.ModParticles;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 
-@EventBusSubscriber(modid = Ultrasplosive.MOD_ID, value = Dist.CLIENT)
+/** Particle renderers for the mod's particle types; registered by UltrasplosiveClient. */
 public final class ClientParticles {
     private ClientParticles() {
     }
 
-    @SubscribeEvent
     public static void onRegisterParticleProviders(RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(ModParticles.NUKE_SMOKE.get(), sprites -> new NukeCloudParticle.Provider(sprites, NukeCloudParticle.Kind.SMOKE));
         event.registerSpriteSet(ModParticles.NUKE_FIRE.get(), sprites -> new NukeCloudParticle.Provider(sprites, NukeCloudParticle.Kind.FIRE));
