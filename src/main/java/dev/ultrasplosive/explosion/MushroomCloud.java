@@ -17,6 +17,10 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBundlePacket;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
@@ -65,6 +69,8 @@ public final class MushroomCloud {
     private static final double MIN_PUFFS_PER_CLOUD = 4.0;
     private static final int MAX_CLOUDS_PER_LEVEL = 4;
     private static final double VIEW_DISTANCE = 320.0;
+    /** Clients drop forced particles further away than this, so they are not sent beyond it. */
+    private static final double PARTICLE_SEND_DISTANCE = 512.0;
     // The blast wave has its own short-lived budget: wave puffs die in ~2-3 s, so even 32/tick peaks near 2k live.
     private static final int WAVE_PUFFS_PER_TICK = 32;
     // Wilson cloud: the condensation dome that forms in the low-pressure phase behind the shock front and
@@ -130,6 +136,8 @@ public final class MushroomCloud {
         /** An underwater burst throws up a spray column instead of a fire stem, like Crossroads Baker. */
         private final boolean submerged;
         private final Set<UUID> pushedPlayers = new HashSet<>();
+        /** Particle packets queued during this tick, sent as one bundle per viewer by {@link #flush}. */
+        private final List<ClientboundLevelParticlesPacket> outgoing = new ArrayList<>();
         private int age;
         private double puffCredit;
         /** Terrain height at ground zero; drops to the crater floor as {@link CraterDestruction} digs it out. */
@@ -161,17 +169,17 @@ public final class MushroomCloud {
 
             RandomSource random = level.random;
             if (age <= SHOCKWAVE_TICKS) {
-                emitShockwave(level, viewers, random);
+                emitShockwave(level, random);
                 pushPlayers(level, viewers);
             }
             if (age >= WILSON_START_TICKS && age <= WILSON_END_TICKS) {
-                emitWilsonCloud(level, viewers, random);
+                emitWilsonCloud(level, random);
             }
             if (age <= STEAM_TICKS) {
-                emitSteam(level, viewers, random);
+                emitSteam(level, random);
             }
             if (age <= FIREBALL_TICKS && age % 2 == 0) {
-                emitSparks(level, viewers);
+                emitSparks(level);
             }
             if (age >= LIGHTNING_START_TICKS && age <= LIGHTNING_END_TICKS
                 && random.nextDouble() < LIGHTNING_CHANCE_PER_TICK * Math.sqrt(s)) {
@@ -183,8 +191,9 @@ public final class MushroomCloud {
             puffCredit += puffsPerTick * strength;
             while (puffCredit >= 1.0) {
                 puffCredit -= 1.0;
-                emitPuff(level, viewers, random);
+                emitPuff(level, random);
             }
+            flush(viewers);
             return age >= EMIT_TICKS;
         }
 
@@ -220,16 +229,16 @@ public final class MushroomCloud {
             return CAP_RADIUS * s * t * (2.0 - t);
         }
 
-        private void emitPuff(ServerLevel level, List<ServerPlayer> viewers, RandomSource random) {
+        private void emitPuff(ServerLevel level, RandomSource random) {
             double roll = random.nextDouble();
             double top = columnHeight() * riseFraction();
             if (age <= FIREBALL_TICKS) {
                 if (roll < 0.55) {
-                    emitFireballPuff(level, viewers, random, top);
+                    emitFireballPuff(level, random, top);
                 } else if (roll < 0.80) {
-                    emitStemPuff(level, viewers, random, top);
+                    emitStemPuff(level, random, top);
                 } else {
-                    emitSkirtPuff(level, viewers, random);
+                    emitSkirtPuff(level, random);
                 }
                 return;
             }
@@ -238,15 +247,15 @@ public final class MushroomCloud {
             boolean skirt = age <= skirtTicks();
             // Roughly stem 40% / cap 45% / skirt 15%; whatever is inactive falls back to the stem.
             if (skirt && roll < 0.15) {
-                emitSkirtPuff(level, viewers, random);
+                emitSkirtPuff(level, random);
             } else if (capRadius >= 3.0 && roll < 0.60) {
-                emitCapPuff(level, viewers, random, top, capRadius);
+                emitCapPuff(level, random, top, capRadius);
             } else {
-                emitStemPuff(level, viewers, random, top);
+                emitStemPuff(level, random, top);
             }
         }
 
-        private void emitFireballPuff(ServerLevel level, List<ServerPlayer> viewers, RandomSource random, double top) {
+        private void emitFireballPuff(ServerLevel level, RandomSource random, double top) {
             double grow = age / (double) FIREBALL_TICKS;
             double radius = (6.0 + 16.0 * grow) * s * (0.85 + 0.15 * random.nextDouble());
             // Random direction on the upper hemisphere so the ball swells upward rather than into the ground.
@@ -259,17 +268,17 @@ public final class MushroomCloud {
                 // Under water the fireball is quenched almost at once; what breaks the surface is a narrow column
                 // of spray and steam shot straight up.
                 double spread = 0.35;
-                send(level, viewers, ModParticles.NUKE_STEAM.get(),
+                send(ModParticles.NUKE_STEAM.get(),
                     center.x + dirX * radius * spread, fireballY(top) + dirY * radius, center.z + dirZ * radius * spread,
                     dirX * 0.04, 0.45 + dirY * 0.25, dirZ * 0.04);
                 return;
             }
-            send(level, viewers, ModParticles.NUKE_FIRE.get(),
+            send(ModParticles.NUKE_FIRE.get(),
                 center.x + dirX * radius, fireballY(top) + dirY * radius, center.z + dirZ * radius,
                 dirX * 0.10, dirY * 0.10 + 0.09, dirZ * 0.10);
         }
 
-        private void emitStemPuff(ServerLevel level, List<ServerPlayer> viewers, RandomSource random, double top) {
+        private void emitStemPuff(ServerLevel level, RandomSource random, double top) {
             // Half the puffs feed the rising front so the column visibly climbs; the rest keep the shaft filled.
             double f = random.nextBoolean() ? 0.82 + 0.18 * random.nextDouble() : random.nextDouble();
             double radius = Mth.lerp(f, STEM_RADIUS_BASE, STEM_RADIUS_TOP) * s * (0.7 + 0.3 * random.nextDouble());
@@ -290,13 +299,13 @@ public final class MushroomCloud {
             } else {
                 type = glowing ? ModParticles.NUKE_FIRE.get() : ModParticles.NUKE_SMOKE.get();
             }
-            send(level, viewers, type,
+            send(type,
                 center.x + cos * radius, columnBase() + top * f, center.z + sin * radius,
                 cos * 0.006 - sin * swirl, upward, sin * 0.006 + cos * swirl);
         }
 
         private void emitCapPuff(
-            ServerLevel level, List<ServerPlayer> viewers, RandomSource random, double top, double radius
+            ServerLevel level, RandomSource random, double top, double radius
         ) {
             double capY = columnBase() + top;
             double capHeight = radius * CAP_HEIGHT_RATIO;
@@ -331,12 +340,12 @@ public final class MushroomCloud {
             // A wet burst's cap is a cauliflower of steam shot through with smoke rather than pure soot.
             double steamShare = submerged ? 0.6 : wet * 0.35;
             ParticleOptions type = random.nextDouble() < steamShare ? ModParticles.NUKE_STEAM.get() : ModParticles.NUKE_SMOKE.get();
-            send(level, viewers, type,
+            send(type,
                 center.x + cos * distance, y, center.z + sin * distance,
                 cos * outward - sin * 0.008, vy, sin * outward + cos * 0.008);
         }
 
-        private void emitSkirtPuff(ServerLevel level, List<ServerPlayer> viewers, RandomSource random) {
+        private void emitSkirtPuff(ServerLevel level, RandomSource random) {
             // Ground dust surging outward from the base during the first seconds. It hugs the terrain, so it
             // rolls across the crater bowl as that is dug out rather than hovering at the old ground level.
             double grow = age / (double) skirtTicks();
@@ -349,13 +358,13 @@ public final class MushroomCloud {
             double outward = 0.02 + 0.06 * (1.0 - grow);
             // Over water this is the base surge: mist, not dust.
             ParticleOptions type = overWater(level, x, z) ? ModParticles.NUKE_STEAM.get() : ModParticles.NUKE_SMOKE.get();
-            send(level, viewers, type,
+            send(type,
                 x, groundY(level, x, z, CRATER_FOLLOW * s, 8.0) + 0.5 + random.nextDouble() * 3.0, z,
                 cos * outward, 0.012, sin * outward);
         }
 
         /** A dome of white condensation a little behind the shock front, flattened toward the ground. */
-        private void emitWilsonCloud(ServerLevel level, List<ServerPlayer> viewers, RandomSource random) {
+        private void emitWilsonCloud(ServerLevel level, RandomSource random) {
             double radius = waveRadius() * WILSON_SHELL_FRACTION;
             double speed = waveSpeed() * WILSON_SHELL_FRACTION;
             if (radius < 6.0) {
@@ -368,7 +377,7 @@ public final class MushroomCloud {
                 double dirX = Math.cos(angle) * horizontal;
                 double dirZ = Math.sin(angle) * horizontal;
                 double flatten = 0.7;
-                send(level, viewers, ModParticles.NUKE_WILSON.get(),
+                send(ModParticles.NUKE_WILSON.get(),
                     center.x + dirX * radius, center.y + 2.0 + dirY * radius * flatten, center.z + dirZ * radius,
                     dirX * speed, dirY * speed * flatten, dirZ * speed);
             }
@@ -379,7 +388,7 @@ public final class MushroomCloud {
          * gives off steam, so a lake, a river or the open sea all steam in proportion to how much of them there is.
          * The heat front spreads over the first three seconds, and the boiling eases off toward the end.
          */
-        private void emitSteam(ServerLevel level, List<ServerPlayer> viewers, RandomSource random) {
+        private void emitSteam(ServerLevel level, RandomSource random) {
             int probes = (int) Math.ceil(STEAM_PROBES_PER_TICK * Math.sqrt(s));
             double reach = STEAM_RADIUS * s * (0.3 + 0.7 * Math.min(1.0, age / 60.0));
             double fade = 1.0 - age / (double) STEAM_TICKS;
@@ -395,7 +404,7 @@ public final class MushroomCloud {
                 double y = surfaceY(level, x, z) + 0.3;
                 // Closer to ground zero the water boils harder: faster, taller plumes.
                 double heat = 1.0 - distance / (STEAM_RADIUS * s);
-                send(level, viewers, ModParticles.NUKE_STEAM.get(), x, y, z,
+                send(ModParticles.NUKE_STEAM.get(), x, y, z,
                     (random.nextDouble() - 0.5) * 0.02, (0.05 + 0.12 * heat) * (0.4 + 0.6 * fade) + random.nextDouble() * 0.03,
                     (random.nextDouble() - 0.5) * 0.02);
                 if (!hissed && age % 25 == 0) {
@@ -443,14 +452,14 @@ public final class MushroomCloud {
             }
         }
 
-        private void emitSparks(ServerLevel level, List<ServerPlayer> viewers) {
+        private void emitSparks(ServerLevel level) {
             double grow = age / (double) FIREBALL_TICKS;
             double radius = (4.0 + 8.0 * grow) * s;
             double fireballY = fireballY(columnHeight() * riseFraction());
-            sendBatch(level, viewers, ParticleTypes.FLAME,
+            sendBatch(ParticleTypes.FLAME,
                 center.x, fireballY + radius * 0.4, center.z, 20, radius * 0.5, radius * 0.35, 0.10);
             if (age % 4 == 0) {
-                sendBatch(level, viewers, ParticleTypes.LAVA, center.x, fireballY - 0.5, center.z, 6, radius * 0.4, 1.0, 0.0);
+                sendBatch(ParticleTypes.LAVA, center.x, fireballY - 0.5, center.z, 6, radius * 0.4, 1.0, 0.0);
             }
         }
 
@@ -466,10 +475,10 @@ public final class MushroomCloud {
             return SHOCKWAVE_RADIUS * s * 2.0 * (1.0 - t) / SHOCKWAVE_TICKS;
         }
 
-        private void emitShockwave(ServerLevel level, List<ServerPlayer> viewers, RandomSource random) {
+        private void emitShockwave(ServerLevel level, RandomSource random) {
             if (age == 1) {
-                sendBatch(level, viewers, ParticleTypes.FLASH, center.x, center.y + 1, center.z, 1, 0, 0, 0);
-                sendBatch(level, viewers, ParticleTypes.EXPLOSION_EMITTER, center.x, center.y + 1, center.z, 1, 0, 0, 0);
+                sendBatch(ParticleTypes.FLASH, center.x, center.y + 1, center.z, 1, 0, 0, 0);
+                sendBatch(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y + 1, center.z, 1, 0, 0, 0);
             }
             // A wall of dust on the wave front. Each puff is launched at the front's current speed; its drag on
             // the client roughly mirrors the front slowing down, so the wall stays together as it travels.
@@ -489,7 +498,7 @@ public final class MushroomCloud {
                 double outward = speed * (0.85 + 0.3 * random.nextDouble());
                 // Every third puff is thrown higher so the wall has a rolling, tumbling top edge.
                 double lift = i % 3 == 0 ? 0.28 : 0.08 + random.nextDouble() * 0.08;
-                send(level, viewers, ModParticles.NUKE_WAVE.get(), x, y, z,
+                send(ModParticles.NUKE_WAVE.get(), x, y, z,
                     cos * outward - sin * 0.02, lift, sin * outward + cos * 0.02);
                 // The front tears up the ground it crosses: chips of whatever it is passing over fly with it,
                 // or sheets of spray where it is crossing water.
@@ -500,14 +509,11 @@ public final class MushroomCloud {
                         continue;
                     }
                     if (surface.getFluidState().is(FluidTags.WATER)) {
-                        send(level, viewers, ModParticles.NUKE_STEAM.get(), x, ground + 1.0, z,
+                        send(ModParticles.NUKE_STEAM.get(), x, ground + 1.0, z,
                             cos * outward * 0.8, 0.22, sin * outward * 0.8);
-                        sendBatch(level, viewers, ParticleTypes.SPLASH, x, ground + 0.5, z, 10, 1.5, 0.5, 0.4);
+                        sendBatch(ParticleTypes.SPLASH, x, ground + 0.5, z, 10, 1.5, 0.5, 0.4);
                     } else if (surface.getFluidState().isEmpty()) {
-                        for (ServerPlayer player : viewers) {
-                            level.sendParticles(player, new BlockParticleOption(ParticleTypes.BLOCK, surface), true,
-                                x, ground + 1.5, z, 5, 1.5, 1.0, 1.5, 0.35);
-                        }
+                        sendBatch(new BlockParticleOption(ParticleTypes.BLOCK, surface), x, ground + 1.5, z, 5, 1.5, 1.0, 0.35);
                     }
                 }
             }
@@ -562,23 +568,39 @@ public final class MushroomCloud {
         }
 
         /** Count 0 is vanilla's "one particle with exactly this velocity" mode; used for every puff. */
-        private static void send(
-            ServerLevel level, List<ServerPlayer> viewers, ParticleOptions type,
-            double x, double y, double z, double xd, double yd, double zd
-        ) {
-            for (ServerPlayer player : viewers) {
-                level.sendParticles(player, type, true, x, y, z, 0, xd, yd, zd, 1.0);
-            }
+        private void send(ParticleOptions type, double x, double y, double z, double xd, double yd, double zd) {
+            outgoing.add(new ClientboundLevelParticlesPacket(type, true, x, y, z, (float) xd, (float) yd, (float) zd, 1.0F, 0));
         }
 
         /** Count > 0 spawns a gaussian-scattered batch with random velocity; used for the vanilla accents. */
-        private static void sendBatch(
-            ServerLevel level, List<ServerPlayer> viewers, ParticleOptions type,
-            double x, double y, double z, int count, double horizontalSpread, double verticalSpread, double speed
+        private void sendBatch(
+            ParticleOptions type, double x, double y, double z, int count, double horizontalSpread, double verticalSpread, double speed
         ) {
-            for (ServerPlayer player : viewers) {
-                level.sendParticles(player, type, true, x, y, z, count, horizontalSpread, verticalSpread, horizontalSpread, speed);
+            outgoing.add(new ClientboundLevelParticlesPacket(type, true, x, y, z,
+                (float) horizontalSpread, (float) verticalSpread, (float) horizontalSpread, (float) speed, count));
+        }
+
+        /**
+         * Sends this tick's particles. Each packet is built once and every viewer gets one bundle of the ones
+         * near enough to render (the same 512-block cut-off sendParticles applies), instead of a fresh packet per
+         * viewer per particle: a couple of thousand packets a second per viewer in the first seconds.
+         */
+        private void flush(List<ServerPlayer> viewers) {
+            if (outgoing.isEmpty()) {
+                return;
             }
+            for (ServerPlayer player : viewers) {
+                List<Packet<? super ClientGamePacketListener>> near = new ArrayList<>(outgoing.size());
+                for (ClientboundLevelParticlesPacket packet : outgoing) {
+                    if (player.distanceToSqr(packet.getX(), packet.getY(), packet.getZ()) <= PARTICLE_SEND_DISTANCE * PARTICLE_SEND_DISTANCE) {
+                        near.add(packet);
+                    }
+                }
+                if (!near.isEmpty()) {
+                    player.connection.send(new ClientboundBundlePacket(near));
+                }
+            }
+            outgoing.clear();
         }
     }
 }
