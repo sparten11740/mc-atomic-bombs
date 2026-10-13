@@ -2,7 +2,7 @@
 
 The core mod. Adds the **Fat Man**, a 2x2x4 multiblock nuke.
 
-- Arm it with the lever; after the countdown it detonates with a flash, blast wave, mushroom cloud, crater (sand fuses to glass), fires, tsunami, black rain and radioactive fallout with a Geiger counter.
+- Arm it with the lever; after the countdown it detonates with a flash, blast wave, mushroom cloud, crater (sand fuses to glass, water boils away like land), fires, black rain and radioactive fallout with a Geiger counter.
 - **Creative Fat Man** has a control panel for yield (0.25x-3x), fuse, fires, crater and fallout time.
 - **Fat Man Seeker** is a quarter-size Fat Man in a single block. Click it to open its control panel: tick Players,
   Mobs or both, pick a mode, and press the red button. After 5 seconds it hunts the

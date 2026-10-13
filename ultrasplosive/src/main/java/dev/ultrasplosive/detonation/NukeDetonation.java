@@ -7,7 +7,6 @@ import dev.ultrasplosive.detonation.blast.BlastEffects;
 import dev.ultrasplosive.detonation.blast.MushroomCloud;
 import dev.ultrasplosive.detonation.terrain.BlastFires;
 import dev.ultrasplosive.detonation.terrain.CraterDestruction;
-import dev.ultrasplosive.detonation.terrain.Tsunami;
 import dev.ultrasplosive.network.BlastGloomPayload;
 import dev.ultrasplosive.radiation.FalloutGeiger;
 import dev.ultrasplosive.registry.ModSounds;
@@ -225,13 +224,9 @@ public final class NukeDetonation {
         darkenSky(level, center, settings);
         chainReaction(level, center, settings);
         if (environment.wet()) {
-            // The sea around ground zero flashes to steam, and the displaced water races outward as a wave.
+            // The sea around ground zero flashes to steam.
             level.playSound(null, center.x, center.y, center.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 6.0F, 0.5F);
             level.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 6.0F, 0.6F);
-        }
-        if (environment.submerged()) {
-            // Only a burst under the surface displaces enough water to send a wave out.
-            Tsunami.start(level, center, settings, environment);
         }
     }
 

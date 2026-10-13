@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -27,7 +28,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ThreadedLevelLightEngine;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
@@ -36,6 +36,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -218,8 +219,6 @@ public final class CraterDestruction {
         private int y = Integer.MAX_VALUE;
         /** The y the current column started at; its first block is the top of the cut and updates neighbours. */
         private int columnTop;
-        /** Top water block of the column being dug, or MIN_VALUE on dry land; the bowl refills up to it. */
-        private int columnWaterTop = Integer.MIN_VALUE;
         private final Stats stats = new Stats();
         /** Players who have been sent this crater's dust fog. */
         private final Set<ServerPlayer> fogged = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -237,7 +236,6 @@ public final class CraterDestruction {
             tag.putInt("waveTicks", waveTicks);
             tag.putInt("y", y);
             tag.putInt("columnTop", columnTop);
-            tag.putInt("columnWaterTop", columnWaterTop);
             return tag;
         }
 
@@ -248,7 +246,6 @@ public final class CraterDestruction {
             crater.waveTicks = tag.getInt("waveTicks");
             crater.y = tag.getInt("y");
             crater.columnTop = tag.getInt("columnTop");
-            crater.columnWaterTop = tag.getInt("columnWaterTop");
             return crater;
         }
 
@@ -387,15 +384,15 @@ public final class CraterDestruction {
          * to the bottom, dresses the new floor and moves on to the next column. Returns the blocks changed.
          */
         private int digStep(ServerLevel level, Column column) {
-            double falloff = 1.0 - column.distanceSquared() / (double) (radius * radius);
             int columnX = center.getX() + column.dx();
             int columnZ = center.getZ() + column.dz();
             if (y == Integer.MAX_VALUE) {
-                y = center.getY() + Math.max(3, (int) Math.round(upwardHeight * falloff));
+                y = cutTop(column.distanceSquared());
                 columnTop = y;
-                columnWaterTop = waterTopAt(level, columnX, columnZ);
             }
-            if (y < center.getY() - (int) Math.round(depth * falloff)) {
+            int bottom = cutBottom(column.distanceSquared());
+            if (y < bottom) {
+                wakeEdgeFluids(level, columnX, columnZ, columnTop, bottom);
                 // The block now forming the bowl's surface turns molten near ground zero or fuses if it is sand.
                 int dressed = dressFloor(level, new BlockPos(columnX, y, columnZ), column.distanceSquared());
                 columnIndex++;
@@ -417,19 +414,15 @@ public final class CraterDestruction {
                 return 0;
             }
             BlockState state = level.getBlockState(pos);
-            // Under water the bowl is dug out of the seabed but the water column stays put: anything below the
-            // surface becomes still water rather than a hole for the sea to pour into.
-            boolean underWater = pos.getY() <= columnWaterTop;
-            if (state.isAir() || underWater && state.is(Blocks.WATER)) {
+            if (state.isAir()) {
                 return 0;
             }
             if (state.getDestroySpeed(level, pos) < 0) {
                 stats.unbreakableBlocks++;
                 return 0;
             }
-            BlockState replacement = underWater ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState();
             boolean wall = pos.getY() == columnTop || column.distanceSquared() > (radius - 2) * (radius - 2);
-            if (!level.setBlock(pos, replacement, wall ? UPDATE_FLAGS : INTERIOR_FLAGS)) {
+            if (!level.setBlock(pos, Blocks.AIR.defaultBlockState(), wall ? UPDATE_FLAGS : INTERIOR_FLAGS)) {
                 return 0;
             }
             stats.removedBlocks++;
@@ -511,33 +504,24 @@ public final class CraterDestruction {
             }
             int minY = level.getMinBuildHeight();
             int maxY = level.getMaxBuildHeight();
-            double falloff = 1.0 - distanceSquared / (double) (radius * radius);
-            int top = Math.min(maxY - 1, center.getY() + Math.max(3, (int) Math.round(upwardHeight * falloff)));
-            int bottom = Math.max(minY, center.getY() - (int) Math.round(depth * falloff));
-            // Under water the bowl refills to the surface instead of becoming a hole in the sea.
-            int waterTop = Integer.MIN_VALUE;
-            int surface = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, localX, localZ) - 1;
-            if (surface >= minY && surface < maxY
-                && chunk.getSection(chunk.getSectionIndex(surface)).getBlockState(localX, surface & 15, localZ).getFluidState().is(FluidTags.WATER)) {
-                waterTop = surface;
-            }
+            int top = Math.min(maxY - 1, cutTop(distanceSquared));
+            int bottom = Math.max(minY, cutBottom(distanceSquared));
             boolean changed = false;
             for (int y = top; y >= bottom; y--) {
                 LevelChunkSection section = chunk.getSection(chunk.getSectionIndex(y));
                 BlockState state = section.getBlockState(localX, y & 15, localZ);
-                boolean underWater = y <= waterTop;
-                if (underWater ? state.is(Blocks.WATER) : state.isAir()) {
+                if (state.isAir()) {
                     continue;
                 }
                 pos.set(x, y, z);
-                if (!state.isAir() && state.getDestroySpeed(level, pos) < 0) {
+                if (state.getDestroySpeed(level, pos) < 0) {
                     stats.unbreakableBlocks++;
                     continue;
                 }
                 if (state.hasBlockEntity()) {
                     chunk.removeBlockEntity(pos);
                 }
-                section.setBlockState(localX, y & 15, localZ, (underWater ? Blocks.WATER : Blocks.AIR).defaultBlockState(), false);
+                section.setBlockState(localX, y & 15, localZ, Blocks.AIR.defaultBlockState(), false);
                 stats.removedBlocks++;
                 changed = true;
             }
@@ -552,7 +536,57 @@ public final class CraterDestruction {
                 }
             }
             lightChecks.add(new BlockPos(x, top, z));
+            if (changed) {
+                wakeEdgeFluids(level, x, z, top, bottom);
+            }
             return changed;
+        }
+
+        /** The highest y the bowl cuts in a column this far (squared) from ground zero. */
+        private int cutTop(int distanceSquared) {
+            double falloff = 1.0 - distanceSquared / (double) (radius * radius);
+            return center.getY() + Math.max(3, (int) Math.round(upwardHeight * falloff));
+        }
+
+        /** The lowest y the bowl cuts in a column this far (squared) from ground zero. */
+        private int cutBottom(int distanceSquared) {
+            double falloff = 1.0 - distanceSquared / (double) (radius * radius);
+            return center.getY() - (int) Math.round(depth * falloff);
+        }
+
+        /**
+         * Sets flowing whatever water (or lava) the bowl now borders in this column, as it would if the blocks had
+         * been dug by hand. The bowl is cut without neighbour updates, so fluid along its sloped sides and above it
+         * would otherwise hang in place as walls. The bowl's shape tells where its sides are: only positions beside
+         * this column that the neighbouring column's cut does not cover, and the one above its top, are checked.
+         */
+        private void wakeEdgeFluids(ServerLevel level, int x, int z, int top, int bottom) {
+            wakeFluid(level, new BlockPos(x, top + 1, z));
+            for (Direction side : Direction.Plane.HORIZONTAL) {
+                int neighbourX = x + side.getStepX();
+                int neighbourZ = z + side.getStepZ();
+                int dx = neighbourX - center.getX();
+                int dz = neighbourZ - center.getZ();
+                int distanceSquared = dx * dx + dz * dz;
+                boolean inBowl = distanceSquared <= radius * radius;
+                int neighbourTop = inBowl ? cutTop(distanceSquared) : Integer.MIN_VALUE;
+                int neighbourBottom = inBowl ? cutBottom(distanceSquared) : Integer.MAX_VALUE;
+                for (int y = bottom; y <= top; y++) {
+                    if (y > neighbourTop || y < neighbourBottom) {
+                        wakeFluid(level, new BlockPos(neighbourX, y, neighbourZ));
+                    }
+                }
+            }
+        }
+
+        private static void wakeFluid(ServerLevel level, BlockPos pos) {
+            if (!WorldBounds.contains(level, pos) || !level.isLoaded(pos)) {
+                return;
+            }
+            FluidState fluid = level.getFluidState(pos);
+            if (!fluid.isEmpty()) {
+                level.scheduleTick(pos, fluid.getType(), fluid.getType().getTickDelay(level));
+            }
         }
 
         /**
@@ -745,16 +779,6 @@ public final class CraterDestruction {
                 return cover ? Boolean.TRUE : null;
             }, ignored -> Boolean.FALSE);
             return hit;
-        }
-
-        /** The y of the top water block in a column, or MIN_VALUE when the column's surface is not water. */
-        private static int waterTopAt(ServerLevel level, int x, int z) {
-            BlockPos probe = new BlockPos(x, 0, z);
-            if (!level.isLoaded(probe)) {
-                return Integer.MIN_VALUE;
-            }
-            int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1;
-            return level.getFluidState(new BlockPos(x, surface, z)).is(FluidTags.WATER) ? surface : Integer.MIN_VALUE;
         }
 
         /** Turns a surface sand block (already checked by the caller) into glass, returning the blocks changed. */

@@ -50,7 +50,7 @@ public class NuclearShellProjectile extends FuzedBigCannonProjectile {
 
     @Override
     protected boolean onImpactFluid(ProjectileContext context, BlockState state, FluidState fluid, Vec3 impactPos, BlockHitResult hit) {
-        // A shot into the sea bursts at the surface, and sends out the tsunami, instead of skipping off it.
+        // A shot into the sea bursts at the surface instead of skipping off it.
         detonate(impactPos);
         return true;
     }
