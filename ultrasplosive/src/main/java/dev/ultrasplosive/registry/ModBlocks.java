@@ -3,6 +3,7 @@ package dev.ultrasplosive.registry;
 import dev.ultrasplosive.Ultrasplosive;
 import dev.ultrasplosive.block.CreativeNukeBlock;
 import dev.ultrasplosive.block.NukeBlock;
+import dev.ultrasplosive.block.SeekerBlock;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
@@ -54,6 +55,22 @@ public final class ModBlocks {
         new Item.Properties()
     );
 
+    /** The quarter-size bomb that, once armed, hops or burrows after players or mobs; see SeekerBlock. */
+    public static final DeferredBlock<SeekerBlock> NUKE_SEEKER = BLOCKS.registerBlock(
+        "nuke_seeker",
+        SeekerBlock::new,
+        BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_YELLOW)
+            .strength(2.0F, 1200.0F)
+            .sound(SoundType.METAL)
+            .noOcclusion()
+    );
+    public static final DeferredItem<BlockItem> NUKE_SEEKER_ITEM = ITEMS.registerSimpleBlockItem(
+        "nuke_seeker",
+        NUKE_SEEKER,
+        new Item.Properties()
+    );
+
     private ModBlocks() {
     }
 
@@ -67,6 +84,7 @@ public final class ModBlocks {
         if (event.getTabKey() == CreativeModeTabs.REDSTONE_BLOCKS) {
             event.accept(NUKE_ITEM);
             event.accept(CREATIVE_NUKE_ITEM);
+            event.accept(NUKE_SEEKER_ITEM);
         }
     }
 }

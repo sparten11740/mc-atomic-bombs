@@ -1,6 +1,7 @@
 package dev.ultrasplosive;
 
 import dev.ultrasplosive.block.CreativeNukeBlock;
+import dev.ultrasplosive.block.SeekerBlock;
 import dev.ultrasplosive.client.BlastEffectsClient;
 import dev.ultrasplosive.client.BlastFogClient;
 import dev.ultrasplosive.client.BlastGloomClient;
@@ -8,6 +9,7 @@ import dev.ultrasplosive.client.ClientParticles;
 import dev.ultrasplosive.client.CreativeNukeClient;
 import dev.ultrasplosive.client.DevAutoJoin;
 import dev.ultrasplosive.client.FlyingNukeRenderer;
+import dev.ultrasplosive.client.SeekerBombRenderer;
 import dev.ultrasplosive.network.BlastEffectsPayload;
 import dev.ultrasplosive.network.BlastFogPayload;
 import dev.ultrasplosive.network.BlastGloomPayload;
@@ -26,6 +28,7 @@ public final class UltrasplosiveClient {
 
     public UltrasplosiveClient(IEventBus modEventBus) {
         CreativeNukeBlock.setPanelOpener(CreativeNukeClient::openPanel);
+        SeekerBlock.setPanelOpener(CreativeNukeClient::openSeekerPanel);
         ModNetwork.setClientHandler(new ModNetwork.ClientHandler() {
             @Override
             public void blastEffects(BlastEffectsPayload payload) {
@@ -56,5 +59,6 @@ public final class UltrasplosiveClient {
 
     private static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.FLYING_NUKE.get(), FlyingNukeRenderer::new);
+        event.registerEntityRenderer(ModEntities.SEEKER.get(), SeekerBombRenderer::new);
     }
 }

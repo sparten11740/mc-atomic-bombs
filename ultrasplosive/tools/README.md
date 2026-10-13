@@ -31,6 +31,13 @@ The same model is exported twice: as `nuke` and as `creative_nuke`, the latter w
 textures swapped in (see `VARIANTS` in the exporter). `lever_on` and `panel` are hidden in Blockbench by
 default so the resting bomb is what you see; hidden cubes are still exported.
 
+## Fat Man Seeker model
+
+`export_nuke_models.mjs` also writes the seeker's single-block models from the same `fat_man.bbmodel`: every cube
+except the arming console, lever and panel, scaled to a quarter. There are four: on its cradle (`nuke_seeker`) or
+without it (`_bare`, for the live seeker), each with or without the burrower's drill (`_drill`), which the script
+adds to the nose. Edit the bomb in Blockbench and the seeker follows on the next export.
+
 ## Textures
 
 `generate_nuke_textures.mjs` writes the 16x16 block textures (casing, seams, steel, trefoil, hazard stripes,

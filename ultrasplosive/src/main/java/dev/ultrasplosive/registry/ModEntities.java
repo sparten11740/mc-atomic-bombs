@@ -2,6 +2,7 @@ package dev.ultrasplosive.registry;
 
 import dev.ultrasplosive.Ultrasplosive;
 import dev.ultrasplosive.compat.supplementaries.FlyingNuke;
+import dev.ultrasplosive.entity.SeekerBomb;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -24,6 +25,19 @@ public final class ModEntities {
             .clientTrackingRange(16)
             .updateInterval(10)
             .build("flying_nuke")
+    );
+
+    /**
+     * A live Fat Man Seeker. It moves on the server and the client only interpolates, so it is updated every
+     * tick to keep its hops smooth.
+     */
+    public static final DeferredHolder<EntityType<?>, EntityType<SeekerBomb>> SEEKER = ENTITY_TYPES.register(
+        "nuke_seeker",
+        () -> EntityType.Builder.<SeekerBomb>of(SeekerBomb::new, MobCategory.MISC)
+            .sized(0.5F, 0.5F)
+            .clientTrackingRange(10)
+            .updateInterval(1)
+            .build("nuke_seeker")
     );
 
     private ModEntities() {

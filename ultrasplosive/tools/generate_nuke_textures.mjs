@@ -270,7 +270,17 @@ function knob() {
   }));
 }
 
+/** Hardened steel with diagonal grooves, for the burrower's drill; on its tapering stages the grooves read as a spiral. */
+function drill() {
+  return Array.from({ length: SIZE }, (_, y) => Array.from({ length: SIZE }, (_, x) => {
+    const groove = (x + y) % 5 === 0;
+    const edge = (x + y) % 5 === 1;
+    return shade(groove ? STEEL_DARK : edge ? [0x9a, 0xa2, 0xa8] : [0x6e, 0x76, 0x7c], (random() - 0.5) * 8);
+  }));
+}
+
 const textures = {
+  seeker_drill: () => drill(),
   nuke_knob: () => knob(),
   nuke_hazard: () => hazard(),
   nuke_lamp: () => lamp(false),

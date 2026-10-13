@@ -39,5 +39,6 @@ public final class ModNetwork {
         registrar.playToClient(BlastFogPayload.TYPE, BlastFogPayload.STREAM_CODEC, (payload, context) -> client.blastFog(payload));
         registrar.playToClient(BlastGloomPayload.TYPE, BlastGloomPayload.STREAM_CODEC, (payload, context) -> client.blastGloom(payload));
         registrar.playToServer(CreativeNukePayload.TYPE, CreativeNukePayload.STREAM_CODEC, CreativeNukePayload::handle);
+        registrar.playToServer(SeekerPanelPayload.TYPE, SeekerPanelPayload.STREAM_CODEC, SeekerPanelPayload::handle);
     }
 }

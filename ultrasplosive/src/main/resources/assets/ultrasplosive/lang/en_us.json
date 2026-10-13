@@ -1,6 +1,7 @@
 {
   "block.ultrasplosive.nuke": "Fat Man",
   "block.ultrasplosive.creative_nuke": "Creative Fat Man",
+  "block.ultrasplosive.nuke_seeker": "Fat Man Seeker",
   "subtitles.ultrasplosive.nuke_siren": "Nuke alarm siren",
   "subtitles.ultrasplosive.nuke_blast": "Nuclear blast",
   "subtitles.ultrasplosive.nuke_geiger": "Geiger counter clicks",
@@ -25,5 +26,17 @@
   "screen.ultrasplosive.creative_nuke.armed": "ARMED  T-%s s",
   "screen.ultrasplosive.creative_nuke.footer": "crater r%s d%s · blast wave %s · fires to %s blocks",
   "screen.ultrasplosive.creative_nuke.hint": "Settings apply instantly. Redstone, fire and flint still arm it.",
-  "entity.ultrasplosive.flying_nuke": "Fat Man"
+  "screen.ultrasplosive.seeker": "Fat Man Seeker control panel",
+  "screen.ultrasplosive.seeker.title": "FAT MAN SEEKER  //  TARGETING",
+  "screen.ultrasplosive.seeker.section_target": "TARGETS",
+  "screen.ultrasplosive.seeker.player": "PLAYERS",
+  "screen.ultrasplosive.seeker.mob": "MOBS",
+  "screen.ultrasplosive.seeker.no_target": "NO TARGET SELECTED",
+  "screen.ultrasplosive.seeker.ready": "READY: %s",
+  "screen.ultrasplosive.seeker.hint": "Arms in 5 s, blows after 60. Sneak-use to defuse.",
+  "entity.ultrasplosive.flying_nuke": "Fat Man",
+  "entity.ultrasplosive.nuke_seeker": "Fat Man Seeker",
+  "screen.ultrasplosive.seeker.section_mode": "MODE",
+  "screen.ultrasplosive.seeker.bouncer": "BOUNCER",
+  "screen.ultrasplosive.seeker.burrower": "BURROWER"
 }

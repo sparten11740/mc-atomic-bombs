@@ -423,3 +423,87 @@ function exportVariant(variant) {
 
 for (const variant of VARIANTS) exportVariant(variant);
 for (const warning of [...new Set(warnings)]) console.warn(`warning: ${warning}`);
+
+// --- Fat Man Seeker -----------------------------------------------------------------------------------------
+// The seeker is the regular bomb at a quarter size in a single block. Four models come out of it: with or without
+// its cradle (the placed block sits on the cradle; the live seeker, bouncing or burrowing, is drawn without it),
+// and with or without a drill on the nose (burrower mode).
+//
+// Groups left out of the bomb: console, lever_off, lever_on and panel. Everything else, display and lamp
+// included, is drawn as at rest; "pedestal" is the cradle.
+const SEEKER_SCALE = 0.25;
+const SEEKER_EXCLUDE = new Set(["console", "lever_off", "lever_on", "panel"]);
+const seekerPoint = value => [
+  8 + (value[0] - 16) * SEEKER_SCALE,
+  value[1] * SEEKER_SCALE,
+  8 + (value[2] + 20.25) * SEEKER_SCALE,
+];
+const FACE_EXTENTS = {
+  north: [0, 1], south: [0, 1], east: [2, 1], west: [2, 1], up: [0, 2], down: [0, 2],
+};
+/** A plain cube with one texture on every face, UVs sized to the face so nothing stretches. */
+function seekerCube(from, to, texture, rot = null) {
+  const faces = {};
+  for (const [direction, [u, v]] of Object.entries(FACE_EXTENTS)) {
+    faces[direction] = { uv: [0, 0, round(to[u] - from[u]), round(to[v] - from[v])], texture, rotation: 0 };
+  }
+  return { name: texture, group: "seeker", from, to, rot, faces, shade: true };
+}
+/**
+ * The burrower's drill: four tapering octagonal stages (a square and a 45 degree square each) on the nose's
+ * axis, reaching a few px beyond the block's north face. The drill texture's diagonal grooves read as a spiral.
+ */
+function seekerDrill() {
+  const center = seekerPoint([16, 17.5, -48]);
+  const stages = [[1.35, 1.1, -0.4], [1.0, -0.4, -1.5], [0.65, -1.5, -2.5], [0.3, -2.5, -3.4]];
+  return stages.flatMap(([half, back, front]) => {
+    const from = [center[0] - half, center[1] - half, front];
+    const to = [center[0] + half, center[1] + half, back];
+    const rot = { axis: "z", angle: 45, origin: [center[0], center[1], (front + back) / 2] };
+    return [seekerCube(from, to, "seeker_drill"), seekerCube(from, to, "seeker_drill", rot)];
+  });
+}
+
+function exportSeeker() {
+  const location = key => `ultrasplosive:block/${key.startsWith("seeker_") ? key : `nuke_${key}`}`;
+  const modelName = (cradle, drill) => `nuke_seeker${cradle ? "" : "_bare"}${drill ? "_drill" : ""}`;
+  for (const cradle of [true, false]) {
+    for (const drill of [false, true]) {
+      const body = cubes
+        .filter(cube => !SEEKER_EXCLUDE.has(cube.group) && (cradle || cube.group !== "pedestal"))
+        .map(cube => ({
+          ...cube,
+          from: seekerPoint(cube.from),
+          to: seekerPoint(cube.to),
+          rot: cube.rot ? { ...cube.rot, origin: seekerPoint(cube.rot.origin) } : null,
+        }));
+      const pieces = drill ? [...body, ...seekerDrill()] : body;
+      const elements = pieces.map(piece => toElement(piece, { right: false, upper: false, segment: 0 }));
+      const keys = new Set(elements.flatMap(element => Object.values(element.faces).map(face => face.texture.slice(1))));
+      const model = {
+        parent: "minecraft:block/block",
+        ambientocclusion: false,
+        textures: Object.fromEntries([["particle", location("body")], ...[...keys].sort().map(key => [key, location(key)])]),
+        elements,
+      };
+      writeFileSync(resolve(modelsDir, `${modelName(cradle, drill)}.json`), `${JSON.stringify(model, null, 2)}\n`);
+    }
+  }
+
+  const rotations = { north: 0, east: 90, south: 180, west: 270 };
+  const variants = {};
+  for (const [facing, rotation] of Object.entries(rotations)) {
+    for (const cradle of [true, false]) {
+      for (const mode of ["bouncer", "burrower"]) {
+        variants[`cradle=${cradle},facing=${facing},mode=${mode}`] = {
+          model: `ultrasplosive:block/${modelName(cradle, mode === "burrower")}`,
+          ...(rotation ? { y: rotation } : {}),
+        };
+      }
+    }
+  }
+  writeFileSync(resolve(blockstatesDir, "nuke_seeker.json"), `${JSON.stringify({ variants }, null, 2)}\n`);
+  console.log("nuke_seeker: 4 models (cradle / bare, with and without drill).");
+}
+
+exportSeeker();
