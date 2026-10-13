@@ -333,7 +333,9 @@ public final class NukeDetonation {
         Gloom gloom = new Gloom(center, settings.yield(), level.getGameTime(), duration);
         gloom.informNearby(level);
         GLOOMS.add(level, gloom);
-        int storm = (int) (STORM_BASE_TICKS + STORM_PER_YIELD_TICKS * settings.yield());
-        STORMS.add(level, new PendingStorm(level.getGameTime() + STORM_DELAY_TICKS, storm));
+        if (settings.storm()) {
+            int storm = (int) (STORM_BASE_TICKS + STORM_PER_YIELD_TICKS * settings.yield());
+            STORMS.add(level, new PendingStorm(level.getGameTime() + STORM_DELAY_TICKS, storm));
+        }
     }
 }

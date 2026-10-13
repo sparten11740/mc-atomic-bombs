@@ -16,14 +16,15 @@ import net.minecraft.util.Mth;
  * @param fires          Whether the blast ignites the surroundings.
  * @param crater         Whether the blast digs a crater (and fuses sand to glass).
  * @param falloutMinutes How long the Geiger counter keeps ticking afterwards; 0 disables it.
+ * @param storm          Whether the blast brews a thunderstorm once the cloud has risen.
  */
-public record NukeSettings(double yield, int fuseSeconds, boolean fires, boolean crater, int falloutMinutes) {
+public record NukeSettings(double yield, int fuseSeconds, boolean fires, boolean crater, int falloutMinutes, boolean storm) {
     public static final double MIN_YIELD = 0.25;
     public static final double MAX_YIELD = 3.0;
     public static final int MIN_FUSE = 1;
     public static final int MAX_FUSE = 60;
     public static final int MAX_FALLOUT = 10;
-    public static final NukeSettings DEFAULT = new NukeSettings(1.0, 10, true, true, 4);
+    public static final NukeSettings DEFAULT = new NukeSettings(1.0, 10, true, true, 4, true);
 
     public static final StreamCodec<RegistryFriendlyByteBuf, NukeSettings> STREAM_CODEC = StreamCodec.composite(
         ByteBufCodecs.DOUBLE, NukeSettings::yield,
@@ -31,6 +32,7 @@ public record NukeSettings(double yield, int fuseSeconds, boolean fires, boolean
         ByteBufCodecs.BOOL, NukeSettings::fires,
         ByteBufCodecs.BOOL, NukeSettings::crater,
         ByteBufCodecs.VAR_INT, NukeSettings::falloutMinutes,
+        ByteBufCodecs.BOOL, NukeSettings::storm,
         NukeSettings::new
     );
 
@@ -41,28 +43,33 @@ public record NukeSettings(double yield, int fuseSeconds, boolean fires, boolean
             Mth.clamp(fuseSeconds, MIN_FUSE, MAX_FUSE),
             fires,
             crater,
-            Mth.clamp(falloutMinutes, 0, MAX_FALLOUT)
+            Mth.clamp(falloutMinutes, 0, MAX_FALLOUT),
+            storm
         );
     }
 
     public NukeSettings withYield(double value) {
-        return new NukeSettings(value, fuseSeconds, fires, crater, falloutMinutes).clamped();
+        return new NukeSettings(value, fuseSeconds, fires, crater, falloutMinutes, storm).clamped();
     }
 
     public NukeSettings withFuseSeconds(int value) {
-        return new NukeSettings(yield, value, fires, crater, falloutMinutes).clamped();
+        return new NukeSettings(yield, value, fires, crater, falloutMinutes, storm).clamped();
     }
 
     public NukeSettings withFires(boolean value) {
-        return new NukeSettings(yield, fuseSeconds, value, crater, falloutMinutes);
+        return new NukeSettings(yield, fuseSeconds, value, crater, falloutMinutes, storm);
     }
 
     public NukeSettings withCrater(boolean value) {
-        return new NukeSettings(yield, fuseSeconds, fires, value, falloutMinutes);
+        return new NukeSettings(yield, fuseSeconds, fires, value, falloutMinutes, storm);
     }
 
     public NukeSettings withFalloutMinutes(int value) {
-        return new NukeSettings(yield, fuseSeconds, fires, crater, value).clamped();
+        return new NukeSettings(yield, fuseSeconds, fires, crater, value, storm).clamped();
+    }
+
+    public NukeSettings withStorm(boolean value) {
+        return new NukeSettings(yield, fuseSeconds, fires, crater, falloutMinutes, value);
     }
 
     /** Scales a distance that grows with the bomb's size. */
@@ -80,6 +87,7 @@ public record NukeSettings(double yield, int fuseSeconds, boolean fires, boolean
         tag.putBoolean("fires", fires);
         tag.putBoolean("crater", crater);
         tag.putInt("fallout", falloutMinutes);
+        tag.putBoolean("storm", storm);
         return tag;
     }
 
@@ -88,7 +96,9 @@ public record NukeSettings(double yield, int fuseSeconds, boolean fires, boolean
             return DEFAULT;
         }
         return new NukeSettings(
-            tag.getDouble("yield"), tag.getInt("fuse"), tag.getBoolean("fires"), tag.getBoolean("crater"), tag.getInt("fallout")
+            tag.getDouble("yield"), tag.getInt("fuse"), tag.getBoolean("fires"), tag.getBoolean("crater"), tag.getInt("fallout"),
+            // Bombs saved before the storm could be switched off always brewed one.
+            !tag.contains("storm") || tag.getBoolean("storm")
         ).clamped();
     }
 }

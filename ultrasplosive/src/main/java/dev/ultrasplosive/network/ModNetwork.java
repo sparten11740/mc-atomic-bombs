@@ -6,7 +6,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 /** Registers every payload under one protocol version. */
 public final class ModNetwork {
     /** Bump whenever a payload's wire format changes, so mismatched client and server refuse to connect. */
-    private static final String PROTOCOL = "1";
+    private static final String PROTOCOL = "2";
 
     /**
      * What the client does with the blast packets the server sends. The client entry point installs the real one;
