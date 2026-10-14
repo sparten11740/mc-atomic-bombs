@@ -1,27 +1,101 @@
 # Ultrasplosive
 
-The core mod. Adds the **Fat Man**, a 2x2x4 multiblock nuke.
+The core mod: the **Fat Man**, a 2×2×4 multiblock nuke, and everything that happens when it goes off.
 
-- Arm it with the lever; after the countdown it detonates with a flash, blast wave, mushroom cloud, crater (sand fuses to glass, water boils away like land), fires, black rain and radioactive fallout with a Geiger counter.
-- **Creative Fat Man** has a control panel for yield (0.25x-3x), fuse, fires, crater and fallout time.
-- **Fat Man Seeker** is a quarter-size Fat Man in a single block. Click it to open its control panel: tick Players,
-  Mobs or both, pick a mode, and press the red button. After 5 seconds it hunts the
-  nearest such target within 50 blocks, beeping faster as it closes in:
-  - **Bouncer** hops toward the target, aiming each hop at where the target will be when it lands. It can only
-    steer on the ground, so a well-timed sidestep makes it overshoot, and it ricochets off walls and ceilings.
-  - **Burrower** drills in nose first and tunnels under the surface, throwing up dirt, turns toward the target with
-    a limited turn rate, winds up under it (a burst of debris and a dig sound) and bursts out. If nothing is in reach
-    by then it dives again.
+![A mushroom cloud rising over a snowy taiga valley](../docs/screenshots/mushroom-cloud.jpg)
 
-  Once a matching target (creative players and whoever armed it included) is within 3 blocks it stops and counts
-  down for 2 seconds: if someone is still that close at the end it detonates, otherwise it stands down, waits 2 seconds
-  and chases again. It also goes off on its own 60 seconds after arming. Its blast is always the smallest Fat Man's
-  (0.25x, a crater of about 15 blocks). Its blast never brings a storm. Sneak-use it above ground to defuse it.
-- Optional [Supplementaries](https://modrinth.com/mod/supplementaries) integration: its cannon can fire either bomb.
+## The Fat Man
+
+Place it, throw the lever on its console and get clear: a siren wails while the display counts down from ten
+and the beacon lamps blink. Throw the lever again to disarm it. Redstone, fire, flint and steel, burning arrows
+and other explosions arm it too, and a cannon shell sets it off outright.
+
+<table>
+  <tr>
+    <td><img src="../docs/screenshots/fat-man.jpg" alt="The Fat Man resting on its cradle in a flowery meadow"></td>
+    <td><img src="../docs/screenshots/countdown.jpg" alt="An armed Fat Man showing 07 on its countdown display"></td>
+  </tr>
+</table>
+
+## The detonation
+
+A flash, a blast wave that throws dust across the landscape, a fireball that climbs into a mushroom cloud, and
+lightning in the stem. The countdown is only the beginning:
+
+- **Crater:** a 60-block bowl is torn out of the ground, with a raised rim, sand fused to glass and magma and lava at
+  its heart. Water in the way boils off like land; lakes and the sea then pour back in over the crater's sides.
+- **Fires:** the thermal pulse sets forests and grass alight out to 90 blocks and leaves burn shadows behind.
+- **Black rain:** the sky darkens under the cloud and a storm of black rain follows.
+- **Fallout:** a Geiger counter keeps ticking for minutes afterwards, and lingering means radiation sickness.
+
+<table>
+  <tr>
+    <td><img src="../docs/screenshots/blast-wave.jpg" alt="The blast wave raising a dome of condensation and a wall of dust"></td>
+    <td><img src="../docs/screenshots/fireball.jpg" alt="The fireball climbing into a mushroom cloud"></td>
+  </tr>
+  <tr>
+    <td><img src="../docs/screenshots/crater.jpg" alt="The crater from above, magma at its centre and water pouring in"></td>
+    <td><img src="../docs/screenshots/black-rain.jpg" alt="Black rain falling under the darkened sky"></td>
+  </tr>
+</table>
+
+![Inside the crater: magma, lava and waterfalls under a burning rim](../docs/screenshots/crater-floor.jpg)
+
+## Creative Fat Man
+
+The same bomb in pink and black, with a control panel where the lever was: yield from 0.25× to 3×, fuse, fires,
+crater and fallout time, and the big red button.
+
+<table>
+  <tr>
+    <td><img src="../docs/screenshots/creative-fat-man.jpg" alt="The Creative Fat Man in a meadow"></td>
+    <td><img src="../docs/screenshots/creative-panel.jpg" alt="The Creative Fat Man's control panel"></td>
+  </tr>
+</table>
+
+## Fat Man Seeker
+
+A quarter-size Fat Man in a single block that hunts. Click it to open its panel, tick **Players**, **Mobs** or both,
+pick a mode and press the red button. Every option has a picture, so it works for players who cannot read yet.
+
+<table>
+  <tr>
+    <td><img src="../docs/screenshots/seekers.jpg" alt="A burrower with its drill and a bouncer, side by side"></td>
+    <td><img src="../docs/screenshots/seeker-panel.jpg" alt="The seeker's control panel"></td>
+  </tr>
+</table>
+
+After 5 seconds it hunts the nearest target within 50 blocks, beeping faster as it closes in:
+
+- **Bouncer** hops toward the target, aiming each hop at where the target will be when it lands. It can only steer
+  on the ground, so a well-timed sidestep makes it overshoot, and it ricochets off walls and ceilings.
+- **Burrower** drills in nose first and tunnels under the surface, throwing up dirt as it turns toward the target,
+  winds up underneath it with a burst of debris and bursts out. If nothing is in reach by then, it dives again.
+
+<table>
+  <tr>
+    <td><img src="../docs/screenshots/bouncer.jpg" alt="A bouncer mid-hop against the sky"></td>
+    <td><img src="../docs/screenshots/burrower.jpg" alt="A burrower bursting out of the ground next to a cow"></td>
+  </tr>
+</table>
+
+Once a target (creative players and whoever armed it included) is within 3 blocks, it stops and counts down for
+2 seconds. If someone is still that close at the end, it goes off; otherwise it stands down, waits 2 seconds and
+chases again. It also goes off on its own 60 seconds after arming. Its blast is the smallest Fat Man's (0.25×, a
+crater of about 15 blocks) and never brings a storm. Sneak-use it above ground to defuse it.
+
+## Supplementaries
+
+With [Supplementaries](https://modrinth.com/mod/supplementaries) installed, its cannon can fire either Fat Man, which
+detonates wherever it lands.
+
+![A Supplementaries cannon firing a Fat Man](../docs/screenshots/cannon.jpg)
+
+Big cannon instead? See the [Create Big Cannons add-on](../ultrasplosive-cbc/README.md).
 
 ## Requirements
 
-Minecraft 1.21.1, NeoForge 21.1.248+.
+Minecraft 1.21.1, NeoForge 21.1.248+. Supplementaries is optional.
 
 ## Development
 
@@ -29,4 +103,5 @@ Minecraft 1.21.1, NeoForge 21.1.248+.
 ./gradlew :ultrasplosive:runClient
 ```
 
-Models and audio are generated from sources in [`tools/`](tools/README.md). Sound credits: [`AUDIO_CREDITS.md`](AUDIO_CREDITS.md).
+Models and audio are generated from sources in [`tools/`](tools/README.md). Sound credits:
+[`AUDIO_CREDITS.md`](AUDIO_CREDITS.md). Screenshots live in [`docs/screenshots`](../docs/screenshots).
