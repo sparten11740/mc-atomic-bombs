@@ -294,7 +294,7 @@ const retexture = (piece, from, to) => ({
 mkdirSync(modelsDir, { recursive: true });
 mkdirSync(blockstatesDir, { recursive: true });
 for (const file of readdirSync(modelsDir)) {
-  if (/^(creative_)?nuke_(segment|countdown|lever)_.*\.json$|^(creative_)?nuke_inventory\.json$/.test(file)) {
+  if (/^(creative_)?nuke_(segment|countdown|lever)_.*\.json$|^(creative_)?nuke_(inventory|flying)\.json$/.test(file)) {
     unlinkSync(resolve(modelsDir, file));
   }
 }
@@ -390,6 +390,21 @@ function exportVariant(variant) {
     firstperson_righthand: { rotation: [0, 225, 0], translation: [0, 2, 0], scale: [0.4, 0.4, 0.4] },
     thirdperson_righthand: { rotation: [75, 225, 0], translation: [0, 2, 0], scale: [0.35, 0.35, 0.35] },
   }));
+
+  // --- flying model: the bomb in flight (fired from a cannon), half size, without its cradle -------------------
+  // One model centred on the block, nose toward -z; FlyingNukeRenderer turns it along the flight path.
+  const FLYING_SCALE = 0.5;
+  const flyingElements = include.filter(cube => cube.group !== "lever_on" && cube.group !== "pedestal").map(cube => {
+    const scale = value => [
+      8 + (value[0] - 16) * FLYING_SCALE,
+      8 + (value[1] - 17.5) * FLYING_SCALE,
+      8 + (value[2] + 20.25) * FLYING_SCALE,
+    ];
+    const piece = { ...cube, from: scale(cube.from), to: scale(cube.to) };
+    if (cube.rot) piece.rot = { ...cube.rot, origin: scale(cube.rot.origin) };
+    return toElement(piece, { right: false, upper: false, segment: 0 });
+  });
+  writeFileSync(resolve(modelsDir, `${prefix}_flying.json`), modelJson(flyingElements, keysOf(flyingElements)));
 
   // --- blockstate -------------------------------------------------------------------------------------------
   const rotations = { north: 0, east: 90, south: 180, west: 270 };

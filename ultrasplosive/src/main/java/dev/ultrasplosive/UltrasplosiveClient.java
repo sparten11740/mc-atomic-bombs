@@ -47,6 +47,7 @@ public final class UltrasplosiveClient {
         });
         modEventBus.addListener(ClientParticles::onRegisterParticleProviders);
         modEventBus.addListener(UltrasplosiveClient::onRegisterRenderers);
+        modEventBus.addListener(FlyingNukeRenderer::onRegisterModels);
         NeoForge.EVENT_BUS.addListener(BlastEffectsClient::onCameraAngles);
         NeoForge.EVENT_BUS.addListener(BlastEffectsClient::onRenderGui);
         NeoForge.EVENT_BUS.addListener(BlastEffectsClient::onPlaySound);

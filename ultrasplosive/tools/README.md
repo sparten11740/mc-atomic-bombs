@@ -12,7 +12,8 @@ node ultrasplosive/tools/export_nuke_models.mjs
 
 The exporter cuts every cube at the 16 px block boundaries of the 2x2x4 multiblock, writes one model per
 block into `assets/ultrasplosive/models/block/nuke_segment_*.json`, the countdown overlays
-(`nuke_countdown_<seconds>_*.json`), the inventory model and `blockstates/nuke.json`.
+(`nuke_countdown_<seconds>_*.json`), the inventory model, the flying model (the bomb in flight from a cannon,
+without its cradle) and `blockstates/nuke.json`.
 
 Model space: the anchor block is x 0..16, y 0..16, z 0..16; "right" blocks are at x 16..32, "upper" blocks at
 y 16..32 and segment *s* at z -16s..-16s+16, so the nose points toward -z.
