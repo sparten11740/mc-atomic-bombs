@@ -215,7 +215,8 @@ public final class CreativeNukeScreen extends Screen {
             status = Component.translatable("screen.ultrasplosive.creative_nuke.safe").getString();
             color = COLOR_GREEN_DARK;
         }
-        int statusX = x0 + PANEL_W - 18 - 76 - 8 - font.width(status);
+        // Right-aligned in the title bar, clear of the title and of the close button.
+        int statusX = x0 + PANEL_W - BORDER - 24 - font.width(status);
         graphics.drawString(font, status, statusX, y0 + BORDER + 8, color, true);
 
         // Footer: what this yield actually does, in blocks.

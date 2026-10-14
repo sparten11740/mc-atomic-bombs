@@ -25,7 +25,7 @@
   "screen.ultrasplosive.creative_nuke.safe": "STATUS: SAFE",
   "screen.ultrasplosive.creative_nuke.armed": "ARMED  T-%s s",
   "screen.ultrasplosive.creative_nuke.footer": "crater r%s d%s · blast wave %s · fires to %s blocks",
-  "screen.ultrasplosive.creative_nuke.hint": "Settings apply instantly. Redstone, fire and flint still arm it.",
+  "screen.ultrasplosive.creative_nuke.hint": "Applies instantly. Redstone, fire and flint arm it too.",
   "screen.ultrasplosive.seeker": "Fat Man Seeker control panel",
   "screen.ultrasplosive.seeker.title": "FAT MAN SEEKER  //  TARGETING",
   "screen.ultrasplosive.seeker.section_target": "TARGETS",
