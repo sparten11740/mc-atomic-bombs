@@ -193,10 +193,13 @@ public final class NukeCloudParticle extends TextureSheetParticle {
         return sky << 20 | block << 4;
     }
 
+    // NeoForge culls particles against this box; vanilla, and so Fabric, does not cull them.
+    //? if neoforge {
     @Override
     public AABB getRenderBoundingBox(float partialTicks) {
         return renderBox;
     }
+    //?}
 
     @Override
     public ParticleRenderType getRenderType() {

@@ -241,10 +241,13 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
         return modelX >= 26.5 && modelY >= 11.5 && modelY <= 23.5 && modelZ >= -7 && modelZ <= 2;
     }
 
+    // NeoForge's hook for something setting the block alight; Fabric has none.
+    //? if neoforge {
     @Override
     public void onCaughtFire(BlockState state, Level level, BlockPos pos, @Nullable Direction face, @Nullable LivingEntity igniter) {
         ignite(level, pos, state);
     }
+    //?}
 
     /**
      * Like TNT, a burning projectile arms the bomb. Anything heavy and fast, a cannon shell rather than an arrow,

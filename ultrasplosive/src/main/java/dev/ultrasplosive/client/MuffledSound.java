@@ -42,10 +42,13 @@ final class MuffledSound implements SoundInstance {
         return original.getSound();
     }
 
+    // NeoForge lets a sound supply its own audio stream; vanilla, and so Fabric, always opens the sound file.
+    //? if neoforge {
     @Override
     public CompletableFuture<AudioStream> getStream(SoundBufferLibrary soundBuffers, Sound sound, boolean looping) {
         return original.getStream(soundBuffers, sound, looping);
     }
+    //?}
 
     @Override
     public SoundSource getSource() {

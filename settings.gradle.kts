@@ -22,7 +22,7 @@ stonecutter {
             version("$minecraft-$loader", minecraft).buildscript = "build.$loader.gradle.kts"
         }
 
-        target("1.21.1", "neoforge")
+        target("1.21.1", "neoforge", "fabric")
 
         vcsVersion = "1.21.1-neoforge"
     }
