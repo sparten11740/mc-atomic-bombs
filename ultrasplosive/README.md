@@ -95,13 +95,17 @@ Big cannon instead? See the [Create Big Cannons add-on](../ultrasplosive-cbc/REA
 
 ## Requirements
 
-Minecraft 1.21.1 with NeoForge 21.1.248+, or with Fabric Loader 0.16.14+ and Fabric API. Supplementaries is optional.
+- Minecraft 1.21.1 with NeoForge 21.1.248+, or with Fabric Loader 0.16.14+ and Fabric API. Supplementaries is optional.
+- Minecraft 26.2 with NeoForge 26.2.0.93+, or with Fabric Loader 0.18.4+ and Fabric API. Supplementaries has no 26.2
+  release yet, so the cannon support is left out of these builds.
 
 ## Development
 
 ```sh
 ./gradlew :ultrasplosive:1.21.1-neoforge:runClient
 ./gradlew :ultrasplosive:1.21.1-fabric:runClient
+./gradlew :ultrasplosive:26.2-neoforge:runClient
+./gradlew :ultrasplosive:26.2-fabric:runClient
 ```
 
 Models and audio are generated from sources in [`tools/`](tools/README.md). Sound credits:
