@@ -8,19 +8,17 @@
   "environment": "*",
   "entrypoints": {
     "main": ["dev.ultrasplosive.platform.fabric.FabricEntrypoint"],
-    "client": ["dev.ultrasplosive.platform.fabric.FabricClientEntrypoint"],
-    "supplementaries:register_fire_behaviors": ["dev.ultrasplosive.platform.fabric.SupplementariesHook"]
+    "client": ["dev.ultrasplosive.platform.fabric.FabricClientEntrypoint"]<% if (with_supplementaries) { %>,
+    "supplementaries:register_fire_behaviors": ["dev.ultrasplosive.platform.fabric.SupplementariesHook"]<% } %>
   },
-  "mixins": [
-    "${mod_id}-fabric.mixins.json"
-  ],
+  "mixins": [<%= mixin_configs.collect { '"' + it + '"' }.join(", ") %>],
   "depends": {
     "fabricloader": ">=${fabric_loader_min_version}",
     "fabric-api": ">=${fabric_api_version}",
     "minecraft": "${minecraft_version_range}",
     "java": ">=${java_version}"
-  },
+  }<% if (with_supplementaries) { %>,
   "suggests": {
     "supplementaries": "*"
-  }
+  }<% } %>
 }

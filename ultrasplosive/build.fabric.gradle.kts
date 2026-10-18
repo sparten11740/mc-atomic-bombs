@@ -1,7 +1,8 @@
 // Builds one Fabric node of the Stonecutter tree (versions/<minecraft>-fabric); see stonecutter.gradle.kts.
 plugins {
     `java-library`
-    id("fabric-loom")
+    // Applies Fabric Loom: the remapping variant up to 1.21.x, the plain one for the unobfuscated 26.x releases.
+    id("dev.kikugie.loom-back-compat")
 }
 
 // Each property is read from the gradle.properties that declares it: this build's own (Minecraft and loader versions),
@@ -14,6 +15,13 @@ fun repoProp(name: String) = rootProject.property(name).toString()
 val modId = treeProp("mod_id")
 val minecraft = prop("minecraft_version")
 val treeDir = parent!!.projectDir
+// Supplementaries is only compiled against on the versions it has a release for (the same check as the
+// `supplementaries` constant in stonecutter.gradle.kts).
+val withSupplementaries = hasProperty("supplementaries_modrinth_id")
+// The mixin configs this build ships: the one both loaders share (on versions that have one) and the loader's own.
+val mixinConfigs = listOf("$modId.mixins.json", "$modId-fabric.mixins.json").filter { config ->
+    listOf("main", prop("version_sources")).any { treeDir.resolve("src/$it/resources/$config").exists() }
+}
 
 version = "${treeProp("mod_version")}+$minecraft-fabric"
 group = treeProp("mod_group_id")
@@ -23,7 +31,7 @@ base {
 }
 
 // Every mod's jar lands in the root build/libs, which is also the UltrasplosiveTest share players fetch from.
-tasks.remapJar {
+loomx.modJar {
     destinationDirectory = rootProject.layout.buildDirectory.dir("libs")
 }
 
@@ -31,9 +39,16 @@ java {
     toolchain.languageVersion = JavaLanguageVersion.of(prop("java_version").toInt())
 }
 
-// The other loader's half of the mod (its entry points, event wiring and mixins) is left out of this build.
 sourceSets.main {
+    // The other loader's half of the mod (its entry points, event wiring and mixins) is left out of this build.
     java.exclude("dev/ultrasplosive/platform/neoforge/**")
+    // What differs too much between Minecraft versions for inline conditions (mixins, renderers): one copy per range.
+    java.srcDir(treeDir.resolve("src/${prop("version_sources")}/java"))
+    resources.srcDir(treeDir.resolve("src/${prop("version_sources")}/resources"))
+    if (!withSupplementaries) {
+        java.exclude("dev/ultrasplosive/compat/supplementaries/SupplementariesCompat.java")
+        java.exclude("dev/ultrasplosive/platform/fabric/SupplementariesHook.java")
+    }
 }
 
 repositories {
@@ -47,10 +62,13 @@ repositories {
 
 dependencies {
     minecraft("com.mojang:minecraft:$minecraft")
-    mappings(loom.layered {
-        officialMojangMappings()
-        parchment("org.parchmentmc.data:parchment-${prop("parchment_minecraft_version")}:${prop("parchment_mappings_version")}@zip")
-    })
+    // Releases from 26.1 on ship with Mojang's names; older ones are mapped to them, with Parchment's parameter names.
+    if (!project.loomx.isUnobfuscated) {
+        mappings(loom.layered {
+            officialMojangMappings()
+            parchment("org.parchmentmc.data:parchment-${prop("parchment_minecraft_version")}:${prop("parchment_mappings_version")}@zip")
+        })
+    }
     modImplementation("net.fabricmc:fabric-loader:${prop("fabric_loader_version")}")
     modImplementation("net.fabricmc.fabric-api:fabric-api:${prop("fabric_api_version")}")
     // @Nullable, which NeoForge brings along and Fabric does not.
@@ -58,8 +76,10 @@ dependencies {
 
     // Optional integrations: compiled against, never bundled or required. The code that uses them only loads when
     // the other mod is installed.
-    modCompileOnly("maven.modrinth:supplementaries:${prop("supplementaries_modrinth_id")}")
-    modCompileOnly("maven.modrinth:moonlight:${prop("moonlight_modrinth_id")}")
+    if (withSupplementaries) {
+        modCompileOnly("maven.modrinth:supplementaries:${prop("supplementaries_modrinth_id")}")
+        modCompileOnly("maven.modrinth:moonlight:${prop("moonlight_modrinth_id")}")
+    }
 }
 
 loom {
@@ -83,6 +103,8 @@ val generateModMetadata = tasks.register<ProcessResources>("generateModMetadata"
         "fabric_api_version" to prop("fabric_api_version").substringBefore('+'),
         "minecraft_version_range" to prop("minecraft_version_range"),
         "java_version" to prop("java_version"),
+        "with_supplementaries" to withSupplementaries,
+        "mixin_configs" to mixinConfigs,
     )
     inputs.properties(properties)
     expand(properties)

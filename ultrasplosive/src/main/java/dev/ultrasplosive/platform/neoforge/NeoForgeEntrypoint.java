@@ -1,6 +1,7 @@
 package dev.ultrasplosive.platform.neoforge;
 
 import dev.ultrasplosive.Ultrasplosive;
+//? if supplementaries
 import dev.ultrasplosive.compat.supplementaries.SupplementariesCompat;
 import dev.ultrasplosive.network.ModNetwork;
 import dev.ultrasplosive.platform.Payloads;
@@ -64,10 +65,12 @@ public final class NeoForgeEntrypoint {
         });
         NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, event -> Ultrasplosive.onServerStopped());
 
+        //? if supplementaries {
         // Optional integrations: their classes are only touched when the other mod is actually there.
         if (Platform.isModLoaded(SupplementariesCompat.MOD_ID)) {
             SupplementariesHook.register();
         }
+        //?}
     }
 
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {
