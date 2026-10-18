@@ -11,6 +11,10 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+//? if >=1.21.6 {
+/*import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+*///?}
 
 /**
  * Lives in the anchor block of a creative Fat Man. Holds the control panel's settings and the real countdown,
@@ -45,11 +49,27 @@ public class CreativeNukeBlockEntity extends BlockEntity {
 
     private void sync() {
         setChanged();
-        if (level != null && !level.isClientSide) {
+        if (level != null && !level.isClientSide()) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
         }
     }
 
+    //? if >=1.21.6 {
+    /*// Values are read and written through the level's value storage; the settings keep their NBT form as a child.
+    @Override
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        output.store("settings", CompoundTag.CODEC, settings.save(new CompoundTag()));
+        output.putInt("remaining", remainingSeconds);
+    }
+
+    @Override
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        settings = input.read("settings", CompoundTag.CODEC).map(NukeSettings::load).orElse(NukeSettings.DEFAULT);
+        remainingSeconds = input.getIntOr("remaining", 0);
+    }
+    *///?} else {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
@@ -63,12 +83,11 @@ public class CreativeNukeBlockEntity extends BlockEntity {
         settings = NukeSettings.load(tag);
         remainingSeconds = tag.getInt("remaining");
     }
+    //?}
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        saveAdditional(tag, registries);
-        return tag;
+        return saveCustomOnly(registries);
     }
 
     @Override

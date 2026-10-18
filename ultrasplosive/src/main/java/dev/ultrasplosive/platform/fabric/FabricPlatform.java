@@ -5,6 +5,7 @@ import dev.ultrasplosive.platform.Platform;
 import dev.ultrasplosive.platform.Registered;
 import dev.ultrasplosive.platform.fabric.mixin.FireBlockInvoker;
 import java.nio.file.Path;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -38,10 +39,16 @@ final class FabricPlatform implements Platform.Services {
 
     @Override
     @SuppressWarnings("unchecked")
-    public <R, T extends R> Registered<R, T> register(ResourceKey<? extends Registry<R>> registry, String name, Supplier<T> factory) {
+    public <R, T extends R> Registered<R, T> register(
+        ResourceKey<? extends Registry<R>> registry, String name, Function<ResourceKey<R>, T> factory) {
+        //? if >=1.21.11 {
+        /*Registry<R> target = (Registry<R>) BuiltInRegistries.REGISTRY.getValue(registry.identifier());
+        *///?} else {
         Registry<R> target = (Registry<R>) BuiltInRegistries.REGISTRY.get(registry.location());
-        T value = factory.get();
-        Holder<R> holder = Registry.registerForHolder(target, ResourceLocation.fromNamespaceAndPath(Ultrasplosive.MOD_ID, name), value);
+        //?}
+        ResourceKey<R> key = ResourceKey.create(registry, ResourceLocation.fromNamespaceAndPath(Ultrasplosive.MOD_ID, name));
+        T value = factory.apply(key);
+        Holder<R> holder = Registry.registerForHolder(target, key, value);
         return new Registered<>() {
             @Override
             public T get() {

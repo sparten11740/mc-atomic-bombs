@@ -71,6 +71,10 @@ public final class DevAutoJoin {
         LOGGER.info("Auto-joining world '{}' as configured in {}", world, file);
         // Deferred to the next frame: connecting right here would load the world inside the title screen's own
         // setScreen, which then finishes by putting the title screen over the loading screen.
+        //? if >=1.21.6 {
+        /*minecraft.schedule(() -> QuickPlay.connect(minecraft, new GameConfig.QuickPlaySinglePlayerData(world), RealmsClient.getOrCreate(minecraft)));
+        *///?} else {
         minecraft.tell(() -> QuickPlay.connect(minecraft, new GameConfig.QuickPlayData(null, world, null, null), RealmsClient.create(minecraft)));
+        //?}
     }
 }

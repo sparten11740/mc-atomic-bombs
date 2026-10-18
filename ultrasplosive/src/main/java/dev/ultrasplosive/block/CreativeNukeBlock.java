@@ -2,6 +2,7 @@ package dev.ultrasplosive.block;
 
 import com.mojang.serialization.MapCodec;
 import dev.ultrasplosive.detonation.NukeSettings;
+import dev.ultrasplosive.util.Interactions;
 import io.netty.buffer.ByteBuf;
 import java.util.function.Consumer;
 import java.util.function.IntFunction;
@@ -96,10 +97,10 @@ public final class CreativeNukeBlock extends NukeBlock implements EntityBlock {
         if (!isArmingConsoleHit(state, pos, hitResult.getLocation())) {
             return InteractionResult.PASS;
         }
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             panelOpener.accept(anchorPos(pos, state));
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return Interactions.success(level);
     }
 
     /** Applies a request from the control panel screen; called on the server after validation. */

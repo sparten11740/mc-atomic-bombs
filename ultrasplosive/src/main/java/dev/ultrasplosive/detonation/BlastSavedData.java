@@ -2,11 +2,17 @@ package dev.ultrasplosive.detonation;
 
 import dev.ultrasplosive.detonation.terrain.CraterDestruction;
 import dev.ultrasplosive.radiation.FalloutGeiger;
-import net.minecraft.core.HolderLookup;
+import dev.ultrasplosive.util.Nbt;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
+//? if >=1.21.5 {
+/*import dev.ultrasplosive.Ultrasplosive;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.saveddata.SavedDataType;
+*///?} else {
+import net.minecraft.core.HolderLookup;
+//?}
 
 /**
  * Keeps a level's unfinished blast work across a save and restart: craters still being dug, fallout still
@@ -15,6 +21,7 @@ import net.minecraft.world.level.saveddata.SavedData;
  * are over within a minute or two and would make no sense replayed.
  */
 public final class BlastSavedData extends SavedData {
+    //? if <1.21.5
     private static final String NAME = "ultrasplosive_blasts";
     private final ServerLevel level;
 
@@ -24,27 +31,43 @@ public final class BlastSavedData extends SavedData {
 
     /** Loads the level's saved blast work (if any) back into the running task lists as the level comes up. */
     public static void onLevelLoad(ServerLevel level) {
+        //? if >=1.21.5 {
+        /*// The data belongs to this level, so it gets a type of its own whose codec loads into the level.
+        level.getDataStorage().computeIfAbsent(new SavedDataType<>(
+            ResourceLocation.fromNamespaceAndPath(Ultrasplosive.MOD_ID, "blasts"),
+            () -> new BlastSavedData(level),
+            CompoundTag.CODEC.xmap(tag -> new BlastSavedData(level).restore(tag), data -> data.write(new CompoundTag())),
+            null
+        ));
+        *///?} else {
         level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(
             () -> new BlastSavedData(level),
             (tag, registries) -> new BlastSavedData(level).restore(tag),
             null
         ), NAME);
+        //?}
     }
 
     private BlastSavedData restore(CompoundTag tag) {
-        CraterDestruction.load(level, tag.getList("craters", Tag.TAG_COMPOUND));
-        FalloutGeiger.load(level, tag.getList("fallout", Tag.TAG_COMPOUND));
-        NukeDetonation.load(level, tag.getCompound("detonation"));
+        CraterDestruction.load(level, Nbt.getCompounds(tag, "craters"));
+        FalloutGeiger.load(level, Nbt.getCompounds(tag, "fallout"));
+        NukeDetonation.load(level, Nbt.getCompound(tag, "detonation"));
         return this;
     }
 
-    @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    private CompoundTag write(CompoundTag tag) {
         tag.put("craters", CraterDestruction.save(level));
         tag.put("fallout", FalloutGeiger.save(level));
         tag.put("detonation", NukeDetonation.save(level));
         return tag;
     }
+
+    //? if <1.21.5 {
+    @Override
+    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        return write(tag);
+    }
+    //?}
 
     /** The work changes every tick while it runs, so the snapshot is always taken fresh when the level saves. */
     @Override

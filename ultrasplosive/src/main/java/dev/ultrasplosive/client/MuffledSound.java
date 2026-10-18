@@ -27,9 +27,15 @@ final class MuffledSound implements SoundInstance {
     }
 
     @Override
+    //? if >=1.21.11 {
+    /*public ResourceLocation getIdentifier() {
+        return original.getIdentifier();
+    }
+    *///?} else {
     public ResourceLocation getLocation() {
         return original.getLocation();
     }
+    //?}
 
     @Nullable
     @Override
@@ -37,6 +43,7 @@ final class MuffledSound implements SoundInstance {
         return original.resolve(manager);
     }
 
+    @Nullable
     @Override
     public Sound getSound() {
         return original.getSound();

@@ -6,6 +6,7 @@ import dev.ultrasplosive.detonation.NukeDetonation;
 import dev.ultrasplosive.detonation.NukeSettings;
 import dev.ultrasplosive.registry.ModBlocks;
 import dev.ultrasplosive.registry.ModEntities;
+import dev.ultrasplosive.util.Interactions;
 import java.util.Comparator;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -31,6 +32,12 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+//? if >=1.21.2
+/*import net.minecraft.world.entity.EntitySpawnReason;*/
+//? if >=1.21.6 {
+/*import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+*///?}
 
 /**
  * An armed Fat Man Seeker: a small bomb that hunts players, mobs or both, by bouncing ({@link BounceMotor}) or
@@ -97,7 +104,11 @@ public class SeekerBomb extends Entity {
 
     /** Turns an idle seeker block into a live one. */
     public static void activate(ServerLevel level, BlockPos pos, Direction facing, SeekerTarget target, SeekerMode mode) {
+        //? if >=1.21.2 {
+        /*SeekerBomb bomb = ModEntities.SEEKER.get().create(level, EntitySpawnReason.TRIGGERED);
+        *///?} else {
         SeekerBomb bomb = ModEntities.SEEKER.get().create(level);
+        //?}
         if (bomb == null) {
             return;
         }
@@ -123,6 +134,25 @@ public class SeekerBomb extends Entity {
         builder.define(DATA_MODE, (byte) 0);
     }
 
+    //? if >=1.21.6 {
+    /*@Override
+    protected void readAdditionalSaveData(ValueInput input) {
+        entityData.set(DATA_TARGET, (byte) new SeekerTarget(input.getIntOr("targets", 0)).mask());
+        entityData.set(DATA_MODE, (byte) SeekerMode.byOrdinal(input.getIntOr("mode", 0)).ordinal());
+        armingTicks = input.getIntOr("arming", 0);
+        lifeTicks = input.getIntOr("life", LIFETIME_TICKS);
+        // A reloaded seeker starts its motor afresh: a buried burrower simply carries on tunnelling.
+        motor = null;
+    }
+
+    @Override
+    protected void addAdditionalSaveData(ValueOutput output) {
+        output.putInt("targets", getTarget().mask());
+        output.putInt("mode", getMode().ordinal());
+        output.putInt("arming", armingTicks);
+        output.putInt("life", lifeTicks);
+    }
+    *///?} else {
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         entityData.set(DATA_TARGET, (byte) new SeekerTarget(tag.getInt("targets")).mask());
@@ -140,6 +170,7 @@ public class SeekerBomb extends Entity {
         tag.putInt("arming", armingTicks);
         tag.putInt("life", lifeTicks);
     }
+    //?}
 
     @Override
     public boolean isPickable() {
@@ -153,23 +184,36 @@ public class SeekerBomb extends Entity {
 
     /** Sneak-use defuses it (and hands the seeker back); anything else does nothing. */
     @Override
+    //? if >=26.1 {
+    /*public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
+    *///?} else {
     public InteractionResult interact(Player player, InteractionHand hand) {
+    //?}
         if (!player.isSecondaryUseActive() || noPhysics) {
             return InteractionResult.PASS;
         }
         if (level() instanceof ServerLevel level && !isRemoved()) {
             level.playSound(null, this, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 0.8F, 1.4F);
             if (!player.isCreative()) {
+                //? if >=1.21.2 {
+                /*spawnAtLocation(level, getPickResult());
+                *///?} else {
                 spawnAtLocation(getPickResult());
+                //?}
             }
             discard();
         }
-        return InteractionResult.sidedSuccess(level().isClientSide);
+        return Interactions.success(level());
     }
 
     @Override
+    //? if >=1.21.2 {
+    /*public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        if (!isRemoved() && source.is(DamageTypeTags.IS_EXPLOSION)) {
+    *///?} else {
     public boolean hurt(DamageSource source, float amount) {
         if (level() instanceof ServerLevel level && !isRemoved() && source.is(DamageTypeTags.IS_EXPLOSION)) {
+    //?}
             // Sympathetic detonation, like the full-size bomb.
             detonate(level);
             return true;

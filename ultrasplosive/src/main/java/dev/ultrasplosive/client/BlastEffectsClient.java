@@ -80,8 +80,12 @@ public final class BlastEffectsClient {
             return sound;
         }
         SoundSource source = sound.getSource();
-        if (source == SoundSource.MUSIC || source == SoundSource.RECORDS
-            || sound.getLocation().equals(ModSounds.NUKE_TINNITUS.get().getLocation())) {
+        //? if >=1.21.11 {
+        /*boolean tinnitus = sound.getIdentifier().equals(ModSounds.NUKE_TINNITUS.get().location());
+        *///?} else {
+        boolean tinnitus = sound.getLocation().equals(ModSounds.NUKE_TINNITUS.get().getLocation());
+        //?}
+        if (source == SoundSource.MUSIC || source == SoundSource.RECORDS || tinnitus) {
             return sound;
         }
         float remaining = Math.min(1.0F, (deafUntil - level.getGameTime()) / (float) DEAFEN_TICKS);

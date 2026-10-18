@@ -13,6 +13,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Sent by the seeker's control panel: its targets and mode as set, and whether to arm it now. The server ignores
@@ -36,9 +37,11 @@ public record SeekerPanelPayload(BlockPos pos, SeekerTarget target, SeekerMode m
     }
 
     static void handle(SeekerPanelPayload payload, ServerPlayer player) {
-        ServerLevel level = player.serverLevel();
+        if (!(player.level() instanceof ServerLevel level)) {
+            return;
+        }
         BlockPos pos = payload.pos();
-        if (!level.isLoaded(pos) || player.distanceToSqr(pos.getCenter()) > MAX_REACH * MAX_REACH) {
+        if (!level.isLoaded(pos) || player.distanceToSqr(Vec3.atCenterOf(pos)) > MAX_REACH * MAX_REACH) {
             return;
         }
         BlockState state = level.getBlockState(pos);

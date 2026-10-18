@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -53,8 +54,9 @@ final class NeoForgePlatform implements Platform.Services {
     }
 
     @Override
-    public <R, T extends R> Registered<R, T> register(ResourceKey<? extends Registry<R>> registry, String name, Supplier<T> factory) {
-        DeferredHolder<R, T> holder = registerFor(registry).register(name, factory);
+    public <R, T extends R> Registered<R, T> register(
+        ResourceKey<? extends Registry<R>> registry, String name, Function<ResourceKey<R>, T> factory) {
+        DeferredHolder<R, T> holder = registerFor(registry).register(name, id -> factory.apply(ResourceKey.create(registry, id)));
         return new Registered<>() {
             @Override
             public T get() {

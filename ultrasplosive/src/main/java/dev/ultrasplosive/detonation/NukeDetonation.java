@@ -11,6 +11,7 @@ import dev.ultrasplosive.network.BlastGloomPayload;
 import dev.ultrasplosive.platform.Platform;
 import dev.ultrasplosive.radiation.FalloutGeiger;
 import dev.ultrasplosive.registry.ModSounds;
+import dev.ultrasplosive.util.Nbt;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -21,7 +22,6 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -123,7 +123,11 @@ public final class NukeDetonation {
             if (level.getGameTime() < dueGameTime) {
                 return false;
             }
+            //? if >=26.1 {
+            /*level.getServer().setWeatherParameters(0, durationTicks, true, true);
+            *///?} else {
             level.setWeatherParameters(0, durationTicks, true, true);
+            //?}
             return true;
         }
     }
@@ -168,22 +172,16 @@ public final class NukeDetonation {
     }
 
     static void load(ServerLevel level, CompoundTag tag) {
-        ListTag queued = tag.getList("queued", Tag.TAG_COMPOUND);
-        for (int i = 0; i < queued.size(); i++) {
-            CompoundTag bomb = queued.getCompound(i);
-            QUEUED.add(level, new Queued(new Vec3(bomb.getDouble("x"), bomb.getDouble("y"), bomb.getDouble("z")),
-                NukeSettings.load(bomb.getCompound("settings"))));
+        for (CompoundTag bomb : Nbt.getCompounds(tag, "queued")) {
+            Vec3 at = new Vec3(Nbt.getDouble(bomb, "x"), Nbt.getDouble(bomb, "y"), Nbt.getDouble(bomb, "z"));
+            QUEUED.add(level, new Queued(at, NukeSettings.load(Nbt.getCompound(bomb, "settings"))));
         }
-        ListTag storms = tag.getList("storms", Tag.TAG_COMPOUND);
-        for (int i = 0; i < storms.size(); i++) {
-            CompoundTag storm = storms.getCompound(i);
-            STORMS.add(level, new PendingStorm(storm.getLong("due"), storm.getInt("duration")));
+        for (CompoundTag storm : Nbt.getCompounds(tag, "storms")) {
+            STORMS.add(level, new PendingStorm(Nbt.getLong(storm, "due"), Nbt.getInt(storm, "duration")));
         }
-        ListTag glooms = tag.getList("glooms", Tag.TAG_COMPOUND);
-        for (int i = 0; i < glooms.size(); i++) {
-            CompoundTag gloom = glooms.getCompound(i);
-            GLOOMS.add(level, new Gloom(new Vec3(gloom.getDouble("x"), gloom.getDouble("y"), gloom.getDouble("z")),
-                gloom.getDouble("yield"), gloom.getLong("started"), gloom.getInt("duration")));
+        for (CompoundTag gloom : Nbt.getCompounds(tag, "glooms")) {
+            GLOOMS.add(level, new Gloom(new Vec3(Nbt.getDouble(gloom, "x"), Nbt.getDouble(gloom, "y"), Nbt.getDouble(gloom, "z")),
+                Nbt.getDouble(gloom, "yield"), Nbt.getLong(gloom, "started"), Nbt.getInt(gloom, "duration")));
         }
     }
 
@@ -207,7 +205,7 @@ public final class NukeDetonation {
         // level.explode() casts some 1,350 block rays even when it breaks nothing; the damage is dealt below.
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y, center.z, 1, 0, 0, 0, 0);
         level.playSound(null, center.x, center.y, center.z, ModSounds.NUKE_BLAST.holder(), SoundSource.BLOCKS, 4.0F,
-            (1.0F + (level.random.nextFloat() - level.random.nextFloat()) * 0.2F) * 0.7F);
+            (1.0F + (level.getRandom().nextFloat() - level.getRandom().nextFloat()) * 0.2F) * 0.7F);
         level.gameEvent(null, GameEvent.EXPLODE, center);
         vaporizeAndIgnite(level, center, settings);
         BlockPos block = BlockPos.containing(center);
@@ -313,7 +311,7 @@ public final class NukeDetonation {
                             continue;
                         }
                         BlockPos pos = chunk.getPos().getBlockAt(x, baseY + y, z);
-                        if (pos.getCenter().distanceToSqr(center) <= reach * reach) {
+                        if (Vec3.atCenterOf(pos).distanceToSqr(center) <= reach * reach) {
                             found.add(pos);
                         }
                     }

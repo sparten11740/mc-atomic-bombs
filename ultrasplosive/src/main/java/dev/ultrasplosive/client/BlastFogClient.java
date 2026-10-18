@@ -12,6 +12,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
+//? if >=1.21.6
+/*import net.minecraft.client.renderer.fog.FogData;*/
 
 public final class BlastFogClient {
     private static final long MAX_DURATION_TICKS = 1200;
@@ -43,6 +45,15 @@ public final class BlastFogClient {
 
     /** Where the dust fog starts and ends around the camera; it is always spherical. */
     public record FogRange(float near, float far) {
+        //? if >=1.21.6 {
+        /*// Into the game's fog for the frame, with the sky and the clouds fading into the dust as well.
+        public void applyTo(FogData fog) {
+            fog.environmentalStart = near;
+            fog.environmentalEnd = far;
+            fog.skyEnd = Math.min(fog.skyEnd, far);
+            fog.cloudEnd = Math.min(fog.cloudEnd, far);
+        }
+        *///?}
     }
 
     /** The dust fog for this frame, given the fog type and the far plane the game would use; null without dust. */
@@ -106,7 +117,7 @@ public final class BlastFogClient {
                 continue;
             }
             BlockPos center = entry.getKey();
-            double distance = camera.distanceTo(center.getCenter());
+            double distance = camera.distanceTo(Vec3.atCenterOf(center));
             float range = (float) Mth.clamp((140 * fog.yield - distance) / (40 * fog.yield), 0.0F, 1.0F);
             float fadeIn = Math.min(1, (now - fog.started + 1) / 3.0F);
             float fadeOut = fog.fadeBy == Long.MAX_VALUE ? 1 : Math.min(1, (fog.fadeBy - now) / 20.0F);

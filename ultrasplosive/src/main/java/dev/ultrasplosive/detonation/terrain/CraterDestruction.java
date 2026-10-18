@@ -7,6 +7,7 @@ import dev.ultrasplosive.detonation.LevelTasks;
 import dev.ultrasplosive.detonation.NukeSettings;
 import dev.ultrasplosive.network.BlastFogPayload;
 import dev.ultrasplosive.platform.Platform;
+import dev.ultrasplosive.util.Nbt;
 import dev.ultrasplosive.util.WorldBounds;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -37,8 +38,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
-import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 
@@ -120,9 +121,9 @@ public final class CraterDestruction {
         return list;
     }
 
-    public static void load(ServerLevel level, ListTag list) {
-        for (int i = 0; i < list.size(); i++) {
-            CRATERS.add(level, Crater.load(list.getCompound(i)));
+    public static void load(ServerLevel level, List<CompoundTag> list) {
+        for (CompoundTag tag : list) {
+            CRATERS.add(level, Crater.load(tag));
         }
     }
 
@@ -240,12 +241,12 @@ public final class CraterDestruction {
         }
 
         private static Crater load(CompoundTag tag) {
-            Crater crater = new Crater(BlockPos.of(tag.getLong("center")), NukeSettings.load(tag.getCompound("settings")));
-            crater.bowlChunkIndex = Mth.clamp(tag.getInt("bowlChunk"), 0, crater.bowlChunks.length);
-            crater.columnIndex = Mth.clamp(tag.getInt("column"), 0, crater.columnCount);
-            crater.waveTicks = tag.getInt("waveTicks");
-            crater.y = tag.getInt("y");
-            crater.columnTop = tag.getInt("columnTop");
+            Crater crater = new Crater(BlockPos.of(Nbt.getLong(tag, "center")), NukeSettings.load(Nbt.getCompound(tag, "settings")));
+            crater.bowlChunkIndex = Mth.clamp(Nbt.getInt(tag, "bowlChunk"), 0, crater.bowlChunks.length);
+            crater.columnIndex = Mth.clamp(Nbt.getInt(tag, "column"), 0, crater.columnCount);
+            crater.waveTicks = Nbt.getInt(tag, "waveTicks");
+            crater.y = Nbt.getInt(tag, "y");
+            crater.columnTop = Nbt.getInt(tag, "columnTop");
             return crater;
         }
 
@@ -266,7 +267,7 @@ public final class CraterDestruction {
             // An instant crater's bowl is cut chunk by chunk; the sweep starts at the first column past it.
             this.columnIndex = instant ? countWithin(columns, radius) : 0;
             // The fireball is taken to hang about one crater radius up, which keeps the burn shadows compact.
-            this.fireball = center.getCenter().add(0, Math.max(20.0, radius), 0);
+            this.fireball = Vec3.atCenterOf(center).add(0, Math.max(20.0, radius), 0);
         }
 
         /** Every chunk the bowl reaches into, as ChunkPos longs sorted by distance from ground zero. */
@@ -312,7 +313,7 @@ public final class CraterDestruction {
             fogged.removeIf(player -> player.isRemoved() || player.level() != level);
             double reach = settings.scale(BlastScale.LINGER_VIEW_DISTANCE);
             for (ServerPlayer player : level.players()) {
-                if (player.position().distanceToSqr(center.getCenter()) <= reach * reach && fogged.add(player)) {
+                if (player.position().distanceToSqr(Vec3.atCenterOf(center)) <= reach * reach && fogged.add(player)) {
                     Platform.sendToPlayer(player, fogPayload(true));
                 }
             }
@@ -502,8 +503,8 @@ public final class CraterDestruction {
             if (distanceSquared > radius * radius || !level.getWorldBorder().isWithinBounds(pos.set(x, center.getY(), z))) {
                 return false;
             }
-            int minY = level.getMinBuildHeight();
-            int maxY = level.getMaxBuildHeight();
+            int minY = WorldBounds.minY(level);
+            int maxY = WorldBounds.maxYExclusive(level);
             int top = Math.min(maxY - 1, cutTop(distanceSquared));
             int bottom = Math.max(minY, cutBottom(distanceSquared));
             boolean changed = false;
@@ -614,7 +615,12 @@ public final class CraterDestruction {
                     return 0;
                 }
                 BlockState top = level.getBlockState(surface);
-                if (!isTerrain(top) || !top.isSolidRender(level, surface) || top.getDestroySpeed(level, surface) < 0) {
+                //? if >=1.21.2 {
+                /*boolean solid = top.isSolidRender();
+                *///?} else {
+                boolean solid = top.isSolidRender(level, surface);
+                //?}
+                if (!isTerrain(top) || !solid || top.getDestroySpeed(level, surface) < 0) {
                     continue;
                 }
                 // The rim is ground heaved up, so there has to be ground under it: a thin shelf, bridge or platform
@@ -678,7 +684,7 @@ public final class CraterDestruction {
             }
             // The ground under any canopy, never the leaves themselves.
             int surfaceY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
-            if (Math.abs(surfaceY - center.getY()) > 24 || surfaceY < level.getMinBuildHeight()) {
+            if (Math.abs(surfaceY - center.getY()) > 24 || surfaceY < WorldBounds.minY(level)) {
                 return 0;
             }
             BlockPos pos = new BlockPos(x, surfaceY, z);
@@ -706,7 +712,7 @@ public final class CraterDestruction {
             }
             // Line of sight to the fireball: blocked means this ground was in a nuclear shadow and keeps its cover.
             // Leaves and plants do not count as cover (they burn off), only trunks, walls and rock do.
-            Vec3 from = ground.getCenter().add(0, 0.6, 0);
+            Vec3 from = Vec3.atCenterOf(ground).add(0, 0.6, 0);
             if (shadowed(level, from, fireball)) {
                 stats.shadowedColumns++;
                 return 0;

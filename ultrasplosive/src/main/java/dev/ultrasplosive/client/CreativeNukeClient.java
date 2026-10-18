@@ -1,6 +1,7 @@
 package dev.ultrasplosive.client;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 
 /**
@@ -12,10 +13,18 @@ public final class CreativeNukeClient {
     }
 
     public static void openPanel(BlockPos anchor) {
-        Minecraft.getInstance().setScreen(new CreativeNukeScreen(anchor));
+        open(new CreativeNukeScreen(anchor));
     }
 
     public static void openSeekerPanel(BlockPos pos) {
-        Minecraft.getInstance().setScreen(new SeekerScreen(pos));
+        open(new SeekerScreen(pos));
+    }
+
+    private static void open(Screen screen) {
+        //? if >=26.2 {
+        /*Minecraft.getInstance().gui.setScreen(screen);
+        *///?} else {
+        Minecraft.getInstance().setScreen(screen);
+        //?}
     }
 }

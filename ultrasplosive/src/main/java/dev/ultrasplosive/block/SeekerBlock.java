@@ -2,6 +2,7 @@ package dev.ultrasplosive.block;
 
 import com.mojang.serialization.MapCodec;
 import dev.ultrasplosive.entity.SeekerBomb;
+import dev.ultrasplosive.util.Interactions;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -70,10 +71,10 @@ public final class SeekerBlock extends HorizontalDirectionalBlock {
     /** The panel opens on any click, on the client; the choices come back through SeekerPanelPayload. */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             panelOpener.accept(pos);
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return Interactions.success(level);
     }
 
     /** Applies a request from the control panel; called on the server after validation. */

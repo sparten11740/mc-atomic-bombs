@@ -5,6 +5,7 @@ import dev.ultrasplosive.detonation.BlastScale;
 import dev.ultrasplosive.detonation.LevelTasks;
 import dev.ultrasplosive.detonation.NukeSettings;
 import dev.ultrasplosive.platform.Platform;
+import dev.ultrasplosive.util.Particles;
 import dev.ultrasplosive.util.WorldBounds;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -114,10 +115,10 @@ public final class BlastFires {
             double area = settings.yield() * settings.yield();
             this.firesPerBlast = (int) Math.min(MAX_FIRES_PER_BLAST, Math.round(FIRES_PER_BLAST * area));
             this.randomFireLimit = (int) Math.round(RANDOM_FIRE_LIMIT * area);
-            this.firstColumn = level.random.nextInt(columns.length);
+            this.firstColumn = level.getRandom().nextInt(columns.length);
             int candidate;
             do {
-                candidate = level.random.nextInt(columns.length - 1) + 1;
+                candidate = level.getRandom().nextInt(columns.length - 1) + 1;
             } while (gcd(candidate, columns.length) != 1);
             this.stride = candidate;
         }
@@ -143,7 +144,7 @@ public final class BlastFires {
             if (smokeTicks % 3 != 0) {
                 return;
             }
-            Vec3 middle = center.getCenter();
+            Vec3 middle = Vec3.atCenterOf(center);
             List<ServerPlayer> viewers = level.players().stream()
                 .filter(player -> player.position().distanceToSqr(middle) <= SMOKE_VIEW_DISTANCE * SMOKE_VIEW_DISTANCE)
                 .toList();
@@ -152,16 +153,16 @@ public final class BlastFires {
             }
             double fade = 1.0 - smokeTicks / (double) SMOKE_TICKS;
             for (BlockPos source : smokeSources) {
-                if (level.random.nextDouble() > 0.3 + 0.7 * fade) {
+                if (level.getRandom().nextDouble() > 0.3 + 0.7 * fade) {
                     continue;
                 }
                 double x = source.getX() + 0.5;
                 double y = source.getY() + 0.6;
                 double z = source.getZ() + 0.5;
                 for (ServerPlayer player : viewers) {
-                    level.sendParticles(player, ParticleTypes.CAMPFIRE_SIGNAL_SMOKE, true, x, y, z, 0, 0.0, 0.09, 0.0, 1.0);
-                    if (level.random.nextInt(4) == 0) {
-                        level.sendParticles(player, ParticleTypes.LARGE_SMOKE, true, x, y + 1.0, z, 2, 0.4, 0.5, 0.4, 0.01);
+                    Particles.sendFar(level, player, ParticleTypes.CAMPFIRE_SIGNAL_SMOKE, x, y, z, 0, 0.0, 0.09, 0.0, 1.0);
+                    if (level.getRandom().nextInt(4) == 0) {
+                        Particles.sendFar(level, player, ParticleTypes.LARGE_SMOKE, x, y + 1.0, z, 2, 0.4, 0.5, 0.4, 0.01);
                     }
                 }
             }
@@ -183,7 +184,7 @@ public final class BlastFires {
                     continue;
                 }
                 // Terrain fires only sample one column in fourteen, so the scattered fires do not form a carpet.
-                if (phase == Phase.TERRAIN && y == MAX_Y_OFFSET && level.random.nextInt(14) != 0) {
+                if (phase == Phase.TERRAIN && y == MAX_Y_OFFSET && level.getRandom().nextInt(14) != 0) {
                     column++;
                     continue;
                 }
@@ -233,7 +234,7 @@ public final class BlastFires {
 
         /** Flammability is queried on every face to include modded wood and vegetation that burn only on some. */
         private static boolean flammableOnAnyFace(ServerLevel level, BlockPos pos, BlockState state) {
-            int faceStart = level.random.nextInt(FACES.length);
+            int faceStart = level.getRandom().nextInt(FACES.length);
             for (int i = 0; i < FACES.length; i++) {
                 if (Platform.isFlammable(state, level, pos, FACES[(faceStart + i) % FACES.length])) {
                     return true;
@@ -243,7 +244,7 @@ public final class BlastFires {
         }
 
         private void igniteAdjacent(ServerLevel level, BlockPos source) {
-            int start = level.random.nextInt(FACES.length);
+            int start = level.getRandom().nextInt(FACES.length);
             for (int i = 0; i < FACES.length && checks < CHECKS_PER_TICK
                 && placedThisTick < FIRES_PER_TICK && fires < firesPerBlast; i++) {
                 BlockPos target = source.relative(FACES[(start + i) % FACES.length]);
@@ -260,7 +261,7 @@ public final class BlastFires {
 
         private boolean tryIgnite(ServerLevel level, BlockPos target) {
             checks++;
-            if (target.getY() <= level.getMinBuildHeight() || target.getY() >= level.getMaxBuildHeight() - 1
+            if (target.getY() <= WorldBounds.minY(level) || target.getY() >= WorldBounds.maxYExclusive(level) - 1
                 || !level.getWorldBorder().isWithinBounds(target) || !level.isLoaded(target)) {
                 return false;
             }

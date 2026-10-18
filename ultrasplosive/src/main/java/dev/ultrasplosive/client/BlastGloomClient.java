@@ -97,9 +97,9 @@ public final class BlastGloomClient {
         }
         int count = Math.round(gloom * 12);
         for (int i = 0; i < count; i++) {
-            double x = camera.x + (level.random.nextDouble() - 0.5) * 40;
-            double z = camera.z + (level.random.nextDouble() - 0.5) * 40;
-            double y = camera.y + 4 + level.random.nextDouble() * 16;
+            double x = camera.x + (level.getRandom().nextDouble() - 0.5) * 40;
+            double z = camera.z + (level.getRandom().nextDouble() - 0.5) * 40;
+            double y = camera.y + 4 + level.getRandom().nextDouble() * 16;
             level.addParticle(ParticleTypes.ASH, x, y, z, 0, 0, 0);
         }
     }

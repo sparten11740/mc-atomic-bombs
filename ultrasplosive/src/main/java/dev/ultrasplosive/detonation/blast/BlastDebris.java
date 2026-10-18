@@ -3,6 +3,7 @@ package dev.ultrasplosive.detonation.blast;
 import dev.ultrasplosive.detonation.BlastScale;
 import dev.ultrasplosive.detonation.LevelTasks;
 import dev.ultrasplosive.detonation.NukeSettings;
+import dev.ultrasplosive.util.WorldBounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -52,7 +53,7 @@ public final class BlastDebris {
         @Override
         public boolean tick(ServerLevel level) {
             age++;
-            RandomSource random = level.random;
+            RandomSource random = level.getRandom();
             for (int i = 0; i < piecesPerTick && pieces < maxPieces; i++) {
                 // Sample the ground around the crater's edge: inside it is vapour, and for big yields the bowl is
                 // cut out in the very first tick, so there would be nothing left there to throw.
@@ -66,7 +67,7 @@ public final class BlastDebris {
                 }
                 int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING, probe.getX(), probe.getZ());
                 BlockPos pos = new BlockPos(probe.getX(), surface - 1, probe.getZ());
-                if (Math.abs(pos.getY() - center.y) > 24 || pos.getY() <= level.getMinBuildHeight()) {
+                if (Math.abs(pos.getY() - center.y) > 24 || pos.getY() <= WorldBounds.minY(level)) {
                     continue;
                 }
                 BlockState state = level.getBlockState(pos);

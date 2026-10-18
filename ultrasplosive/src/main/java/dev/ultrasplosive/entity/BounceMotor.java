@@ -119,7 +119,7 @@ final class BounceMotor implements SeekerMotor {
 
     /** A steel casing on stone: a clang with a bit of spring in it. */
     private static void clang(SeekerBomb bomb, ServerLevel level, float volume) {
-        level.playSound(null, bomb, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, volume * 0.3F, 1.7F + level.random.nextFloat() * 0.2F);
+        level.playSound(null, bomb, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, volume * 0.3F, 1.7F + level.getRandom().nextFloat() * 0.2F);
         level.playSound(null, bomb, SoundEvents.SLIME_BLOCK_FALL, SoundSource.BLOCKS, volume, 0.8F);
     }
 }

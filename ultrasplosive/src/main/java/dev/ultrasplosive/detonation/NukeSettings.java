@@ -1,5 +1,6 @@
 package dev.ultrasplosive.detonation;
 
+import dev.ultrasplosive.util.Nbt;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -96,9 +97,9 @@ public record NukeSettings(double yield, int fuseSeconds, boolean fires, boolean
             return DEFAULT;
         }
         return new NukeSettings(
-            tag.getDouble("yield"), tag.getInt("fuse"), tag.getBoolean("fires"), tag.getBoolean("crater"), tag.getInt("fallout"),
+            Nbt.getDouble(tag, "yield"), Nbt.getInt(tag, "fuse"), Nbt.getBoolean(tag, "fires"), Nbt.getBoolean(tag, "crater"), Nbt.getInt(tag, "fallout"),
             // Bombs saved before the storm could be switched off always brewed one.
-            !tag.contains("storm") || tag.getBoolean("storm")
+            !tag.contains("storm") || Nbt.getBoolean(tag, "storm")
         ).clamped();
     }
 }

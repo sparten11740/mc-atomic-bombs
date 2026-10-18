@@ -3,20 +3,33 @@ package dev.ultrasplosive.client;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
-import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
-import net.minecraft.client.particle.TextureSheetParticle;
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.AABB;
+//? if >=1.21.9 {
+/*import net.minecraft.client.particle.SingleQuadParticle;
+*///?} else {
+import net.minecraft.client.particle.ParticleRenderType;
+import net.minecraft.client.particle.TextureSheetParticle;
+//?}
+//? if >=26.1 {
+/*import net.minecraft.util.LightCoordsUtil;
+*///?} else {
+import net.minecraft.client.renderer.LightTexture;
+//?}
 
 /**
  * A single huge, slow, long-lived puff. The mushroom cloud is built from a few thousand of these rather than
  * tens of thousands of vanilla smoke particles, which keeps it under the client's particle cap and cheap to tick.
  */
+//? if >=1.21.9 {
+/*public final class NukeCloudParticle extends SingleQuadParticle {
+*///?} else {
 public final class NukeCloudParticle extends TextureSheetParticle {
+//?}
 
     private static final int MIN_BLOCK_LIGHT = 7;
 
@@ -70,10 +83,14 @@ public final class NukeCloudParticle extends TextureSheetParticle {
     private AABB renderBox;
 
     private NukeCloudParticle(
-        ClientLevel level, double x, double y, double z, double xd, double yd, double zd, SpriteSet sprites, Kind kind
+        ClientLevel level, double x, double y, double z, double xd, double yd, double zd, TextureAtlasSprite sprite, Kind kind
     ) {
+        //? if >=1.21.9 {
+        /*super(level, x, y, z, sprite);
+        *///?} else {
         super(level, x, y, z);
-        pickSprite(sprites);
+        setSprite(sprite);
+        //?}
         this.kind = kind;
         this.look = Look.of(kind, random);
         this.xd = xd;
@@ -182,36 +199,66 @@ public final class NukeCloudParticle extends TextureSheetParticle {
     }
 
     @Override
+    //? if >=26.1 {
+    /*protected int getLightCoords(float partialTick) {
+        if ((kind == Kind.FIRE && age < lifetime * 0.8F) || (kind == Kind.EMBER && age < lifetime * 0.7F)) {
+            return LightCoordsUtil.FULL_BRIGHT;
+        }
+        int light = super.getLightCoords(partialTick);
+    *///?} else {
     protected int getLightColor(float partialTick) {
         if ((kind == Kind.FIRE && age < lifetime * 0.8F) || (kind == Kind.EMBER && age < lifetime * 0.7F)) {
             return LightTexture.FULL_BRIGHT;
         }
-        // Never let the cloud go fully black at night: floor the block-light term, keep the sky-light term.
         int light = super.getLightColor(partialTick);
+    //?}
+        // Never let the cloud go fully black at night: floor the block-light term, keep the sky-light term.
         int block = Math.max((light >> 4) & 0xF, MIN_BLOCK_LIGHT);
         int sky = (light >> 20) & 0xF;
         return sky << 20 | block << 4;
     }
 
-    // NeoForge culls particles against this box; vanilla, and so Fabric, does not cull them.
-    //? if neoforge {
+    /**
+     * The box the puff fills: culling it by its centre alone, as the game does for particles, would make a puff
+     * many blocks across vanish while most of it is still on screen.
+     */
+    public AABB cullingBox() {
+        return renderBox;
+    }
+
+    // NeoForge 1.21.1 culls particles against this box; on 26.x the mod culls its own puffs (QuadParticleGroupMixin).
+    //? if neoforge && <1.21.9 {
     @Override
     public AABB getRenderBoundingBox(float partialTicks) {
         return renderBox;
     }
     //?}
 
+    //? if >=1.21.9 {
+    /*@Override
+    protected Layer getLayer() {
+        return Layer.TRANSLUCENT;
+    }
+    *///?} else {
     @Override
     public ParticleRenderType getRenderType() {
         return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
     }
+    //?}
 
     public record Provider(SpriteSet sprites, Kind kind) implements ParticleProvider<SimpleParticleType> {
         @Override
+        //? if >=1.21.9 {
+        /*public Particle createParticle(
+            SimpleParticleType type, ClientLevel level, double x, double y, double z, double xd, double yd, double zd, RandomSource random
+        ) {
+        *///?} else {
         public Particle createParticle(
             SimpleParticleType type, ClientLevel level, double x, double y, double z, double xd, double yd, double zd
         ) {
-            return new NukeCloudParticle(level, x, y, z, xd, yd, zd, sprites, kind);
+            RandomSource random = level.getRandom();
+        //?}
+            return new NukeCloudParticle(level, x, y, z, xd, yd, zd, sprites.get(random), kind);
         }
     }
 }

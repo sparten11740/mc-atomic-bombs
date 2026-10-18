@@ -1,5 +1,6 @@
 package dev.ultrasplosive.entity;
 
+import dev.ultrasplosive.util.WorldBounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -111,7 +112,7 @@ final class BurrowMotor implements SeekerMotor {
         speed += Mth.clamp(wanted - speed, -ACCELERATION, ACCELERATION);
         double x = bomb.getX() - Mth.sin(bomb.getYRot() * Mth.DEG_TO_RAD) * speed;
         double z = bomb.getZ() + Mth.cos(bomb.getYRot() * Mth.DEG_TO_RAD) * speed;
-        double depth = Math.max(surfaceY(level, x, z) - DEPTH, level.getMinBuildHeight() + 1.0);
+        double depth = Math.max(surfaceY(level, x, z) - DEPTH, WorldBounds.minY(level) + 1.0);
         double y = bomb.getY() + Mth.clamp(depth - bomb.getY(), -MAX_CLIMB, MAX_CLIMB);
         bomb.setPos(x, y, z);
         if (speed > 0.05) {
@@ -176,7 +177,7 @@ final class BurrowMotor implements SeekerMotor {
     private static void rumble(SeekerBomb bomb, ServerLevel level, float volume) {
         BlockState ground = groundAbove(bomb, level);
         if (!ground.isAir()) {
-            float pitch = 0.5F + level.random.nextFloat() * 0.2F;
+            float pitch = 0.5F + level.getRandom().nextFloat() * 0.2F;
             level.playSound(null, bomb, ground.getSoundType().getBreakSound(), SoundSource.BLOCKS, volume, pitch);
         }
     }

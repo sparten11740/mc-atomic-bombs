@@ -1,14 +1,11 @@
 package dev.ultrasplosive.platform.neoforge;
 
-import com.mojang.blaze3d.shaders.FogShape;
 import dev.ultrasplosive.Ultrasplosive;
 import dev.ultrasplosive.UltrasplosiveClient;
 import dev.ultrasplosive.client.BlastEffectsClient;
 import dev.ultrasplosive.client.BlastFogClient;
 import dev.ultrasplosive.platform.ClientPlatform;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
@@ -23,23 +20,52 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Vector3f;
+//? if >=1.21.5 {
+/*import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.neoforged.neoforge.client.model.standalone.SimpleUnbakedStandaloneModel;
+import net.neoforged.neoforge.client.model.standalone.StandaloneModelKey;
+*///?} else {
+import com.mojang.blaze3d.shaders.FogShape;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.ModelResourceLocation;
+//?}
+//? if >=1.21.9 {
+/*import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+*///?} else {
+import net.neoforged.neoforge.network.PacketDistributor;
+//?}
 
 /** The client half on NeoForge: forwards NeoForge's client events to {@link UltrasplosiveClient}. */
 @Mod(value = Ultrasplosive.MOD_ID, dist = Dist.CLIENT)
 public final class NeoForgeClientEntrypoint {
+    //? if >=1.21.5
+    /*private static final Map<ResourceLocation, StandaloneModelKey<BlockStateModel>> STANDALONE_MODELS = new HashMap<>();*/
+
     public NeoForgeClientEntrypoint(IEventBus modEventBus) {
         ClientPlatform.install(new ClientPlatform.Services() {
             @Override
             public void sendToServer(CustomPacketPayload payload) {
+                //? if >=1.21.9 {
+                /*ClientPacketDistributor.sendToServer(payload);
+                *///?} else {
                 PacketDistributor.sendToServer(payload);
+                //?}
             }
 
             @Override
+            //? if >=1.21.5 {
+            /*public BlockStateModel standaloneModel(ResourceLocation id) {
+                StandaloneModelKey<BlockStateModel> key = STANDALONE_MODELS.get(id);
+                return key != null ? Minecraft.getInstance().getModelManager().getStandaloneModel(key) : null;
+            }
+            *///?} else {
             public BakedModel standaloneModel(ResourceLocation id) {
                 return Minecraft.getInstance().getModelManager().getModel(ModelResourceLocation.standalone(id));
             }
+            //?}
         });
         UltrasplosiveClient.init();
 
@@ -47,11 +73,21 @@ public final class NeoForgeClientEntrypoint {
             event -> UltrasplosiveClient.registerParticleProviders((type, provider) -> event.registerSpriteSet(type, provider::apply)));
         modEventBus.addListener(EntityRenderersEvent.RegisterRenderers.class,
             event -> UltrasplosiveClient.registerEntityRenderers(event::registerEntityRenderer));
+        //? if >=1.21.5 {
+        /*modEventBus.addListener(ModelEvent.RegisterStandalone.class, event -> {
+            for (ResourceLocation id : UltrasplosiveClient.standaloneModels()) {
+                StandaloneModelKey<BlockStateModel> key = new StandaloneModelKey<>(id::toString);
+                STANDALONE_MODELS.put(id, key);
+                event.register(key, SimpleUnbakedStandaloneModel.blockStateModel(id));
+            }
+        });
+        *///?} else {
         modEventBus.addListener(ModelEvent.RegisterAdditional.class, event -> {
             for (ResourceLocation id : UltrasplosiveClient.standaloneModels()) {
                 event.register(ModelResourceLocation.standalone(id));
             }
         });
+        //?}
 
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> UltrasplosiveClient.onClientTick());
         NeoForge.EVENT_BUS.addListener(RenderGuiEvent.Post.class,
@@ -68,13 +104,17 @@ public final class NeoForgeClientEntrypoint {
             event.setRoll(event.getRoll() + shake.roll());
         });
         NeoForge.EVENT_BUS.addListener(ViewportEvent.RenderFog.class, event -> {
-            BlastFogClient.FogRange range =
-                UltrasplosiveClient.onRenderFog(event.getCamera(), event.getType(), event.getFarPlaneDistance());
+            BlastFogClient.FogRange range = UltrasplosiveClient.onRenderFog(
+                event.getCamera(), event.getCamera().getFluidInCamera(), event.getFarPlaneDistance());
             if (range != null) {
+                //? if >=1.21.6 {
+                /*range.applyTo(event.getFogData());
+                *///?} else {
                 event.setNearPlaneDistance(range.near());
                 event.setFarPlaneDistance(range.far());
                 event.setFogShape(FogShape.SPHERE);
                 event.setCanceled(true);
+                //?}
             }
         });
         NeoForge.EVENT_BUS.addListener(ViewportEvent.ComputeFogColor.class, event -> {

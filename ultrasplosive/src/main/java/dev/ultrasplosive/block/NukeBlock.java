@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import dev.ultrasplosive.detonation.NukeDetonation;
 import dev.ultrasplosive.detonation.NukeSettings;
 import dev.ultrasplosive.registry.ModSounds;
+import dev.ultrasplosive.util.Interactions;
 import dev.ultrasplosive.util.WorldBounds;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,7 +22,9 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+//? if <1.21.2
 import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -50,6 +53,11 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+//? if >=1.21.2 {
+/*import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.redstone.Orientation;
+*///?}
 
 public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWaterloggedBlock {
     public static final MapCodec<NukeBlock> CODEC = simpleCodec(NukeBlock::new);
@@ -128,14 +136,18 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
             boolean inWater = level.getFluidState(pos).isSourceOfType(Fluids.WATER);
             level.setBlock(pos, part.applyTo(state).setValue(WATERLOGGED, inWater), Block.UPDATE_ALL);
         }
-        if (!level.isClientSide && anyPartHasIgnitionSource(level, anchor, facing)) {
+        if (!level.isClientSide() && anyPartHasIgnitionSource(level, anchor, facing)) {
             ignite(level, anchor, state);
         }
     }
 
     @Override
+    //? if >=1.21.2 {
+    /*protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation, boolean movedByPiston) {
+    *///?} else {
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos, boolean isMoving) {
-        if (level.isClientSide) {
+    //?}
+        if (level.isClientSide()) {
             return;
         }
         BlockPos anchor = anchorPos(pos, state);
@@ -155,8 +167,13 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
         }
     }
 
+    // Since 1.21.2 item interactions report the same results as the rest.
     @Override
+    //? if >=1.21.2 {
+    /*protected InteractionResult useItemOn(
+    *///?} else {
     protected ItemInteractionResult useItemOn(
+    //?}
         ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult
     ) {
         if (!stack.is(Items.FLINT_AND_STEEL) && !stack.is(Items.FIRE_CHARGE)) {
@@ -166,13 +183,17 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
             ignite(level, pos, state);
             Item item = stack.getItem();
             if (stack.is(Items.FLINT_AND_STEEL)) {
-                stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
+                stack.hurtAndBreak(1, player, hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
             } else {
                 stack.consume(1, player);
             }
             player.awardStat(Stats.ITEM_USED.get(item));
         }
-        return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        //? if >=1.21.2 {
+        /*return Interactions.success(level);
+        *///?} else {
+        return ItemInteractionResult.sidedSuccess(level.isClientSide());
+        //?}
     }
 
     /**
@@ -185,7 +206,7 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
         if (!isArmingConsoleHit(state, pos, hitResult.getLocation())) {
             return InteractionResult.PASS;
         }
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             if (state.getValue(FUSE) == 0) {
                 level.playSound(null, pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.7F, 0.5F);
                 ignite(level, pos, state);
@@ -195,7 +216,7 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
                 disarm(level, pos, state);
             }
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return Interactions.success(level);
     }
 
     /** Cancels a running countdown. Keeps passive triggers suppressed while whatever started it is still there. */
@@ -234,7 +255,7 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
         }
         Direction facing = state.getValue(FACING);
         Direction right = facing.getClockWise();
-        Vec3 offset = hit.subtract(pos.getCenter());
+        Vec3 offset = hit.subtract(Vec3.atCenterOf(pos));
         double modelX = 8 + 16 * (offset.x * right.getStepX() + offset.z * right.getStepZ()) + 16;
         double modelY = 8 + 16 * offset.y + (state.getValue(UPPER) ? 16 : 0);
         double modelZ = 8 - 16 * (offset.x * facing.getStepX() + offset.z * facing.getStepZ()) - 16 * state.getValue(SEGMENT);
@@ -244,9 +265,16 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
     // NeoForge's hook for something setting the block alight; Fabric has none.
     //? if neoforge {
     @Override
+    //? if >=26.2 {
+    /*public boolean onCaughtFire(BlockState state, Level level, BlockPos pos, @Nullable Direction face, @Nullable LivingEntity igniter) {
+        ignite(level, pos, state);
+        return true;
+    }
+    *///?} else {
     public void onCaughtFire(BlockState state, Level level, BlockPos pos, @Nullable Direction face, @Nullable LivingEntity igniter) {
         ignite(level, pos, state);
     }
+    //?}
     //?}
 
     /**
@@ -284,7 +312,7 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
     }
 
     void ignite(Level level, BlockPos pos, BlockState state) {
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return;
         }
         BlockPos anchor = anchorPos(pos, state);
@@ -450,7 +478,7 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
 
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide && !player.isCreative() && !isAnchor(state)) {
+        if (!level.isClientSide() && !player.isCreative() && !isAnchor(state)) {
             BlockPos anchor = anchorPos(pos, state);
             BlockState anchorState = level.getBlockState(anchor);
             // Only this bomb's own anchor pays out: a stray part must not drop the item for a neighbouring bomb
@@ -462,21 +490,37 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
         return super.playerWillDestroy(level, pos, state, player);
     }
 
+    //? if >=1.21.5 {
+    /*@Override
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
+        removeOtherParts(state, level, pos);
+        super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
+    }
+    *///?} else {
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (!state.is(newState.getBlock()) && !REMOVING.get()) {
-            REMOVING.set(true);
-            try {
-                removeOtherParts(state, level, pos);
-            } finally {
-                REMOVING.remove();
-            }
+        if (!state.is(newState.getBlock())) {
+            removeOtherParts(state, level, pos);
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }
+    //?}
 
-    /** One part is going away, so the rest of the bomb goes with it (each leaving the water it sat in). */
+    /** One part is going away, so the rest of the bomb goes with it; removing those does not start over. */
     private void removeOtherParts(BlockState state, Level level, BlockPos pos) {
+        if (REMOVING.get()) {
+            return;
+        }
+        REMOVING.set(true);
+        try {
+            removeEachOtherPart(state, level, pos);
+        } finally {
+            REMOVING.remove();
+        }
+    }
+
+    /** Removes every part but the one at pos, each leaving the water it sat in. */
+    private void removeEachOtherPart(BlockState state, Level level, BlockPos pos) {
         BlockPos anchor = anchorPos(pos, state);
         if (state.getValue(FUSE) > 0 && level instanceof ServerLevel serverLevel) {
             stopSiren(serverLevel, anchor);
@@ -501,6 +545,18 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
         return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
     }
 
+    //? if >=1.21.2 {
+    /*@Override
+    protected BlockState updateShape(
+        BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighborPos,
+        BlockState neighborState, RandomSource random
+    ) {
+        if (state.getValue(WATERLOGGED)) {
+            ticks.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+        }
+        return super.updateShape(state, level, ticks, pos, direction, neighborPos, neighborState, random);
+    }
+    *///?} else {
     @Override
     protected BlockState updateShape(
         BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos
@@ -510,11 +566,16 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
         }
         return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
     }
+    //?}
 
     private static void stopSiren(ServerLevel level, BlockPos anchor) {
+        //? if >=1.21.2 {
+        /*ClientboundStopSoundPacket packet = new ClientboundStopSoundPacket(ModSounds.NUKE_SIREN.get().location(), SoundSource.BLOCKS);
+        *///?} else {
         ClientboundStopSoundPacket packet = new ClientboundStopSoundPacket(ModSounds.NUKE_SIREN.get().getLocation(), SoundSource.BLOCKS);
+        //?}
         for (ServerPlayer player : level.players()) {
-            if (player.position().distanceToSqr(anchor.getCenter()) <= ModSounds.SIREN_RANGE * ModSounds.SIREN_RANGE) {
+            if (player.position().distanceToSqr(Vec3.atCenterOf(anchor)) <= ModSounds.SIREN_RANGE * ModSounds.SIREN_RANGE) {
                 player.connection.send(packet);
             }
         }

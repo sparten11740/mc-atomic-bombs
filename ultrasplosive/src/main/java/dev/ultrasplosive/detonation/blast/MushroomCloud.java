@@ -7,6 +7,7 @@ import dev.ultrasplosive.detonation.NukeSettings;
 import dev.ultrasplosive.detonation.terrain.CraterDestruction;
 import dev.ultrasplosive.registry.ModParticles;
 import dev.ultrasplosive.registry.ModSounds;
+import dev.ultrasplosive.util.Particles;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -34,6 +35,12 @@ import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
+//? if >=1.21.2
+/*import net.minecraft.world.entity.EntitySpawnReason;*/
+//? if >=1.21.9
+/*import net.minecraft.core.particles.ColorParticleOption;*/
+//? if >=26.2
+/*import net.minecraft.world.entity.EntityTypes;*/
 
 /**
  * Server-side driver for the nuke's mushroom cloud. It places a small number of very large, long-lived puff
@@ -139,7 +146,7 @@ public final class MushroomCloud {
             }
             floorY = groundY(level, center.x, center.z, CRATER_FOLLOW * scale, 0.0);
 
-            RandomSource random = level.random;
+            RandomSource random = level.getRandom();
             if (age <= BlastScale.BLAST_WAVE_TICKS) {
                 emitShockwave(level, random);
                 pushPlayers(level, viewers);
@@ -414,7 +421,14 @@ public final class MushroomCloud {
                 z = center.z + Math.sin(angle) * radius;
                 y = columnBase() + top - 8.0 + random.nextDouble() * 10.0;
             }
+            // 26.2 keeps the vanilla entity types in a class of their own.
+            //? if >=26.2 {
+            /*LightningBolt bolt = EntityTypes.LIGHTNING_BOLT.create(level, EntitySpawnReason.TRIGGERED);
+            *///?} else if >=1.21.2 {
+            /*LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level, EntitySpawnReason.TRIGGERED);
+            *///?} else {
             LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
+            //?}
             if (bolt != null) {
                 bolt.moveTo(x, y, z);
                 bolt.setVisualOnly(true);
@@ -445,7 +459,11 @@ public final class MushroomCloud {
 
         private void emitShockwave(ServerLevel level, RandomSource random) {
             if (age == 1) {
+                //? if >=1.21.9 {
+                /*sendBatch(ColorParticleOption.create(ParticleTypes.FLASH, -1), center.x, center.y + 1, center.z, 1, 0, 0, 0);
+                *///?} else {
                 sendBatch(ParticleTypes.FLASH, center.x, center.y + 1, center.z, 1, 0, 0, 0);
+                //?}
                 sendBatch(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y + 1, center.z, 1, 0, 0, 0);
             }
             // A wall of dust on the wave front. Each puff is launched at the front's current speed; its drag on
@@ -531,7 +549,7 @@ public final class MushroomCloud {
                 // The front arrives: wind roars past, louder the closer they stood.
                 player.connection.send(new ClientboundSoundPacket(
                     ModSounds.NUKE_WIND.holder(), SoundSource.WEATHER, player.getX(), player.getEyeY(), player.getZ(),
-                    (float) (0.5 + 0.7 * falloff), 0.85F + level.random.nextFloat() * 0.3F, level.random.nextLong()
+                    (float) (0.5 + 0.7 * falloff), 0.85F + level.getRandom().nextFloat() * 0.3F, level.getRandom().nextLong()
                 ));
                 if (distance <= BlastScale.WAVE_DEAD_ZONE) {
                     continue;
@@ -550,14 +568,14 @@ public final class MushroomCloud {
 
         /** Count 0 is vanilla's "one particle with exactly this velocity" mode; used for every puff. */
         private void send(ParticleOptions type, double x, double y, double z, double xd, double yd, double zd) {
-            outgoing.add(new ClientboundLevelParticlesPacket(type, true, x, y, z, (float) xd, (float) yd, (float) zd, 1.0F, 0));
+            outgoing.add(Particles.farPacket(type, x, y, z, (float) xd, (float) yd, (float) zd, 1.0F, 0));
         }
 
         /** Count > 0 spawns a gaussian-scattered batch with random velocity; used for the vanilla accents. */
         private void sendBatch(
             ParticleOptions type, double x, double y, double z, int count, double horizontalSpread, double verticalSpread, double speed
         ) {
-            outgoing.add(new ClientboundLevelParticlesPacket(type, true, x, y, z,
+            outgoing.add(Particles.farPacket(type, x, y, z,
                 (float) horizontalSpread, (float) verticalSpread, (float) horizontalSpread, (float) speed, count));
         }
 

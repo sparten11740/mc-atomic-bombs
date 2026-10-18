@@ -1,6 +1,7 @@
 package dev.ultrasplosive.platform;
 
 import java.nio.file.Path;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -25,7 +26,8 @@ public final class Platform {
 
         Path configDir();
 
-        <R, T extends R> Registered<R, T> register(ResourceKey<? extends Registry<R>> registry, String name, Supplier<T> factory);
+        <R, T extends R> Registered<R, T> register(
+            ResourceKey<? extends Registry<R>> registry, String name, Function<ResourceKey<R>, T> factory);
 
         void addToCreativeTab(ResourceKey<CreativeModeTab> tab, Supplier<? extends ItemLike> item);
 
@@ -64,6 +66,12 @@ public final class Platform {
      */
     public static <R, T extends R> Registered<R, T> register(
         ResourceKey<? extends Registry<R>> registry, String name, Supplier<T> factory) {
+        return services().register(registry, name, key -> factory.get());
+    }
+
+    /** As {@link #register}, for objects that need their own registry key to be built (blocks, items, entities). */
+    public static <R, T extends R> Registered<R, T> registerKeyed(
+        ResourceKey<? extends Registry<R>> registry, String name, Function<ResourceKey<R>, T> factory) {
         return services().register(registry, name, factory);
     }
 

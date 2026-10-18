@@ -4,11 +4,19 @@ import dev.ultrasplosive.Ultrasplosive;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.RandomSource;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+//? if >=1.21.6
+/*import net.minecraft.client.renderer.RenderPipelines;*/
+//? if >=1.21.9
+/*import net.minecraft.client.input.InputWithModifiers;*/
+//? if <1.21.6
+import com.mojang.blaze3d.systems.RenderSystem;
 
 /** Drawing helpers shared by the bombs' control panel screens: discs, rings and hazard stripes. */
 public final class PanelArt {
@@ -55,9 +63,26 @@ public final class PanelArt {
             int y = cy + dy;
             for (int x = cx - half; x <= cx + half; x += 16) {
                 int w = Math.min(16, cx + half + 1 - x);
-                graphics.blit(HAZARD, x, y, Math.floorMod(x, 16), Math.floorMod(y, 8), w, 1, 16, 8);
+                blit(graphics, HAZARD, x, y, Math.floorMod(x, 16), Math.floorMod(y, 8), w, 1, 16, 8, 0xFFFFFFFF);
             }
         }
+    }
+
+    /** Part of a texture, tinted with an ARGB colour (opaque white leaves it as it is). */
+    private static void blit(
+        GuiGraphics graphics, ResourceLocation texture, int x, int y, int u, int v, int width, int height,
+        int textureWidth, int textureHeight, int color
+    ) {
+        //? if >=1.21.6 {
+        /*graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, u, v, width, height, textureWidth, textureHeight, color);
+        *///?} else {
+        // This blit does not blend by itself, so without this the tint's alpha would be ignored.
+        RenderSystem.enableBlend();
+        graphics.setColor((color >> 16 & 0xFF) / 255.0F, (color >> 8 & 0xFF) / 255.0F, (color & 0xFF) / 255.0F, (color >>> 24) / 255.0F);
+        graphics.blit(texture, x, y, u, v, width, height, textureWidth, textureHeight);
+        graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+        RenderSystem.disableBlend();
+        //?}
     }
 
     public static int blend(int from, int to, float t) {
@@ -73,7 +98,7 @@ public final class PanelArt {
             int w = Math.min(16, x1 - x);
             for (int y = y0; y < y1; y += 8) {
                 int h = Math.min(8, y1 - y);
-                graphics.blit(HAZARD, x, y, 0, 0, w, h, 16, 8);
+                blit(graphics, HAZARD, x, y, 0, 0, w, h, 16, 8, 0xFFFFFFFF);
             }
         }
     }
@@ -94,10 +119,9 @@ public final class PanelArt {
 
         // Big trefoil watermark, pulsing gently.
         float pulse = 0.10F + 0.04F * Mth.sin((ticks + partialTick) * 0.08F);
-        graphics.setColor(1.0F, 1.0F, 1.0F, pulse);
         int size = 150;
-        graphics.blit(TREFOIL, x1 - BORDER - size - 6, y1 - BORDER - size + 10, 0, 0, size, size, size, size);
-        graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+        blit(graphics, TREFOIL, x1 - BORDER - size - 6, y1 - BORDER - size + 10, 0, 0, size, size, size, size,
+            (int) (pulse * 255) << 24 | 0xFFFFFF);
     }
 
     /** The dark title strip with a green underline and the title in toxic green. */
@@ -184,6 +208,43 @@ public final class PanelArt {
         }
     }
 
+    /**
+     * A panel button: {@link #press} when clicked, {@link #draw} to show it. This is where the buttons meet the game's
+     * widget calls, which 1.21.9 and 26.1 renamed.
+     */
+    public abstract static class PanelButton extends AbstractButton {
+        protected PanelButton(int x, int y, int width, int height, Component message) {
+            super(x, y, width, height, message);
+        }
+
+        protected abstract void press();
+
+        protected abstract void draw(GuiGraphics graphics, float partialTick);
+
+        @Override
+        //? if >=1.21.9 {
+        /*public void onPress(InputWithModifiers input) {
+        *///?} else {
+        public void onPress() {
+        //?}
+            press();
+        }
+
+        @Override
+        //? if >=26.1 {
+        /*protected void extractContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        *///?} else {
+        protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        //?}
+            draw(graphics, partialTick);
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput output) {
+            defaultButtonNarrationText(output);
+        }
+    }
+
     /** A slider drawn as a dark channel with a toxic green fill and a steel knob. */
     public abstract static class Slider extends AbstractSliderButton {
         protected Slider(int x, int y, int width, double value) {
@@ -199,7 +260,11 @@ public final class PanelArt {
         }
 
         @Override
+        //? if >=26.1 {
+        /*public void extractWidgetRenderState(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        *///?} else {
         public void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        //?}
             int x0 = getX();
             int y0 = getY();
             int x1 = x0 + width;

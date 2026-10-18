@@ -9,6 +9,7 @@ import dev.ultrasplosive.block.SeekerBlock;
 import dev.ultrasplosive.block.SeekerMode;
 import dev.ultrasplosive.block.SeekerTarget;
 import dev.ultrasplosive.client.PanelArt.Drip;
+import dev.ultrasplosive.client.PanelArt.PanelButton;
 import dev.ultrasplosive.network.SeekerPanelPayload;
 import dev.ultrasplosive.platform.ClientPlatform;
 import java.util.ArrayList;
@@ -17,9 +18,6 @@ import java.util.function.BooleanSupplier;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.AbstractButton;
-import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -35,7 +33,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * there (bounce or burrow), and the big red arm button, which only works once a target is ticked. Every
  * change is saved on the block at once; arming closes the panel as the block turns into the live seeker.
  */
-public final class SeekerScreen extends Screen {
+public final class SeekerScreen extends PanelScreen {
     private static final int PANEL_W = 312;
     private static final int PANEL_H = 214;
     private static final int COLUMN_W = 94;
@@ -117,11 +115,6 @@ public final class SeekerScreen extends Screen {
         super.removed();
     }
 
-    @Override
-    public boolean isPauseScreen() {
-        return false;
-    }
-
     @Nullable
     private BlockState blockState() {
         Minecraft minecraft = Minecraft.getInstance();
@@ -149,8 +142,7 @@ public final class SeekerScreen extends Screen {
     // --- rendering --------------------------------------------------------------------------------------------
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics, mouseX, mouseY, partialTick);
+    protected void renderPanel(GuiGraphics graphics, float partialTick) {
         int x0 = panelX;
         int y0 = panelY;
         int x1 = panelX + PANEL_W;
@@ -164,16 +156,17 @@ public final class SeekerScreen extends Screen {
         for (Drip drip : drips) {
             drip.render(graphics, x0, y0 + BORDER);
         }
+    }
 
-        super.render(graphics, mouseX, mouseY, partialTick);
-
+    @Override
+    protected void renderOverlay(GuiGraphics graphics) {
         boolean ready = !target.isNone();
         Component status = ready
             ? Component.translatable("screen.ultrasplosive.seeker.ready", targetNames())
             : Component.translatable("screen.ultrasplosive.seeker.no_target");
-        graphics.drawString(font, status, x0 + 18, y0 + 136, ready ? COLOR_RED : COLOR_DIM, true);
+        graphics.drawString(font, status, panelX + 18, panelY + 136, ready ? COLOR_RED : COLOR_DIM, true);
         graphics.drawString(font, Component.translatable("screen.ultrasplosive.seeker.hint"),
-            x0 + 18, y0 + PANEL_H - BORDER - 13, 0xFF3F4A44, false);
+            panelX + 18, panelY + PANEL_H - BORDER - 13, 0xFF3F4A44, false);
     }
 
     /** The ticked targets as one string, e.g. "PLAYERS + MOBS". */
@@ -192,7 +185,7 @@ public final class SeekerScreen extends Screen {
      * A switch that reads like an indicator lamp, lit while its option is on: a checkbox or a radio button. Each has
      * a picture as well as its label, so the panel works for players who cannot read yet.
      */
-    private static final class LampButton extends AbstractButton {
+    private static final class LampButton extends PanelButton {
         private final ItemStack icon;
         private final BooleanSupplier on;
         private final String key;
@@ -207,13 +200,13 @@ public final class SeekerScreen extends Screen {
         }
 
         @Override
-        public void onPress() {
+        protected void press() {
             onPress.run();
             Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.LEVER_CLICK, 0.8F, 0.6F));
         }
 
         @Override
-        protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        protected void draw(GuiGraphics graphics, float partialTick) {
             boolean lit = on.getAsBoolean();
             int x0 = getX();
             int y0 = getY();
@@ -229,21 +222,16 @@ public final class SeekerScreen extends Screen {
             graphics.drawString(Minecraft.getInstance().font, Component.translatable(key), x0 + 37, y0 + (height - 8) / 2,
                 lit ? COLOR_TEXT : COLOR_DIM, true);
         }
-
-        @Override
-        protected void updateWidgetNarration(NarrationElementOutput output) {
-            defaultButtonNarrationText(output);
-        }
     }
 
     /** The big red one, drawn exactly as the creative bomb's. It only does anything once a target is ticked. */
-    private final class ArmButton extends AbstractButton {
+    private final class ArmButton extends PanelButton {
         ArmButton(int x, int y, int width, int height) {
             super(x, y, width, height, Component.empty());
         }
 
         @Override
-        public void onPress() {
+        protected void press() {
             if (!target.isNone()) {
                 Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.LEVER_CLICK, 1.0F, 0.5F));
             }
@@ -251,37 +239,27 @@ public final class SeekerScreen extends Screen {
         }
 
         @Override
-        protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        protected void draw(GuiGraphics graphics, float partialTick) {
             drawLaunchDisc(graphics, getX() + width / 2, getY() + height / 2, Math.min(width, height) / 2,
                 isHoveredOrFocused(), false, ticks + partialTick);
         }
-
-        @Override
-        protected void updateWidgetNarration(NarrationElementOutput output) {
-            defaultButtonNarrationText(output);
-        }
     }
 
-    private final class CloseButton extends AbstractButton {
+    private final class CloseButton extends PanelButton {
         CloseButton(int x, int y) {
             super(x, y, 12, 12, Component.literal("x"));
         }
 
         @Override
-        public void onPress() {
+        protected void press() {
             onClose();
         }
 
         @Override
-        protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        protected void draw(GuiGraphics graphics, float partialTick) {
             boolean hot = isHoveredOrFocused();
             graphics.fill(getX(), getY(), getX() + width, getY() + height, hot ? COLOR_RED_DARK : 0xFF0B0F11);
             graphics.drawCenteredString(Minecraft.getInstance().font, "x", getX() + width / 2, getY() + 2, hot ? COLOR_TEXT : COLOR_DIM);
-        }
-
-        @Override
-        protected void updateWidgetNarration(NarrationElementOutput output) {
-            defaultButtonNarrationText(output);
         }
     }
 }

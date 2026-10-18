@@ -8,6 +8,7 @@ import static dev.ultrasplosive.client.PanelArt.drawTitleBar;
 import dev.ultrasplosive.block.CreativeNukeBlock;
 import dev.ultrasplosive.block.CreativeNukeBlockEntity;
 import dev.ultrasplosive.client.PanelArt.Drip;
+import dev.ultrasplosive.client.PanelArt.PanelButton;
 import dev.ultrasplosive.client.PanelArt.Slider;
 import dev.ultrasplosive.detonation.BlastScale;
 import dev.ultrasplosive.detonation.NukeSettings;
@@ -20,9 +21,6 @@ import java.util.function.DoubleConsumer;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.AbstractButton;
-import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -33,7 +31,7 @@ import net.minecraft.util.RandomSource;
  * The creative Fat Man's control panel: a modal overlay with a yield slider and the other detonation settings,
  * a big launch button, and enough radioactive set dressing to feel like a bad idea.
  */
-public final class CreativeNukeScreen extends Screen {
+public final class CreativeNukeScreen extends PanelScreen {
     private static final int PANEL_W = 312;
     private static final int PANEL_H = 214;
     private static final int SLIDER_WIDTH = 196;
@@ -149,11 +147,6 @@ public final class CreativeNukeScreen extends Screen {
         super.removed();
     }
 
-    @Override
-    public boolean isPauseScreen() {
-        return false;
-    }
-
     private CreativeNukeBlockEntity entity() {
         Minecraft minecraft = Minecraft.getInstance();
         return minecraft.level != null && minecraft.level.getBlockEntity(anchor) instanceof CreativeNukeBlockEntity entity ? entity : null;
@@ -175,14 +168,7 @@ public final class CreativeNukeScreen extends Screen {
     // --- rendering --------------------------------------------------------------------------------------------
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics, mouseX, mouseY, partialTick);
-        renderPanel(graphics, partialTick);
-        super.render(graphics, mouseX, mouseY, partialTick);
-        renderOverlayText(graphics);
-    }
-
-    private void renderPanel(GuiGraphics graphics, float partialTick) {
+    protected void renderPanel(GuiGraphics graphics, float partialTick) {
         int x0 = panelX;
         int y0 = panelY;
         int x1 = panelX + PANEL_W;
@@ -200,7 +186,8 @@ public final class CreativeNukeScreen extends Screen {
         }
     }
 
-    private void renderOverlayText(GuiGraphics graphics) {
+    @Override
+    protected void renderOverlay(GuiGraphics graphics) {
         int x0 = panelX;
         int y0 = panelY;
 
@@ -231,7 +218,7 @@ public final class CreativeNukeScreen extends Screen {
     // --- widgets ----------------------------------------------------------------------------------------------
 
     /** An on/off switch that reads like an indicator lamp. */
-    private static final class ThemedToggle extends AbstractButton {
+    private static final class ThemedToggle extends PanelButton {
         private final BooleanSupplier state;
         private final String key;
         private final Runnable onToggle;
@@ -244,13 +231,13 @@ public final class CreativeNukeScreen extends Screen {
         }
 
         @Override
-        public void onPress() {
+        protected void press() {
             onToggle.run();
             Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.LEVER_CLICK, 0.8F, 0.6F));
         }
 
         @Override
-        protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        protected void draw(GuiGraphics graphics, float partialTick) {
             boolean on = state.getAsBoolean();
             boolean hot = isHoveredOrFocused();
             int x0 = getX();
@@ -269,21 +256,16 @@ public final class CreativeNukeScreen extends Screen {
                 ? "screen.ultrasplosive.creative_nuke.on" : "screen.ultrasplosive.creative_nuke.off"));
             graphics.drawString(Minecraft.getInstance().font, text, x0 + 20, y0 + (height - 8) / 2, on ? COLOR_TEXT : COLOR_DIM, true);
         }
-
-        @Override
-        protected void updateWidgetNarration(NarrationElementOutput output) {
-            defaultButtonNarrationText(output);
-        }
     }
 
     /** The big red one. Launches when safe, aborts when armed. */
-    private final class LaunchButton extends AbstractButton {
+    private final class LaunchButton extends PanelButton {
         LaunchButton(int x, int y, int width, int height) {
             super(x, y, width, height, Component.empty());
         }
 
         @Override
-        public void onPress() {
+        protected void press() {
             if (armed()) {
                 send(CreativeNukeBlock.PanelAction.ABORT);
                 Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BEACON_DEACTIVATE, 0.7F, 1.3F));
@@ -294,7 +276,7 @@ public final class CreativeNukeScreen extends Screen {
         }
 
         @Override
-        protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        protected void draw(GuiGraphics graphics, float partialTick) {
             boolean hot = isHoveredOrFocused();
             boolean abort = armed();
             int cx = getX() + width / 2;
@@ -303,33 +285,23 @@ public final class CreativeNukeScreen extends Screen {
 
             drawLaunchDisc(graphics, cx, cy, radius, hot, abort, ticks + partialTick);
         }
-
-        @Override
-        protected void updateWidgetNarration(NarrationElementOutput output) {
-            defaultButtonNarrationText(output);
-        }
     }
 
-    private final class CloseButton extends AbstractButton {
+    private final class CloseButton extends PanelButton {
         CloseButton(int x, int y) {
             super(x, y, 12, 12, Component.literal("x"));
         }
 
         @Override
-        public void onPress() {
+        protected void press() {
             onClose();
         }
 
         @Override
-        protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        protected void draw(GuiGraphics graphics, float partialTick) {
             boolean hot = isHoveredOrFocused();
             graphics.fill(getX(), getY(), getX() + width, getY() + height, hot ? COLOR_RED_DARK : 0xFF0B0F11);
             graphics.drawCenteredString(Minecraft.getInstance().font, "x", getX() + width / 2, getY() + 2, hot ? COLOR_TEXT : COLOR_DIM);
-        }
-
-        @Override
-        protected void updateWidgetNarration(NarrationElementOutput output) {
-            defaultButtonNarrationText(output);
         }
     }
 }

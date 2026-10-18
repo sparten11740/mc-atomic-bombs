@@ -7,6 +7,8 @@ import dev.ultrasplosive.detonation.NukeSettings;
 import dev.ultrasplosive.registry.ModEffects;
 import dev.ultrasplosive.registry.ModParticles;
 import dev.ultrasplosive.registry.ModSounds;
+import dev.ultrasplosive.util.Nbt;
+import dev.ultrasplosive.util.Particles;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -80,12 +82,11 @@ public final class FalloutGeiger {
         return list;
     }
 
-    public static void load(ServerLevel level, ListTag list) {
-        for (int i = 0; i < list.size(); i++) {
-            CompoundTag tag = list.getCompound(i);
-            Fallout zone = new Fallout(new Vec3(tag.getDouble("x"), tag.getDouble("y"), tag.getDouble("z")),
-                tag.getDouble("radius"), tag.getDouble("glowRadius"), Math.max(1, tag.getInt("duration")));
-            zone.age = tag.getInt("age");
+    public static void load(ServerLevel level, List<CompoundTag> list) {
+        for (CompoundTag tag : list) {
+            Fallout zone = new Fallout(new Vec3(Nbt.getDouble(tag, "x"), Nbt.getDouble(tag, "y"), Nbt.getDouble(tag, "z")),
+                Nbt.getDouble(tag, "radius"), Nbt.getDouble(tag, "glowRadius"), Math.max(1, Nbt.getInt(tag, "duration")));
+            zone.age = Nbt.getInt(tag, "age");
             ZONES.add(level, zone);
         }
     }
@@ -116,10 +117,10 @@ public final class FalloutGeiger {
             float dose = DOSES.getOrDefault(player.getUUID(), 0.0F);
             volume *= 1.0F + Math.min(1.0F, dose / STAGE_THRESHOLDS[2]);
             if (volume > 0) {
-                float pitch = 0.96F + level.random.nextFloat() * 0.08F;
+                float pitch = 0.96F + level.getRandom().nextFloat() * 0.08F;
                 player.connection.send(new ClientboundSoundPacket(
                     ModSounds.NUKE_GEIGER.holder(), SoundSource.AMBIENT,
-                    player.getX(), player.getEyeY(), player.getZ(), Math.min(1.0F, volume), pitch, level.random.nextLong()
+                    player.getX(), player.getEyeY(), player.getZ(), Math.min(1.0F, volume), pitch, level.getRandom().nextLong()
                 ));
             }
         }
@@ -216,7 +217,7 @@ public final class FalloutGeiger {
             }
             int remaining = START_DELAY_TICKS + durationTicks - age;
             float fade = Mth.clamp(remaining / (float) decayTicks, 0.0F, 1.0F);
-            RandomSource random = level.random;
+            RandomSource random = level.getRandom();
             int embers = (int) Math.ceil(EMBERS_PER_TICK * Math.sqrt(glowRadius / GLOW_RADIUS) * (0.3 + 0.7 * fade));
             for (int i = 0; i < embers; i++) {
                 double distance = glowRadius * Math.sqrt(random.nextDouble());
@@ -232,13 +233,13 @@ public final class FalloutGeiger {
                 boolean smoke = i == 0 && age % 2 == 0;
                 boolean pop = i == 0 && age % 9 == 0;
                 for (ServerPlayer player : viewers) {
-                    level.sendParticles(player, ModParticles.NUKE_EMBER.get(), true, x, y, z, 0,
+                    Particles.sendFar(level, player, ModParticles.NUKE_EMBER.get(), x, y, z, 0,
                         (random.nextDouble() - 0.5) * 0.01, 0.025 + random.nextDouble() * 0.03, (random.nextDouble() - 0.5) * 0.01, 1.0);
                     if (smoke) {
-                        level.sendParticles(player, ParticleTypes.SMOKE, true, x, y + 0.3, z, 2, 0.6, 0.2, 0.6, 0.01);
+                        Particles.sendFar(level, player, ParticleTypes.SMOKE, x, y + 0.3, z, 2, 0.6, 0.2, 0.6, 0.01);
                     }
                     if (pop) {
-                        level.sendParticles(player, ParticleTypes.LAVA, true, x, y, z, 1, 0.3, 0.1, 0.3, 0.0);
+                        Particles.sendFar(level, player, ParticleTypes.LAVA, x, y, z, 1, 0.3, 0.1, 0.3, 0.0);
                     }
                 }
             }

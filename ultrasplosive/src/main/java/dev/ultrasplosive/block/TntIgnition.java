@@ -26,7 +26,7 @@ public final class TntIgnition {
         BlockPos min = BlockPos.containing(center.x - reach, center.y - reach, center.z - reach);
         BlockPos max = BlockPos.containing(center.x + reach, center.y + reach, center.z + reach);
         for (BlockPos pos : BlockPos.betweenClosed(min, max)) {
-            if (!level.isLoaded(pos) || pos.getCenter().distanceToSqr(center) > reach * reach) {
+            if (!level.isLoaded(pos) || Vec3.atCenterOf(pos).distanceToSqr(center) > reach * reach) {
                 continue;
             }
             BlockState state = level.getBlockState(pos);

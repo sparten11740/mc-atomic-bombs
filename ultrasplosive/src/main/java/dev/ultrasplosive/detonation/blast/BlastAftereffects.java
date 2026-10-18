@@ -68,7 +68,7 @@ public final class BlastAftereffects {
                     float volume = (float) Mth.clamp(0.45 + 0.75 * (distance / rumbleRadius), 0.45, 1.2);
                     int delay = BlastScale.soundDelayTicks(distance) + RUMBLE_LAG_TICKS;
                     pendingSounds.add(new DelayedSound(player, delay, ModSounds.NUKE_RUMBLE.holder(), volume,
-                        0.9F + level.random.nextFloat() * 0.2F, true));
+                        0.9F + level.getRandom().nextFloat() * 0.2F, true));
                 }
             }
         }
@@ -118,7 +118,7 @@ public final class BlastAftereffects {
                 double y = sound.atListener() ? player.getEyeY() : center.y;
                 double z = sound.atListener() ? player.getZ() : center.z;
                 player.connection.send(new ClientboundSoundPacket(
-                    sound.sound(), SoundSource.BLOCKS, x, y, z, sound.volume(), sound.pitch(), level.random.nextLong()
+                    sound.sound(), SoundSource.BLOCKS, x, y, z, sound.volume(), sound.pitch(), level.getRandom().nextLong()
                 ));
             }
             return true;
