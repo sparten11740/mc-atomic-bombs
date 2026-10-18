@@ -39,7 +39,7 @@ import net.minecraft.world.phys.Vec3;
  * <p>What both modes share lives here. After a 5 second arming delay (beeping, so whoever armed it can get away)
  * it locks on to the nearest valid target within {@link #SEARCH_RADIUS} blocks and keeps a running estimate of that
  * target's velocity, so the motors can lead it. It beeps faster and higher the closer it gets. Once any valid target
- * (the one who armed it included) is within {@link #VICINITY} blocks it stops dead and counts down for
+ * (the one who armed it included) is within {@link #VICINITY} blocks it finishes any hop or fall, stops dead on the ground and counts down for
  * {@link #COUNTDOWN_TICKS}; it goes off if a target is still that close at the end, and otherwise gives up the
  * countdown the moment none is, sits still for {@link #RECOVER_TICKS}, and then takes up the chase again. It
  * self-destructs {@link #LIFETIME_TICKS} after arming wherever it is. Sneak-using it while it is above ground defuses it. Its
@@ -200,7 +200,8 @@ public class SeekerBomb extends Entity {
             motor = getMode() == SeekerMode.BURROWER ? new BurrowMotor() : new BounceMotor();
         }
         track(level);
-        boolean near = motor.canDetonate()
+        // A countdown only starts once it is down: a hop or a fall finishes first, so it never drops out of the air.
+        boolean near = motor.canDetonate() && (countdown > 0 || onGround())
             && !level.getEntities(this, getBoundingBox().inflate(VICINITY), getTarget()::matches).isEmpty();
         if (near) {
             countDown(level);
