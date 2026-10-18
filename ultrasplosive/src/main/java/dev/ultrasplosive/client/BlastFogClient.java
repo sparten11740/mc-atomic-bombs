@@ -1,17 +1,17 @@
 package dev.ultrasplosive.client;
 
-import com.mojang.blaze3d.shaders.FogShape;
 import dev.ultrasplosive.network.BlastFogPayload;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.ViewportEvent;
+import org.joml.Vector3f;
 
 public final class BlastFogClient {
     private static final long MAX_DURATION_TICKS = 1200;
@@ -41,39 +41,43 @@ public final class BlastFogClient {
         }
     }
 
-    public static void onRenderFog(ViewportEvent.RenderFog event) {
-        if (event.getType() != FogType.NONE) {
-            return;
+    /** Where the dust fog starts and ends around the camera; it is always spherical. */
+    public record FogRange(float near, float far) {
+    }
+
+    /** The dust fog for this frame, given the fog type and the far plane the game would use; null without dust. */
+    public static FogRange onRenderFog(Camera camera, FogType type, float farPlaneDistance) {
+        if (type != FogType.NONE) {
+            return null;
         }
-        Sample sample = sample(event.getCamera().getPosition());
+        Sample sample = sample(camera.getPosition());
         float strength = sample.strength();
         if (strength <= 0) {
-            return;
+            return null;
         }
-        float upward = upwardVisibility(event.getCamera().getLookVector().y());
+        float upward = upwardVisibility(camera.getLookVector().y());
         // Thick dust near ground zero, but the blast itself has to stay at least partly visible: the far plane
         // is never pulled closer than a little beyond the blast, so the fireball and cloud read through the haze.
         float dense = 48 - strength * 36 + upward * strength * 120;
         float keepBlastVisible = (float) (sample.distance() * 1.25 + 20);
-        float far = Math.min(event.getFarPlaneDistance(), Math.max(dense, keepBlastVisible));
-        event.setNearPlaneDistance(Math.min(far * 0.3F, (float) sample.distance() * 0.3F));
-        event.setFarPlaneDistance(far);
-        event.setFogShape(FogShape.SPHERE);
-        event.setCanceled(true);
+        float far = Math.min(farPlaneDistance, Math.max(dense, keepBlastVisible));
+        return new FogRange(Math.min(far * 0.3F, (float) sample.distance() * 0.3F), far);
     }
 
-    public static void onFogColor(ViewportEvent.ComputeFogColor event) {
-        if (event.getCamera().getFluidInCamera() != FogType.NONE) {
+    /** Pulls the fog colour (red, green and blue in x, y and z) toward the dust. */
+    public static void onFogColor(Camera camera, Vector3f color) {
+        if (camera.getFluidInCamera() != FogType.NONE) {
             return;
         }
-        float strength = sample(event.getCamera().getPosition()).strength()
-            * (1 - 0.8F * upwardVisibility(event.getCamera().getLookVector().y()));
+        float strength = sample(camera.getPosition()).strength() * (1 - 0.8F * upwardVisibility(camera.getLookVector().y()));
         if (strength <= 0) {
             return;
         }
-        event.setRed(event.getRed() * (1 - strength) + 0.31F * strength);
-        event.setGreen(event.getGreen() * (1 - strength) + 0.29F * strength);
-        event.setBlue(event.getBlue() * (1 - strength) + 0.26F * strength);
+        color.set(
+            color.x() * (1 - strength) + 0.31F * strength,
+            color.y() * (1 - strength) + 0.29F * strength,
+            color.z() * (1 - strength) + 0.26F * strength
+        );
     }
 
     private static float upwardVisibility(float lookY) {

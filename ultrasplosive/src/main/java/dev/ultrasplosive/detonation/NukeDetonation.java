@@ -8,6 +8,7 @@ import dev.ultrasplosive.detonation.blast.MushroomCloud;
 import dev.ultrasplosive.detonation.terrain.BlastFires;
 import dev.ultrasplosive.detonation.terrain.CraterDestruction;
 import dev.ultrasplosive.network.BlastGloomPayload;
+import dev.ultrasplosive.platform.Platform;
 import dev.ultrasplosive.radiation.FalloutGeiger;
 import dev.ultrasplosive.registry.ModSounds;
 import java.util.ArrayList;
@@ -38,7 +39,6 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Kicks off every part of a nuclear detonation at a point, sized by the given settings. */
 public final class NukeDetonation {
@@ -111,7 +111,7 @@ public final class NukeDetonation {
             double reach = yield * GLOOM_SEND_RADIUS;
             for (ServerPlayer player : level.players()) {
                 if (player.position().distanceToSqr(center) <= reach * reach && informed.add(player)) {
-                    PacketDistributor.sendToPlayer(player, new BlastGloomPayload(center.x, center.y, center.z, (float) yield, remaining));
+                    Platform.sendToPlayer(player, new BlastGloomPayload(center.x, center.y, center.z, (float) yield, remaining));
                 }
             }
         }
@@ -206,7 +206,7 @@ public final class NukeDetonation {
         // What a vanilla explosion would add: the burst, the bang and the vibration sculk sensors pick up. A real
         // level.explode() casts some 1,350 block rays even when it breaks nothing; the damage is dealt below.
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y, center.z, 1, 0, 0, 0, 0);
-        level.playSound(null, center.x, center.y, center.z, ModSounds.NUKE_BLAST, SoundSource.BLOCKS, 4.0F,
+        level.playSound(null, center.x, center.y, center.z, ModSounds.NUKE_BLAST.holder(), SoundSource.BLOCKS, 4.0F,
             (1.0F + (level.random.nextFloat() - level.random.nextFloat()) * 0.2F) * 0.7F);
         level.gameEvent(null, GameEvent.EXPLODE, center);
         vaporizeAndIgnite(level, center, settings);

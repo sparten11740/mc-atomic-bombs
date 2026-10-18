@@ -24,10 +24,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 /**
  * Fallout. For minutes after a nuke, players inside the blast area hear a faint Geiger counter ticking, and the
@@ -95,10 +91,7 @@ public final class FalloutGeiger {
     }
 
     /** Dose and the Geiger clicks; the zones themselves age and glow as level tasks. */
-    public static void onLevelTick(LevelTickEvent.Post event) {
-        if (!(event.getLevel() instanceof ServerLevel level)) {
-            return;
-        }
+    public static void onLevelTick(ServerLevel level) {
         boolean anyZone = ZONES.count(level) > 0;
         if (!anyZone && DOSES.isEmpty()) {
             return;
@@ -125,7 +118,7 @@ public final class FalloutGeiger {
             if (volume > 0) {
                 float pitch = 0.96F + level.random.nextFloat() * 0.08F;
                 player.connection.send(new ClientboundSoundPacket(
-                    ModSounds.NUKE_GEIGER, SoundSource.AMBIENT,
+                    ModSounds.NUKE_GEIGER.holder(), SoundSource.AMBIENT,
                     player.getX(), player.getEyeY(), player.getZ(), Math.min(1.0F, volume), pitch, level.random.nextLong()
                 ));
             }
@@ -162,7 +155,7 @@ public final class FalloutGeiger {
             }
             for (int stage = STAGE_THRESHOLDS.length - 1; stage >= 0; stage--) {
                 if (dose >= STAGE_THRESHOLDS[stage]) {
-                    player.addEffect(new MobEffectInstance(ModEffects.RADIATION, EFFECT_REFRESH_TICKS, stage, false, true, true));
+                    player.addEffect(new MobEffectInstance(ModEffects.RADIATION.holder(), EFFECT_REFRESH_TICKS, stage, false, true, true));
                     break;
                 }
             }
@@ -171,18 +164,16 @@ public final class FalloutGeiger {
 
 
     /** Death ends the dose: the respawned player starts clean instead of dying again from the old body's reading. */
-    public static void onPlayerDeath(LivingDeathEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            DOSES.remove(player.getUUID());
-        }
+    public static void onPlayerDeath(ServerPlayer player) {
+        DOSES.remove(player.getUUID());
     }
 
-    public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
-        DOSES.remove(event.getEntity().getUUID());
+    public static void onPlayerLoggedOut(ServerPlayer player) {
+        DOSES.remove(player.getUUID());
     }
 
     /** The map is static; without this a single-player dose would follow the player into the next world. */
-    public static void onServerStopped(ServerStoppedEvent event) {
+    public static void onServerStopped() {
         DOSES.clear();
     }
 

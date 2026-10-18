@@ -1,19 +1,23 @@
 package dev.ultrasplosive.client;
 
 import dev.ultrasplosive.registry.ModParticles;
-import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
+import net.minecraft.client.particle.ParticleProvider;
+import net.minecraft.client.particle.SpriteSet;
+import net.minecraft.core.particles.SimpleParticleType;
 
-/** Particle renderers for the mod's particle types; registered by UltrasplosiveClient. */
+/** Particle renderers for the mod's particle types; the loader's client entry point hands them to the game. */
 public final class ClientParticles {
     private ClientParticles() {
     }
 
-    public static void onRegisterParticleProviders(RegisterParticleProvidersEvent event) {
-        event.registerSpriteSet(ModParticles.NUKE_SMOKE.get(), sprites -> new NukeCloudParticle.Provider(sprites, NukeCloudParticle.Kind.SMOKE));
-        event.registerSpriteSet(ModParticles.NUKE_FIRE.get(), sprites -> new NukeCloudParticle.Provider(sprites, NukeCloudParticle.Kind.FIRE));
-        event.registerSpriteSet(ModParticles.NUKE_WAVE.get(), sprites -> new NukeCloudParticle.Provider(sprites, NukeCloudParticle.Kind.WAVE));
-        event.registerSpriteSet(ModParticles.NUKE_WILSON.get(), sprites -> new NukeCloudParticle.Provider(sprites, NukeCloudParticle.Kind.WILSON));
-        event.registerSpriteSet(ModParticles.NUKE_STEAM.get(), sprites -> new NukeCloudParticle.Provider(sprites, NukeCloudParticle.Kind.STEAM));
-        event.registerSpriteSet(ModParticles.NUKE_EMBER.get(), sprites -> new NukeCloudParticle.Provider(sprites, NukeCloudParticle.Kind.EMBER));
+    public static void register(BiConsumer<SimpleParticleType, Function<SpriteSet, ParticleProvider<SimpleParticleType>>> providers) {
+        providers.accept(ModParticles.NUKE_SMOKE.get(), sprites -> new NukeCloudParticle.Provider(sprites, NukeCloudParticle.Kind.SMOKE));
+        providers.accept(ModParticles.NUKE_FIRE.get(), sprites -> new NukeCloudParticle.Provider(sprites, NukeCloudParticle.Kind.FIRE));
+        providers.accept(ModParticles.NUKE_WAVE.get(), sprites -> new NukeCloudParticle.Provider(sprites, NukeCloudParticle.Kind.WAVE));
+        providers.accept(ModParticles.NUKE_WILSON.get(), sprites -> new NukeCloudParticle.Provider(sprites, NukeCloudParticle.Kind.WILSON));
+        providers.accept(ModParticles.NUKE_STEAM.get(), sprites -> new NukeCloudParticle.Provider(sprites, NukeCloudParticle.Kind.STEAM));
+        providers.accept(ModParticles.NUKE_EMBER.get(), sprites -> new NukeCloudParticle.Provider(sprites, NukeCloudParticle.Kind.EMBER));
     }
 }

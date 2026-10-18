@@ -6,6 +6,7 @@ import dev.ultrasplosive.registry.ModSounds;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -15,9 +16,6 @@ import net.minecraft.client.resources.sounds.TickableSoundInstance;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.neoforged.neoforge.client.event.RenderGuiEvent;
-import net.neoforged.neoforge.client.event.ViewportEvent;
-import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
 
 public final class BlastEffectsClient {
     private static final int SHAKE_TICKS = 90;
@@ -71,36 +69,40 @@ public final class BlastEffectsClient {
     /**
      * Every other sound that starts while deafened arrives quiet and dull. Sounds the game keeps a handle on are left
      * alone: the engine ticks, stops and re-queues them by instance, which a wrapper would break (a looping elytra
-     * wind that never stops, a record that plays on after its jukebox is gone).
+     * wind that never stops, a record that plays on after its jukebox is gone). Returns the sound to play instead.
      */
-    public static void onPlaySound(PlaySoundEvent event) {
+    public static SoundInstance onPlaySound(SoundInstance sound) {
         ClientLevel level = currentLevel();
-        SoundInstance sound = event.getSound();
-        if (level == null || sound == null || deafUntil <= level.getGameTime()) {
-            return;
+        if (level == null || deafUntil <= level.getGameTime()) {
+            return sound;
         }
         if (sound instanceof TickableSoundInstance || sound instanceof MuffledSound || sound.isLooping() || sound.getDelay() > 0) {
-            return;
+            return sound;
         }
         SoundSource source = sound.getSource();
         if (source == SoundSource.MUSIC || source == SoundSource.RECORDS
             || sound.getLocation().equals(ModSounds.NUKE_TINNITUS.get().getLocation())) {
-            return;
+            return sound;
         }
         float remaining = Math.min(1.0F, (deafUntil - level.getGameTime()) / (float) DEAFEN_TICKS);
         float muffle = Mth.clamp(deafStrength * Math.min(1.0F, remaining * 1.5F), 0.0F, 1.0F);
         if (muffle <= 0.02F) {
-            return;
+            return sound;
         }
-        event.setSound(new MuffledSound(sound, 1.0F - 0.75F * muffle, 1.0F - 0.15F * muffle));
+        return new MuffledSound(sound, 1.0F - 0.75F * muffle, 1.0F - 0.15F * muffle);
     }
 
-    public static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
+    /** How far the shake turns the camera this frame, in degrees, on top of where it is looking. */
+    public record CameraShake(float yaw, float pitch, float roll) {
+        public static final CameraShake NONE = new CameraShake(0, 0, 0);
+    }
+
+    public static CameraShake cameraShake(double partialTick) {
         ClientLevel level = currentLevel();
         if (level == null) {
-            return;
+            return CameraShake.NONE;
         }
-        double now = level.getGameTime() + event.getPartialTick();
+        double now = level.getGameTime() + partialTick;
         double yaw = 0;
         double pitch = 0;
         double roll = 0;
@@ -116,12 +118,12 @@ public final class BlastEffectsClient {
                 roll += (Math.sin(elapsed * 1.4) * 1.3 + Math.sin(elapsed * 4.4) * 0.4) * amplitude;
             }
         }
-        event.setYaw(event.getYaw() + (float) Math.max(-6, Math.min(6, yaw)));
-        event.setPitch(event.getPitch() + (float) Math.max(-6, Math.min(6, pitch)));
-        event.setRoll(event.getRoll() + (float) Math.max(-4, Math.min(4, roll)));
+        return new CameraShake((float) Math.max(-6, Math.min(6, yaw)), (float) Math.max(-6, Math.min(6, pitch)),
+            (float) Math.max(-4, Math.min(4, roll)));
     }
 
-    public static void onRenderGui(RenderGuiEvent.Post event) {
+    /** Drawn over the rest of the HUD. */
+    public static void onRenderGui(GuiGraphics graphics, DeltaTracker deltaTracker) {
         ClientLevel level = currentLevel();
         if (level == null) {
             return;
@@ -152,7 +154,6 @@ public final class BlastEffectsClient {
         Minecraft minecraft = Minecraft.getInstance();
         int width = minecraft.getWindow().getGuiScaledWidth();
         int height = minecraft.getWindow().getGuiScaledHeight();
-        GuiGraphics graphics = event.getGuiGraphics();
         if (whiteness > 0) {
             int alpha = Math.min((int) (FLASH_MAX_ALPHA * 255), (int) (whiteness * 255));
             graphics.fill(0, 0, width, height, (alpha << 24) | 0xFFFFFF);
@@ -166,11 +167,11 @@ public final class BlastEffectsClient {
 
         // Radiation sickness: a faint sickly green at the very edges that pulses harder with the stage. Kept
         // narrow and thin on purpose: it has to be noticeable without washing the whole view green.
-        MobEffectInstance radiation = minecraft.player != null ? minecraft.player.getEffect(ModEffects.RADIATION) : null;
+        MobEffectInstance radiation = minecraft.player != null ? minecraft.player.getEffect(ModEffects.RADIATION.holder()) : null;
         if (radiation != null) {
             float stage = radiation.getAmplifier() + 1;
             // The phase is wrapped in double precision: as a float, game time loses its fraction after ~10 days.
-            double phase = (now + event.getPartialTick().getGameTimeDeltaPartialTick(false)) * 0.25 % Mth.TWO_PI;
+            double phase = (now + deltaTracker.getGameTimeDeltaPartialTick(false)) * 0.25 % Mth.TWO_PI;
             float pulse = 0.85F + 0.15F * Mth.sin((float) phase);
             vignette(graphics, width, height, 0x3CFF2A, (0.06F + 0.045F * stage) * pulse, 0.006F * stage, 5);
         }

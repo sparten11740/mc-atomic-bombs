@@ -12,7 +12,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
  * Sent by the creative bomb's control panel screen: the settings as edited plus what to do with them (just save,
@@ -34,10 +33,7 @@ public record CreativeNukePayload(BlockPos anchor, NukeSettings settings, Creati
         return TYPE;
     }
 
-    static void handle(CreativeNukePayload payload, IPayloadContext context) {
-        if (!(context.player() instanceof ServerPlayer player)) {
-            return;
-        }
+    static void handle(CreativeNukePayload payload, ServerPlayer player) {
         ServerLevel level = player.serverLevel();
         BlockPos anchor = payload.anchor();
         if (!level.isLoaded(anchor) || player.distanceToSqr(anchor.getCenter()) > MAX_REACH * MAX_REACH) {

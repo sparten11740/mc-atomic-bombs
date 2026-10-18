@@ -7,7 +7,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.neoforged.neoforge.event.level.LevelEvent;
 
 /**
  * Keeps a level's unfinished blast work across a save and restart: craters still being dug, fallout still
@@ -24,14 +23,12 @@ public final class BlastSavedData extends SavedData {
     }
 
     /** Loads the level's saved blast work (if any) back into the running task lists as the level comes up. */
-    public static void onLevelLoad(LevelEvent.Load event) {
-        if (event.getLevel() instanceof ServerLevel level) {
-            level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(
-                () -> new BlastSavedData(level),
-                (tag, registries) -> new BlastSavedData(level).restore(tag),
-                null
-            ), NAME);
-        }
+    public static void onLevelLoad(ServerLevel level) {
+        level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(
+            () -> new BlastSavedData(level),
+            (tag, registries) -> new BlastSavedData(level).restore(tag),
+            null
+        ), NAME);
     }
 
     private BlastSavedData restore(CompoundTag tag) {

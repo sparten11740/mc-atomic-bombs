@@ -6,6 +6,7 @@ import dev.ultrasplosive.detonation.BlastScale;
 import dev.ultrasplosive.detonation.LevelTasks;
 import dev.ultrasplosive.detonation.NukeSettings;
 import dev.ultrasplosive.network.BlastFogPayload;
+import dev.ultrasplosive.platform.Platform;
 import dev.ultrasplosive.util.WorldBounds;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -39,7 +40,6 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.slf4j.Logger;
 
 /**
@@ -313,7 +313,7 @@ public final class CraterDestruction {
             double reach = settings.scale(BlastScale.LINGER_VIEW_DISTANCE);
             for (ServerPlayer player : level.players()) {
                 if (player.position().distanceToSqr(center.getCenter()) <= reach * reach && fogged.add(player)) {
-                    PacketDistributor.sendToPlayer(player, fogPayload(true));
+                    Platform.sendToPlayer(player, fogPayload(true));
                 }
             }
         }
@@ -322,7 +322,7 @@ public final class CraterDestruction {
         private void clearFog(ServerLevel level) {
             for (ServerPlayer player : fogged) {
                 if (!player.isRemoved() && player.level() == level) {
-                    PacketDistributor.sendToPlayer(player, fogPayload(false));
+                    Platform.sendToPlayer(player, fogPayload(false));
                 }
             }
             fogged.clear();

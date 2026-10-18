@@ -530,7 +530,7 @@ public final class MushroomCloud {
                 double falloff = 1.0 - distance / reach;
                 // The front arrives: wind roars past, louder the closer they stood.
                 player.connection.send(new ClientboundSoundPacket(
-                    ModSounds.NUKE_WIND, SoundSource.WEATHER, player.getX(), player.getEyeY(), player.getZ(),
+                    ModSounds.NUKE_WIND.holder(), SoundSource.WEATHER, player.getX(), player.getEyeY(), player.getZ(),
                     (float) (0.5 + 0.7 * falloff), 0.85F + level.random.nextFloat() * 0.3F, level.random.nextLong()
                 ));
                 if (distance <= BlastScale.WAVE_DEAD_ZONE) {

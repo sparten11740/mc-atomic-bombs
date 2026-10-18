@@ -4,15 +4,15 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import com.mojang.realmsclient.client.RealmsClient;
+import dev.ultrasplosive.platform.Platform;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.main.GameConfig;
 import net.minecraft.client.quickplay.QuickPlay;
-import net.neoforged.fml.loading.FMLPaths;
-import net.neoforged.neoforge.client.event.ScreenEvent;
 import org.slf4j.Logger;
 
 /**
@@ -30,12 +30,12 @@ public final class DevAutoJoin {
     private DevAutoJoin() {
     }
 
-    public static void onScreenOpening(ScreenEvent.Opening event) {
-        if (attempted || !(event.getNewScreen() instanceof TitleScreen)) {
+    public static void onScreenOpening(Screen screen) {
+        if (attempted || !(screen instanceof TitleScreen)) {
             return;
         }
         attempted = true;
-        Path file = FMLPaths.CONFIGDIR.get().resolve(FILE_NAME);
+        Path file = Platform.configDir().resolve(FILE_NAME);
         if (!Files.exists(file)) {
             return;
         }

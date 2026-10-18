@@ -12,6 +12,7 @@ import dev.ultrasplosive.client.PanelArt.Slider;
 import dev.ultrasplosive.detonation.BlastScale;
 import dev.ultrasplosive.detonation.NukeSettings;
 import dev.ultrasplosive.network.CreativeNukePayload;
+import dev.ultrasplosive.platform.ClientPlatform;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
@@ -27,7 +28,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The creative Fat Man's control panel: a modal overlay with a yield slider and the other detonation settings,
@@ -169,7 +169,7 @@ public final class CreativeNukeScreen extends Screen {
     }
 
     private void send(CreativeNukeBlock.PanelAction action) {
-        PacketDistributor.sendToServer(new CreativeNukePayload(anchor, settings, action));
+        ClientPlatform.sendToServer(new CreativeNukePayload(anchor, settings, action));
     }
 
     // --- rendering --------------------------------------------------------------------------------------------

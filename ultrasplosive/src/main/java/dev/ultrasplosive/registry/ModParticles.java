@@ -1,54 +1,65 @@
 package dev.ultrasplosive.registry;
 
-import dev.ultrasplosive.Ultrasplosive;
+import dev.ultrasplosive.platform.Platform;
+import dev.ultrasplosive.platform.Registered;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.Registries;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class ModParticles {
-    private static final DeferredRegister<ParticleType<?>> PARTICLES = DeferredRegister.create(Registries.PARTICLE_TYPE, Ultrasplosive.MOD_ID);
-
     /** Large, long-lived gray puff; the body of the mushroom cloud. */
-    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> NUKE_SMOKE = PARTICLES.register(
+    public static final Registered<ParticleType<?>, SimpleParticleType> NUKE_SMOKE = Platform.register(
+        Registries.PARTICLE_TYPE,
         "nuke_smoke",
-        () -> new SimpleParticleType(false)
+        ModParticles::simple
     );
     /** Same puff, but starts white-hot and cools to soot; used for the fireball and the glowing stem base. */
-    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> NUKE_FIRE = PARTICLES.register(
+    public static final Registered<ParticleType<?>, SimpleParticleType> NUKE_FIRE = Platform.register(
+        Registries.PARTICLE_TYPE,
         "nuke_fire",
-        () -> new SimpleParticleType(false)
+        ModParticles::simple
     );
     /** Short-lived pale dust puff; the blast wave racing outward along the ground. */
-    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> NUKE_WAVE = PARTICLES.register(
+    public static final Registered<ParticleType<?>, SimpleParticleType> NUKE_WAVE = Platform.register(
+        Registries.PARTICLE_TYPE,
         "nuke_wave",
-        () -> new SimpleParticleType(false)
+        ModParticles::simple
     );
 
     /** White condensation puff for the Wilson cloud dome around the fireball. */
-    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> NUKE_WILSON = PARTICLES.register(
+    public static final Registered<ParticleType<?>, SimpleParticleType> NUKE_WILSON = Platform.register(
+        Registries.PARTICLE_TYPE,
         "nuke_wilson",
-        () -> new SimpleParticleType(false)
+        ModParticles::simple
     );
 
     /** Steam and spray for blasts on or under water. */
-    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> NUKE_STEAM = PARTICLES.register(
+    public static final Registered<ParticleType<?>, SimpleParticleType> NUKE_STEAM = Platform.register(
+        Registries.PARTICLE_TYPE,
         "nuke_steam",
-        () -> new SimpleParticleType(false)
+        ModParticles::simple
     );
 
     /** Glowing embers drifting up from the crater floor. */
-    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> NUKE_EMBER = PARTICLES.register(
+    public static final Registered<ParticleType<?>, SimpleParticleType> NUKE_EMBER = Platform.register(
+        Registries.PARTICLE_TYPE,
         "nuke_ember",
-        () -> new SimpleParticleType(false)
+        ModParticles::simple
     );
 
     private ModParticles() {
     }
 
-    public static void register(IEventBus modEventBus) {
-        PARTICLES.register(modEventBus);
+    /**
+     * A plain particle type that honours the particles setting. Its constructor is protected in vanilla (NeoForge opens
+     * it up, Fabric does not), so each type is an anonymous subclass.
+     */
+    private static SimpleParticleType simple() {
+        return new SimpleParticleType(false) {
+        };
+    }
+
+    /** Loading the class registers everything above; the entry point calls this to make sure it is loaded. */
+    public static void register() {
     }
 }

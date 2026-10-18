@@ -1,8 +1,0 @@
-// Each mod is its own subproject; the plugin version is pinned once here.
-plugins {
-    id 'net.neoforged.moddev' version '2.0.148' apply false
-}
-
-tasks.named('wrapper', Wrapper).configure {
-    distributionType = Wrapper.DistributionType.BIN
-}

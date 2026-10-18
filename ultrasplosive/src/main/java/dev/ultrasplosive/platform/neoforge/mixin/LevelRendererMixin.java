@@ -1,4 +1,4 @@
-package dev.ultrasplosive.mixin;
+package dev.ultrasplosive.platform.neoforge.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;

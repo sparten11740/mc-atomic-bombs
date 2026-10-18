@@ -1,56 +1,60 @@
 package dev.ultrasplosive.registry;
 
 import dev.ultrasplosive.Ultrasplosive;
+import dev.ultrasplosive.platform.Platform;
+import dev.ultrasplosive.platform.Registered;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class ModSounds {
-    private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, Ultrasplosive.MOD_ID);
-
     /** How far the siren carries; matches its attenuation_distance in sounds.json, and stopping it reaches as far. */
     public static final float SIREN_RANGE = 128.0F;
     /** Players this far out (at yield 1, scaled with it) still hear the blast, a beat late; see BlastAftereffects. */
     public static final float DISTANT_BLAST_RANGE = 192.0F;
 
-    public static final DeferredHolder<SoundEvent, SoundEvent> NUKE_SIREN = SOUNDS.register(
+    public static final Registered<SoundEvent, SoundEvent> NUKE_SIREN = Platform.register(
+        Registries.SOUND_EVENT,
         "nuke_siren",
         () -> SoundEvent.createFixedRangeEvent(ResourceLocation.fromNamespaceAndPath(Ultrasplosive.MOD_ID, "nuke_siren"), SIREN_RANGE)
     );
 
-    public static final DeferredHolder<SoundEvent, SoundEvent> NUKE_BLAST = SOUNDS.register(
+    public static final Registered<SoundEvent, SoundEvent> NUKE_BLAST = Platform.register(
+        Registries.SOUND_EVENT,
         "nuke_blast",
         () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(Ultrasplosive.MOD_ID, "nuke_blast"))
     );
 
-    public static final DeferredHolder<SoundEvent, SoundEvent> NUKE_BLAST_DISTANT = SOUNDS.register(
+    public static final Registered<SoundEvent, SoundEvent> NUKE_BLAST_DISTANT = Platform.register(
+        Registries.SOUND_EVENT,
         "nuke_blast_distant",
         () -> SoundEvent.createFixedRangeEvent(ResourceLocation.fromNamespaceAndPath(Ultrasplosive.MOD_ID, "nuke_blast_distant"), DISTANT_BLAST_RANGE)
     );
 
     /** Faint Geiger counter clicks played to players inside the fallout zone after a nuke. */
-    public static final DeferredHolder<SoundEvent, SoundEvent> NUKE_GEIGER = SOUNDS.register(
+    public static final Registered<SoundEvent, SoundEvent> NUKE_GEIGER = Platform.register(
+        Registries.SOUND_EVENT,
         "nuke_geiger",
         () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(Ultrasplosive.MOD_ID, "nuke_geiger"))
     );
 
     /** Blast wind roaring past a player as the dust wall reaches them. */
-    public static final DeferredHolder<SoundEvent, SoundEvent> NUKE_WIND = SOUNDS.register(
+    public static final Registered<SoundEvent, SoundEvent> NUKE_WIND = Platform.register(
+        Registries.SOUND_EVENT,
         "nuke_wind",
         () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(Ultrasplosive.MOD_ID, "nuke_wind"))
     );
 
     /** The long low rumble that reaches distant observers seconds after the flash. */
-    public static final DeferredHolder<SoundEvent, SoundEvent> NUKE_RUMBLE = SOUNDS.register(
+    public static final Registered<SoundEvent, SoundEvent> NUKE_RUMBLE = Platform.register(
+        Registries.SOUND_EVENT,
         "nuke_rumble",
         () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(Ultrasplosive.MOD_ID, "nuke_rumble"))
     );
 
     /** Ringing ears after a close blast; client only. */
-    public static final DeferredHolder<SoundEvent, SoundEvent> NUKE_TINNITUS = SOUNDS.register(
+    public static final Registered<SoundEvent, SoundEvent> NUKE_TINNITUS = Platform.register(
+        Registries.SOUND_EVENT,
         "nuke_tinnitus",
         () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(Ultrasplosive.MOD_ID, "nuke_tinnitus"))
     );
@@ -58,7 +62,7 @@ public final class ModSounds {
     private ModSounds() {
     }
 
-    public static void register(IEventBus modEventBus) {
-        SOUNDS.register(modEventBus);
+    /** Loading the class registers everything above; the entry point calls this to make sure it is loaded. */
+    public static void register() {
     }
 }

@@ -10,6 +10,7 @@ import dev.ultrasplosive.block.SeekerMode;
 import dev.ultrasplosive.block.SeekerTarget;
 import dev.ultrasplosive.client.PanelArt.Drip;
 import dev.ultrasplosive.network.SeekerPanelPayload;
+import dev.ultrasplosive.platform.ClientPlatform;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
@@ -28,7 +29,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The Fat Man Seeker's control panel, in the creative bomb's style: what to hunt (players, mobs or both), how to get
@@ -135,14 +135,14 @@ public final class SeekerScreen extends Screen {
     private void update(SeekerTarget newTarget, SeekerMode newMode) {
         target = newTarget;
         mode = newMode;
-        PacketDistributor.sendToServer(new SeekerPanelPayload(pos, target, mode, false));
+        ClientPlatform.sendToServer(new SeekerPanelPayload(pos, target, mode, false));
     }
 
     private void arm() {
         if (target.isNone()) {
             return;
         }
-        PacketDistributor.sendToServer(new SeekerPanelPayload(pos, target, mode, true));
+        ClientPlatform.sendToServer(new SeekerPanelPayload(pos, target, mode, true));
         onClose();
     }
 

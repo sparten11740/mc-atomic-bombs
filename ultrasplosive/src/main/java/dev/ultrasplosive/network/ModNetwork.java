@@ -1,12 +1,14 @@
 package dev.ultrasplosive.network;
 
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import dev.ultrasplosive.platform.Payloads;
 
-/** Registers every payload under one protocol version. */
+/** Registers every payload with the loader's networking. */
 public final class ModNetwork {
-    /** Bump whenever a payload's wire format changes, so mismatched client and server refuse to connect. */
-    private static final String PROTOCOL = "2";
+    /**
+     * Bump whenever a payload's wire format changes, so mismatched client and server refuse to connect. Only NeoForge
+     * checks it; Fabric API's networking has no protocol version.
+     */
+    public static final String PROTOCOL = "2";
 
     /**
      * What the client does with the blast packets the server sends. The client entry point installs the real one;
@@ -33,12 +35,11 @@ public final class ModNetwork {
         client = handler;
     }
 
-    public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar(PROTOCOL);
-        registrar.playToClient(BlastEffectsPayload.TYPE, BlastEffectsPayload.STREAM_CODEC, (payload, context) -> client.blastEffects(payload));
-        registrar.playToClient(BlastFogPayload.TYPE, BlastFogPayload.STREAM_CODEC, (payload, context) -> client.blastFog(payload));
-        registrar.playToClient(BlastGloomPayload.TYPE, BlastGloomPayload.STREAM_CODEC, (payload, context) -> client.blastGloom(payload));
-        registrar.playToServer(CreativeNukePayload.TYPE, CreativeNukePayload.STREAM_CODEC, CreativeNukePayload::handle);
-        registrar.playToServer(SeekerPanelPayload.TYPE, SeekerPanelPayload.STREAM_CODEC, SeekerPanelPayload::handle);
+    public static void register(Payloads payloads) {
+        payloads.toClient(BlastEffectsPayload.TYPE, BlastEffectsPayload.STREAM_CODEC, payload -> client.blastEffects(payload));
+        payloads.toClient(BlastFogPayload.TYPE, BlastFogPayload.STREAM_CODEC, payload -> client.blastFog(payload));
+        payloads.toClient(BlastGloomPayload.TYPE, BlastGloomPayload.STREAM_CODEC, payload -> client.blastGloom(payload));
+        payloads.toServer(CreativeNukePayload.TYPE, CreativeNukePayload.STREAM_CODEC, CreativeNukePayload::handle);
+        payloads.toServer(SeekerPanelPayload.TYPE, SeekerPanelPayload.STREAM_CODEC, SeekerPanelPayload::handle);
     }
 }

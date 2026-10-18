@@ -4,22 +4,19 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.ultrasplosive.Ultrasplosive;
 import dev.ultrasplosive.compat.supplementaries.FlyingNuke;
+import dev.ultrasplosive.platform.ClientPlatform;
 import dev.ultrasplosive.registry.ModBlocks;
-import net.minecraft.client.Minecraft;
+import java.util.List;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.inventory.InventoryMenu;
-import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.model.data.ModelData;
 
 /**
  * A fired Fat Man drawn as the bomb itself, without the cradle it stands on when placed: the half-size flying model
@@ -27,8 +24,10 @@ import net.neoforged.neoforge.client.model.data.ModelData;
  * slowly like a fin-stabilised bomb.
  */
 public final class FlyingNukeRenderer extends EntityRenderer<FlyingNuke> {
-    private static final ModelResourceLocation REGULAR = model("nuke_flying");
-    private static final ModelResourceLocation CREATIVE = model("creative_nuke_flying");
+    private static final ResourceLocation REGULAR = model("nuke_flying");
+    private static final ResourceLocation CREATIVE = model("creative_nuke_flying");
+    /** The flying models belong to no block state, so the loader has to be asked to bake them. */
+    public static final List<ResourceLocation> MODELS = List.of(REGULAR, CREATIVE);
     private static final float ROLL_DEGREES_PER_TICK = 3.0F;
 
     private final BlockRenderDispatcher blocks;
@@ -39,20 +38,14 @@ public final class FlyingNukeRenderer extends EntityRenderer<FlyingNuke> {
         this.shadowRadius = 0.4F;
     }
 
-    private static ModelResourceLocation model(String name) {
-        return ModelResourceLocation.standalone(ResourceLocation.fromNamespaceAndPath(Ultrasplosive.MOD_ID, "block/" + name));
-    }
-
-    /** The flying models belong to no block state, so they have to be asked for to be baked. */
-    public static void onRegisterModels(ModelEvent.RegisterAdditional event) {
-        event.register(REGULAR);
-        event.register(CREATIVE);
+    private static ResourceLocation model(String name) {
+        return ResourceLocation.fromNamespaceAndPath(Ultrasplosive.MOD_ID, "block/" + name);
     }
 
     @Override
     public void render(FlyingNuke entity, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light) {
         boolean creative = entity.getItem().is(ModBlocks.CREATIVE_NUKE_ITEM.get());
-        BakedModel model = Minecraft.getInstance().getModelManager().getModel(creative ? CREATIVE : REGULAR);
+        BakedModel model = ClientPlatform.standaloneModel(creative ? CREATIVE : REGULAR);
         poseStack.pushPose();
         // Projectiles keep yRot/xRot pointed along their motion: yaw from +z toward +x, pitch positive upward.
         poseStack.mulPose(Axis.YP.rotationDegrees(Mth.lerp(partialTick, entity.yRotO, entity.getYRot())));
@@ -63,7 +56,7 @@ public final class FlyingNukeRenderer extends EntityRenderer<FlyingNuke> {
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
         poseStack.translate(-0.5, -0.5, -0.5);
         blocks.getModelRenderer().renderModel(poseStack.last(), buffers.getBuffer(Sheets.cutoutBlockSheet()), null, model,
-            1.0F, 1.0F, 1.0F, light, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, RenderType.cutout());
+            1.0F, 1.0F, 1.0F, light, OverlayTexture.NO_OVERLAY);
         poseStack.popPose();
         super.render(entity, entityYaw, partialTick, poseStack, buffers, light);
     }

@@ -4,14 +4,14 @@ import dev.ultrasplosive.network.BlastGloomPayload;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.ViewportEvent;
+import org.joml.Vector3f;
 
 /**
  * The gloom under a mushroom cloud. Tracks active blasts and answers "how dark is it where the camera is", which
@@ -81,7 +81,7 @@ public final class BlastGloomClient {
      * Fallout drifting down around the player while the gloom lasts: grey ash in dry air. While the storm the blast
      * seeded is raining, the black rain curtain ({@link BlackRainRenderer}) replaces it.
      */
-    public static void onClientTick(ClientTickEvent.Post event) {
+    public static void onClientTick() {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
         if (level == null || minecraft.player == null || minecraft.isPaused()) {
@@ -122,19 +122,18 @@ public final class BlastGloomClient {
         return current > 0.2F && rainingHere();
     }
 
-    public static void onFogColor(ViewportEvent.ComputeFogColor event) {
-        if (event.getCamera().getFluidInCamera() != FogType.NONE) {
+    /** Takes the fog colour (red, green and blue in x, y and z) and pulls it toward the overcast. */
+    public static void onFogColor(Camera camera, Vector3f color) {
+        if (camera.getFluidInCamera() != FogType.NONE) {
             return;
         }
-        float gloom = strength(event.getCamera().getPosition());
+        float gloom = strength(camera.getPosition());
         if (gloom <= 0) {
             return;
         }
         // Pull the horizon toward a dark, slightly brown overcast.
         float keep = 1.0F - 0.75F * gloom;
-        event.setRed(event.getRed() * keep + 0.16F * gloom);
-        event.setGreen(event.getGreen() * keep + 0.13F * gloom);
-        event.setBlue(event.getBlue() * keep + 0.11F * gloom);
+        color.set(color.x() * keep + 0.16F * gloom, color.y() * keep + 0.13F * gloom, color.z() * keep + 0.11F * gloom);
     }
 
     private record Gloom(Vec3 center, float yield, long started, int duration) {

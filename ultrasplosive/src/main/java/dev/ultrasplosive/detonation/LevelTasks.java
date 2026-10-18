@@ -6,8 +6,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import net.minecraft.server.level.ServerLevel;
-import net.neoforged.neoforge.event.level.LevelEvent;
-import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 /**
  * One kind of long-running blast work (craters, fires, clouds, ...), kept per level. Every instance is ticked by
@@ -81,19 +79,15 @@ public final class LevelTasks<T extends LevelTasks.Task> {
         }
     }
 
-    public static void onLevelTick(LevelTickEvent.Post event) {
-        if (event.getLevel() instanceof ServerLevel level) {
-            for (LevelTasks<?> tasks : ALL) {
-                tasks.tick(level);
-            }
+    public static void onLevelTick(ServerLevel level) {
+        for (LevelTasks<?> tasks : ALL) {
+            tasks.tick(level);
         }
     }
 
-    public static void onLevelUnload(LevelEvent.Unload event) {
-        if (event.getLevel() instanceof ServerLevel level) {
-            for (LevelTasks<?> tasks : ALL) {
-                tasks.active.remove(level);
-            }
+    public static void onLevelUnload(ServerLevel level) {
+        for (LevelTasks<?> tasks : ALL) {
+            tasks.active.remove(level);
         }
     }
 }

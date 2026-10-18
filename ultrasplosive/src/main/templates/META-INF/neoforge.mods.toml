@@ -25,7 +25,7 @@ ordering="NONE"
 side="BOTH"
 
 [[mixins]]
-config="${mod_id}.mixins.json"
+config="${mod_id}-neoforge.mixins.json"
 
 # Optional: with Supplementaries installed, its cannon can fire the Fat Man.
 [[dependencies.${mod_id}]]

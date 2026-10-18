@@ -15,18 +15,38 @@ import dev.ultrasplosive.network.BlastFogPayload;
 import dev.ultrasplosive.network.BlastGloomPayload;
 import dev.ultrasplosive.network.ModNetwork;
 import dev.ultrasplosive.registry.ModEntities;
+import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
+import net.minecraft.client.Camera;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.particle.ParticleProvider;
+import net.minecraft.client.particle.SpriteSet;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.material.FogType;
+import org.joml.Vector3f;
 
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.common.NeoForge;
-
-/** The client half of the mod: everything that renders, plays sounds or opens screens is wired up here. */
-@Mod(value = Ultrasplosive.MOD_ID, dist = Dist.CLIENT)
+/**
+ * The client half of the mod: everything that renders, plays sounds or opens screens. Like {@link Ultrasplosive},
+ * the loader's client entry point calls {@link #init()} and forwards the client events below.
+ */
 public final class UltrasplosiveClient {
+    /** Where entity renderers go; the loader's own registration method fits it. */
+    public interface EntityRenderers {
+        <E extends Entity> void register(EntityType<? extends E> type, EntityRendererProvider<E> provider);
+    }
 
-    public UltrasplosiveClient(IEventBus modEventBus) {
+    private UltrasplosiveClient() {
+    }
+
+    public static void init() {
         CreativeNukeBlock.setPanelOpener(CreativeNukeClient::openPanel);
         SeekerBlock.setPanelOpener(CreativeNukeClient::openSeekerPanel);
         ModNetwork.setClientHandler(new ModNetwork.ClientHandler() {
@@ -45,21 +65,54 @@ public final class UltrasplosiveClient {
                 BlastGloomClient.receive(payload);
             }
         });
-        modEventBus.addListener(ClientParticles::onRegisterParticleProviders);
-        modEventBus.addListener(UltrasplosiveClient::onRegisterRenderers);
-        modEventBus.addListener(FlyingNukeRenderer::onRegisterModels);
-        NeoForge.EVENT_BUS.addListener(BlastEffectsClient::onCameraAngles);
-        NeoForge.EVENT_BUS.addListener(BlastEffectsClient::onRenderGui);
-        NeoForge.EVENT_BUS.addListener(BlastEffectsClient::onPlaySound);
-        NeoForge.EVENT_BUS.addListener(BlastFogClient::onRenderFog);
-        NeoForge.EVENT_BUS.addListener(BlastFogClient::onFogColor);
-        NeoForge.EVENT_BUS.addListener(BlastGloomClient::onFogColor);
-        NeoForge.EVENT_BUS.addListener(BlastGloomClient::onClientTick);
-        NeoForge.EVENT_BUS.addListener(DevAutoJoin::onScreenOpening);
     }
 
-    private static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(ModEntities.FLYING_NUKE.get(), FlyingNukeRenderer::new);
-        event.registerEntityRenderer(ModEntities.SEEKER.get(), SeekerBombRenderer::new);
+    public static void registerEntityRenderers(EntityRenderers renderers) {
+        renderers.register(ModEntities.FLYING_NUKE.get(), FlyingNukeRenderer::new);
+        renderers.register(ModEntities.SEEKER.get(), SeekerBombRenderer::new);
+    }
+
+    public static void registerParticleProviders(
+        BiConsumer<SimpleParticleType, Function<SpriteSet, ParticleProvider<SimpleParticleType>>> providers) {
+        ClientParticles.register(providers);
+    }
+
+    /** Models the loader has to bake although no block state uses them; read back with ClientPlatform.standaloneModel. */
+    public static List<ResourceLocation> standaloneModels() {
+        return FlyingNukeRenderer.MODELS;
+    }
+
+    /** At the end of each client tick. */
+    public static void onClientTick() {
+        BlastGloomClient.onClientTick();
+    }
+
+    /** After the rest of the HUD is drawn. */
+    public static void onRenderGui(GuiGraphics graphics, DeltaTracker deltaTracker) {
+        BlastEffectsClient.onRenderGui(graphics, deltaTracker);
+    }
+
+    /** Before a sound starts; returns the sound to play instead (usually the same one). */
+    public static SoundInstance onPlaySound(SoundInstance sound) {
+        return BlastEffectsClient.onPlaySound(sound);
+    }
+
+    public static BlastEffectsClient.CameraShake cameraShake(double partialTick) {
+        return BlastEffectsClient.cameraShake(partialTick);
+    }
+
+    /** The fog distance this frame; null leaves the game's own fog alone. */
+    public static BlastFogClient.FogRange onRenderFog(Camera camera, FogType type, float farPlaneDistance) {
+        return BlastFogClient.onRenderFog(camera, type, farPlaneDistance);
+    }
+
+    /** Adjusts the fog colour this frame (red, green and blue in x, y and z): the dust first, then the gloom. */
+    public static void onFogColor(Camera camera, Vector3f color) {
+        BlastFogClient.onFogColor(camera, color);
+        BlastGloomClient.onFogColor(camera, color);
+    }
+
+    public static void onScreenOpening(Screen screen) {
+        DevAutoJoin.onScreenOpening(screen);
     }
 }

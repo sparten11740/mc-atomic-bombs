@@ -3,7 +3,17 @@ plugins {
     id 'net.neoforged.moddev'
 }
 
-version = mod_version
+// The core mod node this add-on builds against, and whose Minecraft and NeoForge versions it shares.
+def corePath = ":ultrasplosive:1.21.1-neoforge"
+def core = project(corePath)
+def coreProp = { String name -> core.property(name).toString() }
+// The core mod's own version lives with its tree, the licence with the repository: Gradle 10 drops looking them up
+// through parent projects implicitly.
+def coreVersion = project(":ultrasplosive").property("mod_version")
+def modLicense = rootProject.property("mod_license")
+
+// Tagged like the core mod's jars with the one Minecraft version and loader it is built for.
+version = "${mod_version}+${coreProp("minecraft_version")}-neoforge"
 group = mod_group_id
 
 base {
@@ -16,7 +26,7 @@ tasks.named('jar') {
 }
 
 java {
-    toolchain.languageVersion = JavaLanguageVersion.of(21)
+    toolchain.languageVersion = JavaLanguageVersion.of(coreProp("java_version") as int)
 }
 
 repositories {
@@ -36,7 +46,7 @@ def createVersion = '6.0.10-281'
 def rplVersion = '2.1.2'
 
 dependencies {
-    implementation project(':ultrasplosive')
+    implementation project(corePath)
 
     compileOnly "maven.modrinth:create-big-cannons:${cbcVersion}"
     compileOnly "maven.modrinth:rpl:${rplVersion}"
@@ -48,11 +58,11 @@ dependencies {
 }
 
 neoForge {
-    version = project.neo_version
+    version = coreProp("neo_version")
 
     parchment {
-        minecraftVersion = project.parchment_minecraft_version
-        mappingsVersion = project.parchment_mappings_version
+        minecraftVersion = coreProp("parchment_minecraft_version")
+        mappingsVersion = coreProp("parchment_mappings_version")
     }
 
     mods {
@@ -67,11 +77,11 @@ def generateModMetadata = tasks.register('generateModMetadata', ProcessResources
         mod_id: mod_id,
         mod_name: mod_name,
         mod_version: mod_version,
-        mod_license: mod_license,
-        loader_version_range: loader_version_range,
-        neo_version: neo_version,
-        minecraft_version_range: minecraft_version_range,
-        ultrasplosive_version_range: "[${project(':ultrasplosive').findProperty('mod_version')},)",
+        mod_license: modLicense,
+        loader_version_range: coreProp("loader_version_range"),
+        neo_version: coreProp("neo_version"),
+        minecraft_version_range: coreProp("minecraft_version_range"),
+        ultrasplosive_version_range: "[${coreVersion},)",
         cbc_version_range: "[${cbcVersion},)"
     ]
     inputs.properties properties

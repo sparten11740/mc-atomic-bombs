@@ -59,14 +59,16 @@ public final class BlastAftereffects {
             for (ServerPlayer player : level.players()) {
                 double distance = player.position().distanceTo(center);
                 if (distance >= 16.0 && distance <= distantSoundRadius) {
-                    pendingSounds.add(new DelayedSound(player, BlastScale.soundDelayTicks(distance), ModSounds.NUKE_BLAST_DISTANT, 1.0F, 1.0F, false));
+                    pendingSounds.add(new DelayedSound(player, BlastScale.soundDelayTicks(distance), ModSounds.NUKE_BLAST_DISTANT.holder(),
+                        1.0F, 1.0F, false));
                 }
                 if (distance <= rumbleRadius) {
                     // Sound lags light: the rumble rolls in a beat after the crack, and the further out the listener
                     // the more the rumble dominates what they hear.
                     float volume = (float) Mth.clamp(0.45 + 0.75 * (distance / rumbleRadius), 0.45, 1.2);
                     int delay = BlastScale.soundDelayTicks(distance) + RUMBLE_LAG_TICKS;
-                    pendingSounds.add(new DelayedSound(player, delay, ModSounds.NUKE_RUMBLE, volume, 0.9F + level.random.nextFloat() * 0.2F, true));
+                    pendingSounds.add(new DelayedSound(player, delay, ModSounds.NUKE_RUMBLE.holder(), volume,
+                        0.9F + level.random.nextFloat() * 0.2F, true));
                 }
             }
         }

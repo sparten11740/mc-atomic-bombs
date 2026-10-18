@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import dev.ultrasplosive.detonation.BlastScale;
 import dev.ultrasplosive.detonation.LevelTasks;
 import dev.ultrasplosive.detonation.NukeSettings;
+import dev.ultrasplosive.platform.Platform;
 import dev.ultrasplosive.util.WorldBounds;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -234,7 +235,7 @@ public final class BlastFires {
         private static boolean flammableOnAnyFace(ServerLevel level, BlockPos pos, BlockState state) {
             int faceStart = level.random.nextInt(FACES.length);
             for (int i = 0; i < FACES.length; i++) {
-                if (state.getFlammability(level, pos, FACES[(faceStart + i) % FACES.length]) > 0) {
+                if (Platform.isFlammable(state, level, pos, FACES[(faceStart + i) % FACES.length])) {
                     return true;
                 }
             }

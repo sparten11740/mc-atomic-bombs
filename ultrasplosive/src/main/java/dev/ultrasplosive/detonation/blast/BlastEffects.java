@@ -3,11 +3,11 @@ package dev.ultrasplosive.detonation.blast;
 import dev.ultrasplosive.detonation.BlastScale;
 import dev.ultrasplosive.detonation.NukeSettings;
 import dev.ultrasplosive.network.BlastEffectsPayload;
+import dev.ultrasplosive.platform.Platform;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 public final class BlastEffects {
     private static final double FLASH_RADIUS = 260.0;
@@ -48,7 +48,7 @@ public final class BlastEffects {
                 }
             }
             float shake = (float) Math.max(0.0, 1 - distance / shakeRadius);
-            PacketDistributor.sendToPlayer(player, new BlastEffectsPayload(shake, flash));
+            Platform.sendToPlayer(player, new BlastEffectsPayload(shake, flash));
         }
     }
 
