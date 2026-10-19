@@ -29,6 +29,9 @@ public final class ModNetwork {
 
         default void skyPlume(SkyPlumePayload payload) {
         }
+
+        default void shockFront(ShockFrontPayload payload) {
+        }
     }
 
     private static ClientHandler client = new ClientHandler() {
@@ -47,6 +50,7 @@ public final class ModNetwork {
         payloads.toClient(BlastGloomPayload.TYPE, BlastGloomPayload.STREAM_CODEC, payload -> client.blastGloom(payload));
         payloads.toClient(NuclearWinterPayload.TYPE, NuclearWinterPayload.STREAM_CODEC, payload -> client.nuclearWinter(payload));
         payloads.toClient(SkyPlumePayload.TYPE, SkyPlumePayload.STREAM_CODEC, payload -> client.skyPlume(payload));
+        payloads.toClient(ShockFrontPayload.TYPE, ShockFrontPayload.STREAM_CODEC, payload -> client.shockFront(payload));
         payloads.toServer(CreativeNukePayload.TYPE, CreativeNukePayload.STREAM_CODEC, CreativeNukePayload::handle);
         payloads.toServer(SeekerPanelPayload.TYPE, SeekerPanelPayload.STREAM_CODEC, SeekerPanelPayload::handle);
         payloads.toServer(SundialPanelPayload.TYPE, SundialPanelPayload.STREAM_CODEC, SundialPanelPayload::handle);

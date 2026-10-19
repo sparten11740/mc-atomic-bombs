@@ -2,6 +2,7 @@ package dev.atomicbombs.detonation;
 
 import dev.atomicbombs.detonation.terrain.WorldRuin;
 import dev.atomicbombs.network.BlastEffectsPayload;
+import dev.atomicbombs.network.ShockFrontPayload;
 import dev.atomicbombs.platform.Platform;
 import dev.atomicbombs.registry.ModSounds;
 import java.util.function.Consumer;
@@ -18,7 +19,8 @@ import net.minecraft.world.phys.Vec3;
  * Sundial going off: Gnomon's one gigaton, then a second later Sundial's ten. Around ground zero it is a Fat Man
  * blast at five times the size (a crater some 300 blocks across); beyond that, the whole dimension feels it. The
  * flash reaches every player at once, the ground shakes as the quake runs out to them, and the roar arrives at the
- * speed of sound, nearly a minute later ten thousand blocks out.
+ * speed of sound, nearly a minute later ten thousand blocks out, with a wall of dust rolling over them
+ * (ShockFrontClient).
  */
 public final class SundialDetonation {
     /** As far as the siren carries; stopping it reaches as far. */
@@ -89,7 +91,10 @@ public final class SundialDetonation {
         NukeDetonation.detonate(level, center, BLAST);
         WorldRuin.start(level, center);
         NuclearWinter.start(level);
+        // The shock front runs out with the roar; each client raises its wall of dust where it crosses the land.
+        ShockFrontPayload front = new ShockFrontPayload(center.x, center.y, center.z);
         for (ServerPlayer player : level.players()) {
+            Platform.sendToPlayer(player, front);
             double distance = player.position().distanceTo(center);
             if (distance > LOCAL_REACH) {
                 Platform.sendToPlayer(player, new BlastEffectsPayload(0.0F, flash(distance), true));

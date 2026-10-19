@@ -13,6 +13,7 @@ import dev.atomicbombs.client.DevAutoJoin;
 import dev.atomicbombs.client.FlyingNukeRenderer;
 import dev.atomicbombs.client.NuclearWinterClient;
 import dev.atomicbombs.client.SeekerBombRenderer;
+import dev.atomicbombs.client.ShockFrontClient;
 import dev.atomicbombs.client.SkyPlumeClient;
 import dev.atomicbombs.client.SundialCountdownClient;
 import dev.atomicbombs.client.SundialModels;
@@ -24,6 +25,7 @@ import dev.atomicbombs.network.BlastFogPayload;
 import dev.atomicbombs.network.BlastGloomPayload;
 import dev.atomicbombs.network.ModNetwork;
 import dev.atomicbombs.network.NuclearWinterPayload;
+import dev.atomicbombs.network.ShockFrontPayload;
 import dev.atomicbombs.network.SkyPlumePayload;
 import dev.atomicbombs.platform.Platform;
 import dev.atomicbombs.registry.ModBlockEntities;
@@ -96,6 +98,11 @@ public final class AtomicBombsClient {
             public void skyPlume(SkyPlumePayload payload) {
                 SkyPlumeClient.receive(payload);
             }
+
+            @Override
+            public void shockFront(ShockFrontPayload payload) {
+                ShockFrontClient.receive(payload);
+            }
         });
         if (Platform.isModLoaded(BlockpilotCommands.MOD_ID)) {
             registerBlockpilotCommands();
@@ -138,6 +145,7 @@ public final class AtomicBombsClient {
     public static void onClientTick() {
         BlastGloomClient.onClientTick();
         NuclearWinterClient.onClientTick();
+        ShockFrontClient.onClientTick();
     }
 
     /** After the rest of the HUD is drawn. */
