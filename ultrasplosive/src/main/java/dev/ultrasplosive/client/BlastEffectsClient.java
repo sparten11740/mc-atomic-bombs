@@ -19,6 +19,15 @@ import net.minecraft.world.effect.MobEffectInstance;
 
 public final class BlastEffectsClient {
     private static final int SHAKE_TICKS = 90;
+    /** Sundial's shake: half a minute of violent shaking that settles into a long roll. */
+    private static final int HEAVY_SHAKE_TICKS = 20 * 30;
+    /** How much wider Sundial's shake swings than a Fat Man's at the same intensity. */
+    private static final float HEAVY_SHAKE_SCALE = 3.0F;
+    /** Sundial's flash fades this many times slower. */
+    private static final int HEAVY_FLASH_STRETCH = 3;
+    /** The furthest the shake turns the camera, in degrees: only Sundial's heavy shake comes near it. */
+    private static final double MAX_SHAKE = 16.0;
+    private static final double MAX_ROLL = 9.0;
     private static final int FLASH_TICKS = 45;
     private static final int SECOND_FLASH_START = 22;
     private static final int SECOND_FLASH_TICKS = 30;
@@ -29,6 +38,8 @@ public final class BlastEffectsClient {
     // Deafening: shake intensity at or above this (roughly within 40% of the shake radius) rings the ears.
     private static final float DEAFEN_THRESHOLD = 0.6F;
     private static final int DEAFEN_TICKS = 160;
+    /** Sundial alone stacks four: Gnomon's flash, Sundial's, the blast's own shake and the heavy quake. */
+    private static final int MAX_EFFECTS = 8;
     private static final List<Effect> EFFECTS = new ArrayList<>();
 
     /** The level the effects belong to; see {@link #currentLevel}. */
@@ -46,11 +57,11 @@ public final class BlastEffectsClient {
         if (level == null) {
             return;
         }
-        if (EFFECTS.size() == 4) {
+        if (EFFECTS.size() == MAX_EFFECTS) {
             EFFECTS.removeFirst();
         }
         EFFECTS.add(new Effect(level.getGameTime(), Mth.clamp(payload.intensity(), 0.0F, 1.0F),
-            Mth.clamp(payload.flash(), 0.0F, 1.0F)));
+            Mth.clamp(payload.flash(), 0.0F, 1.0F), payload.heavy()));
 
         // Close enough and the blast takes your hearing for a while: a ring, and everything else muffled.
         if (payload.intensity() >= DEAFEN_THRESHOLD) {
@@ -112,18 +123,23 @@ public final class BlastEffectsClient {
         double roll = 0;
         for (Effect effect : EFFECTS) {
             double elapsed = now - effect.started;
-            if (elapsed >= 0 && elapsed < SHAKE_TICKS) {
+            int duration = effect.shakeTicks();
+            if (elapsed >= 0 && elapsed < duration) {
                 // Even the edge of the shake radius gets a solid jolt; the decay is slow at first, then quick.
                 double strength = 0.35 + 0.65 * effect.intensity;
-                double amplitude = strength * Math.pow(1 - elapsed / SHAKE_TICKS, 1.3);
+                double amplitude = strength * Math.pow(1 - elapsed / duration, 1.3);
+                if (effect.heavy) {
+                    // Wider, and surging: the ground heaves in waves as the quake rolls through.
+                    amplitude *= HEAVY_SHAKE_SCALE * (0.7 + 0.3 * Math.sin(elapsed * 0.21) * Math.sin(elapsed * 0.067));
+                }
                 // Two frequencies per axis: a heavy sway with a fast rattle riding on it.
                 yaw += (Math.sin(elapsed * 1.8) * 3.2 + Math.sin(elapsed * 5.1) * 0.9) * amplitude;
                 pitch += (Math.sin(elapsed * 2.2) * 2.6 + Math.sin(elapsed * 6.3) * 0.8) * amplitude;
                 roll += (Math.sin(elapsed * 1.4) * 1.3 + Math.sin(elapsed * 4.4) * 0.4) * amplitude;
             }
         }
-        return new CameraShake((float) Math.max(-6, Math.min(6, yaw)), (float) Math.max(-6, Math.min(6, pitch)),
-            (float) Math.max(-4, Math.min(4, roll)));
+        return new CameraShake((float) Mth.clamp(yaw, -MAX_SHAKE, MAX_SHAKE), (float) Mth.clamp(pitch, -MAX_SHAKE, MAX_SHAKE),
+            (float) Mth.clamp(roll, -MAX_ROLL, MAX_ROLL));
     }
 
     /** Drawn over the rest of the HUD. */
@@ -137,18 +153,20 @@ public final class BlastEffectsClient {
         for (Iterator<Effect> iterator = EFFECTS.iterator(); iterator.hasNext();) {
             Effect effect = iterator.next();
             long elapsed = now - effect.started;
-            if (elapsed >= SHAKE_TICKS) {
+            // Sundial's flash plays out the same, only slower.
+            float time = effect.heavy ? elapsed / (float) HEAVY_FLASH_STRETCH : elapsed;
+            if (elapsed >= effect.shakeTicks()) {
                 iterator.remove();
             } else if (effect.flash > 0 && elapsed >= 0) {
                 float peak = FLASH_MIN_ALPHA + (FLASH_MAX_ALPHA - FLASH_MIN_ALPHA) * effect.flash;
-                if (elapsed < FLASH_TICKS) {
+                if (time < FLASH_TICKS) {
                     // Hard initial hit that holds for a few ticks, then clears, leaving a glare for the rest.
-                    float fade = 1 - elapsed / (float) FLASH_TICKS;
+                    float fade = 1 - time / FLASH_TICKS;
                     whiteness = Math.max(whiteness, peak * fade * Mth.sqrt(fade));
                 }
-                if (elapsed >= SECOND_FLASH_START && elapsed < SECOND_FLASH_START + SECOND_FLASH_TICKS) {
+                if (time >= SECOND_FLASH_START && time < SECOND_FLASH_START + SECOND_FLASH_TICKS) {
                     // The double flash: the shock front hides the fireball for a moment, then it blazes again.
-                    float t = (elapsed - SECOND_FLASH_START) / (float) SECOND_FLASH_TICKS;
+                    float t = (time - SECOND_FLASH_START) / SECOND_FLASH_TICKS;
                     float pulse = Mth.sin(t * Mth.PI);
                     whiteness = Math.max(whiteness, peak * 0.6F * pulse * pulse);
                 }
@@ -227,6 +245,9 @@ public final class BlastEffectsClient {
         return level;
     }
 
-    private record Effect(long started, float intensity, float flash) {
+    private record Effect(long started, float intensity, float flash, boolean heavy) {
+        int shakeTicks() {
+            return heavy ? HEAVY_SHAKE_TICKS : SHAKE_TICKS;
+        }
     }
 }

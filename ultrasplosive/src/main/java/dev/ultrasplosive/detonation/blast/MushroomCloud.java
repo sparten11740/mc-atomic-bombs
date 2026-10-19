@@ -48,6 +48,9 @@ import net.minecraft.world.phys.Vec3;
  * client only tracks a few thousand particles.
  */
 public final class MushroomCloud {
+    /** How the push on players grows with the blast's size: a Fat Man's as before, Sundial's (five times) about 3.6 times as hard. */
+    private static final double PUSH_SCALING = 0.8;
+
     // Timeline in ticks. The column takes RISE_TICKS to reach full height and emission stops at EMIT_TICKS;
     // smoke puffs then live another 21-38 s on the client, so the cloud lingers well past the end of emission.
     private static final int RISE_TICKS = 520;
@@ -560,8 +563,15 @@ public final class MushroomCloud {
                 if (horizontalDistance < 0.001) {
                     continue;
                 }
-                double push = 2.8 * falloff;
-                player.push(dx / horizontalDistance * push, 0.65 * falloff, dz / horizontalDistance * push);
+                // Bigger blasts throw harder, not just further: Sundial's slams players into whatever stands behind them.
+                double force = falloff * Math.pow(scale, PUSH_SCALING);
+                double push = 2.8 * force;
+                // Flying is no shelter: a creative player is knocked out of the air and thrown like anyone else.
+                if (player.getAbilities().flying && force > 0.2) {
+                    player.getAbilities().flying = false;
+                    player.onUpdateAbilities();
+                }
+                player.push(dx / horizontalDistance * push, 0.65 * force, dz / horizontalDistance * push);
                 player.connection.send(new ClientboundSetEntityMotionPacket(player));
             }
         }
