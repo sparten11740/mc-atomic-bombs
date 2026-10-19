@@ -17,6 +17,15 @@ public final class LevelTasks<T extends LevelTasks.Task> {
     public interface Task {
         /** Advances one tick; returns true once the task is finished and can be dropped. */
         boolean tick(ServerLevel level);
+
+        /**
+         * Whether the task cannot make progress right now (its area is unloaded, say). A queued task that is waiting
+         * is not ticked and lets the ones behind it run, rather than holding up the whole queue. Asked every tick of each
+         * queued task up to the one that runs, that one included, so a task may also keep its area loaded here.
+         */
+        default boolean waiting(ServerLevel level) {
+            return false;
+        }
     }
 
     /** Copy-on-write: a subsystem's class may first load (and register) while the others are being ticked. */
@@ -36,7 +45,10 @@ public final class LevelTasks<T extends LevelTasks.Task> {
         return new LevelTasks<>(maxActive, false);
     }
 
-    /** Tasks that run one at a time in the order they were added, each starting once the one before it is done. */
+    /**
+     * Tasks that run one at a time in the order they were added, each starting once the one before it is done, or
+     * stepping in while that one is waiting.
+     */
     public static <T extends Task> LevelTasks<T> queued() {
         return new LevelTasks<>(Integer.MAX_VALUE, true);
     }
@@ -75,8 +87,17 @@ public final class LevelTasks<T extends LevelTasks.Task> {
             return;
         }
         if (oneAtATime) {
-            if (tasks.peek().tick(level)) {
-                tasks.poll();
+            // The first task that is not waiting runs. It ticks once the search is over and is dropped afterwards, not
+            // through an iterator, as it may add to this queue while it ticks.
+            T running = null;
+            for (T task : tasks) {
+                if (!task.waiting(level)) {
+                    running = task;
+                    break;
+                }
+            }
+            if (running != null && running.tick(level)) {
+                tasks.remove(running);
             }
         } else {
             // A task may add others to its own list while it ticks (Sundial's second blast schedules the quake), which

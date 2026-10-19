@@ -303,23 +303,27 @@ public final class CraterDestruction {
             return chunks.stream().mapToLong(ChunkPos::toLong).toArray();
         }
 
+        /**
+         * A crater waits for its ground to load rather than sweeping through unloaded chunks and skipping them: with
+         * nobody around, restored with its level, or left behind by a player the blast threw clear. Craters queued
+         * behind it are dug in the meantime. Not for ever: past the wait it digs what there is, though never without
+         * ground zero.
+         */
         @Override
-        public boolean tick(ServerLevel level) {
+        public boolean waiting(ServerLevel level) {
+            // Asked every tick until the crater is done, waiting or digging, so its footprint is kept loaded here.
             if (footprintTicks++ % BlastChunks.RENEW_TICKS == 0) {
                 BlastChunks.keepFootprintLoaded(level, center, settings);
             }
-            // A crater with nobody around, or restored with its level, waits for its ground to load rather than
-            // sweeping through unloaded chunks and skipping them. Not for ever: past that, it digs what there is.
             if (!footprintLoaded) {
                 footprintLoaded = footprintTicks > MAX_FOOTPRINT_WAIT_TICKS
                     || footprintTicks % FOOTPRINT_CHECK_TICKS == 1 && BlastChunks.isFootprintLoaded(level, center, settings);
-                if (!footprintLoaded) {
-                    return false;
-                }
             }
-            if (!level.isLoaded(center)) {
-                return false;
-            }
+            return !footprintLoaded || !level.isLoaded(center);
+        }
+
+        @Override
+        public boolean tick(ServerLevel level) {
             if (!advance(level)) {
                 if (waveTicks % 20 == 0) {
                     fogNearby(level);
