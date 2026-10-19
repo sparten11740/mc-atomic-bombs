@@ -64,6 +64,7 @@ public final class FabricClientEntrypoint implements ClientModInitializer {
         UltrasplosiveClient.registerParticleProviders(
             (type, provider) -> ParticleFactoryRegistry.getInstance().register(type, provider::apply));
         UltrasplosiveClient.registerEntityRenderers(EntityRendererRegistry::register);
+        UltrasplosiveClient.registerBlockEntityRenderers();
         //? if >=1.21.5 {
         /*ModelLoadingPlugin.register(context -> {
             for (ResourceLocation id : UltrasplosiveClient.standaloneModels()) {

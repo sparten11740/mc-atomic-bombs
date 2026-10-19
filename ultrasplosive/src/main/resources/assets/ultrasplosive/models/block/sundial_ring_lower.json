@@ -1,0 +1,465 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "ultrasplosive:block/sundial_plate",
+    "sundial_band": "ultrasplosive:block/sundial_band",
+    "sundial_ring": "ultrasplosive:block/sundial_ring"
+  },
+  "elements": [
+    {
+      "from": [
+        -2.5,
+        7.25,
+        5.9114
+      ],
+      "to": [
+        18.5,
+        8.75,
+        10.0886
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            4
+          ],
+          "texture": "#sundial_ring"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            4
+          ],
+          "texture": "#sundial_ring"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#sundial_band"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#sundial_band"
+        }
+      }
+    },
+    {
+      "from": [
+        5.9114,
+        7.2495,
+        -2.5
+      ],
+      "to": [
+        10.0886,
+        8.7505,
+        18.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            4
+          ],
+          "texture": "#sundial_ring"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            4
+          ],
+          "texture": "#sundial_ring"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#sundial_band"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#sundial_band"
+        }
+      }
+    },
+    {
+      "from": [
+        -2.5,
+        7.249,
+        5.9114
+      ],
+      "to": [
+        18.5,
+        8.751,
+        10.0886
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          -3.75,
+          8
+        ],
+        "axis": "y",
+        "angle": 22.5
+      },
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            4
+          ],
+          "texture": "#sundial_ring"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            4
+          ],
+          "texture": "#sundial_ring"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#sundial_band"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#sundial_band"
+        }
+      }
+    },
+    {
+      "from": [
+        5.9114,
+        7.2485,
+        -2.5
+      ],
+      "to": [
+        10.0886,
+        8.7515,
+        18.5
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          -3.75,
+          8
+        ],
+        "axis": "y",
+        "angle": 22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            4
+          ],
+          "texture": "#sundial_ring"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            4
+          ],
+          "texture": "#sundial_ring"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#sundial_band"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#sundial_band"
+        }
+      }
+    },
+    {
+      "from": [
+        -2.5,
+        7.248,
+        5.9114
+      ],
+      "to": [
+        18.5,
+        8.752,
+        10.0886
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          -3.75,
+          8
+        ],
+        "axis": "y",
+        "angle": 45
+      },
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            4
+          ],
+          "texture": "#sundial_ring"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            4
+          ],
+          "texture": "#sundial_ring"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#sundial_band"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#sundial_band"
+        }
+      }
+    },
+    {
+      "from": [
+        5.9114,
+        7.2475,
+        -2.5
+      ],
+      "to": [
+        10.0886,
+        8.7525,
+        18.5
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          -3.75,
+          8
+        ],
+        "axis": "y",
+        "angle": 45
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            4
+          ],
+          "texture": "#sundial_ring"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            4
+          ],
+          "texture": "#sundial_ring"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#sundial_band"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#sundial_band"
+        }
+      }
+    },
+    {
+      "from": [
+        -2.5,
+        7.247,
+        5.9114
+      ],
+      "to": [
+        18.5,
+        8.753,
+        10.0886
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          -3.75,
+          8
+        ],
+        "axis": "y",
+        "angle": -22.5
+      },
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            4
+          ],
+          "texture": "#sundial_ring"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            4
+          ],
+          "texture": "#sundial_ring"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#sundial_band"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#sundial_band"
+        }
+      }
+    },
+    {
+      "from": [
+        5.9114,
+        7.2465,
+        -2.5
+      ],
+      "to": [
+        10.0886,
+        8.7535,
+        18.5
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          -3.75,
+          8
+        ],
+        "axis": "y",
+        "angle": -22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            4
+          ],
+          "texture": "#sundial_ring"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            4
+          ],
+          "texture": "#sundial_ring"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#sundial_band"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#sundial_band"
+        }
+      }
+    }
+  ]
+}

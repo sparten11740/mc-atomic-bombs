@@ -22,6 +22,8 @@ import net.minecraft.util.Mth;
 public record NukeSettings(double yield, int fuseSeconds, boolean fires, boolean crater, int falloutMinutes, boolean storm) {
     public static final double MIN_YIELD = 0.25;
     public static final double MAX_YIELD = 3.0;
+    /** Sundial's yield (see SundialDetonation): saved blasts may be this big, though no panel can ask for it. */
+    public static final double SUNDIAL_YIELD = 5.0;
     public static final int MIN_FUSE = 1;
     public static final int MAX_FUSE = 60;
     public static final int MAX_FALLOUT = 10;
@@ -39,8 +41,12 @@ public record NukeSettings(double yield, int fuseSeconds, boolean fires, boolean
 
     /** Returns a copy with every value forced into its legal range; applied to anything that arrives over the wire. */
     public NukeSettings clamped() {
+        return clamped(MAX_YIELD);
+    }
+
+    private NukeSettings clamped(double maxYield) {
         return new NukeSettings(
-            Mth.clamp(Double.isFinite(yield) ? yield : 1.0, MIN_YIELD, MAX_YIELD),
+            Mth.clamp(Double.isFinite(yield) ? yield : 1.0, MIN_YIELD, maxYield),
             Mth.clamp(fuseSeconds, MIN_FUSE, MAX_FUSE),
             fires,
             crater,
@@ -100,6 +106,6 @@ public record NukeSettings(double yield, int fuseSeconds, boolean fires, boolean
             Nbt.getDouble(tag, "yield"), Nbt.getInt(tag, "fuse"), Nbt.getBoolean(tag, "fires"), Nbt.getBoolean(tag, "crater"), Nbt.getInt(tag, "fallout"),
             // Bombs saved before the storm could be switched off always brewed one.
             !tag.contains("storm") || Nbt.getBoolean(tag, "storm")
-        ).clamped();
+        ).clamped(SUNDIAL_YIELD);
     }
 }

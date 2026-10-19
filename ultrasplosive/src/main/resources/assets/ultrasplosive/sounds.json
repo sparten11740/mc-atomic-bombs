@@ -62,5 +62,33 @@
         "name": "ultrasplosive:nuke_tinnitus"
       }
     ]
+  },
+  "sundial_siren": {
+    "subtitle": "subtitles.ultrasplosive.sundial_siren",
+    "sounds": [
+      {
+        "name": "ultrasplosive:sundial_siren",
+        "stream": true,
+        "attenuation_distance": 512
+      }
+    ]
+  },
+  "winter_wind": {
+    "subtitle": "subtitles.ultrasplosive.winter_wind",
+    "sounds": [
+      {
+        "name": "ultrasplosive:winter_wind",
+        "stream": true
+      }
+    ]
+  },
+  "sundial_blast": {
+    "subtitle": "subtitles.ultrasplosive.sundial_blast",
+    "sounds": [
+      {
+        "name": "ultrasplosive:sundial_blast",
+        "stream": true
+      }
+    ]
   }
 }

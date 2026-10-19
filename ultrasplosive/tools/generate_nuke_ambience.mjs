@@ -7,10 +7,11 @@ import { resolve } from "node:path";
 const MOD_ROOT = fileURLToPath(new URL("..", import.meta.url));
 
 // Run from anywhere: node ultrasplosive/tools/generate_nuke_ambience.mjs
-// Synthesizes three clips, no recordings involved:
+// Synthesizes four clips, no recordings involved:
 //   nuke_wind.ogg     the blast wind roaring past a player as the dust wall reaches them (3.5 s)
 //   nuke_rumble.ogg   the long low rumble that arrives seconds after the flash for distant observers (9 s)
 //   nuke_tinnitus.ogg the ringing in the ears after a close blast (7 s)
+//   winter_wind.ogg   the endless wind of Sundial's nuclear winter, a seamless loop (16 s)
 
 const sampleRate = 22050;
 const folder = resolve(MOD_ROOT, "src/main/resources/assets/ultrasplosive/sounds");
@@ -119,5 +120,39 @@ function encode(name, audio) {
     const envelope = Math.exp(-time * 0.55) * Math.min(1, time / 0.02);
     const tone = Math.sin(2 * Math.PI * 3900 * time) * 0.8 + Math.sin(2 * Math.PI * 3906 * time) * 0.25;
     return tone * envelope;
+  }));
+}
+
+// Winter wind: the endless gale of Sundial's nuclear winter, a 16 s loop. Low, howling noise whose gusts swell and
+// fade on cycles that divide the loop's length, and a whistle drifting in pitch above it. The loop's last two seconds
+// are rendered on and cross-faded into its first two, so it repeats without a seam.
+{
+  const duration = 16;
+  const overlap = 2;
+  const low = lowPass();
+  const high = highPass();
+  const whistleBand = lowPass();
+  const whistleHigh = highPass();
+  const cycle = k => time => Math.sin((2 * Math.PI * k * time) / duration);
+  const [slow, gust, flutter] = [cycle(1), cycle(3), cycle(7)];
+  const total = Math.floor(sampleRate * (duration + overlap));
+  const raw = new Float64Array(total);
+  for (let i = 0; i < total; i++) {
+    const time = i / sampleRate;
+    const strength = 0.55 + 0.25 * slow(time) + 0.2 * gust(time) * (0.6 + 0.4 * flutter(time));
+    const roar = high(low(noise(), 180 + 420 * strength), 40) * strength;
+    const whistleCutoff = 700 + 500 * (0.5 + 0.5 * gust(time + 1.3));
+    const whistle = whistleHigh(whistleBand(noise(), whistleCutoff), whistleCutoff * 0.8) * Math.max(0, strength - 0.55) * 1.5;
+    raw[i] = roar * 2.2 + whistle;
+  }
+  const looped = Math.floor(sampleRate * duration);
+  const fade = Math.floor(sampleRate * overlap);
+  encode("winter_wind", render(duration, time => {
+    const i = Math.floor(time * sampleRate);
+    if (i >= fade) {
+      return raw[i];
+    }
+    const t = i / fade;
+    return raw[i] * Math.sqrt(t) + raw[looped + i] * Math.sqrt(1 - t);
   }));
 }

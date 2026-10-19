@@ -38,5 +38,19 @@
   "entity.ultrasplosive.nuke_seeker": "Fat Man Seeker",
   "screen.ultrasplosive.seeker.section_mode": "MODE",
   "screen.ultrasplosive.seeker.bouncer": "BOUNCER",
-  "screen.ultrasplosive.seeker.burrower": "BURROWER"
+  "screen.ultrasplosive.seeker.burrower": "BURROWER",
+  "block.ultrasplosive.sundial": "Sundial",
+  "subtitles.ultrasplosive.sundial_siren": "Sundial siren wails",
+  "subtitles.ultrasplosive.sundial_blast": "Sundial detonates",
+  "subtitles.ultrasplosive.winter_wind": "Freezing wind howls",
+  "ultrasplosive.no_tomorrow": "The sun is not coming back. There is no tomorrow.",
+  "ultrasplosive.winter_day": "Day %s without the sun",
+  "screen.ultrasplosive.sundial": "Sundial control panel",
+  "screen.ultrasplosive.sundial.title": "SUNDIAL  //  GNOMON PRIMARY",
+  "screen.ultrasplosive.sundial.yield": "YIELD  10 GT  (GNOMON 1 GT)",
+  "screen.ultrasplosive.sundial.warning": "Ruins 10,000 blocks. Permanent nuclear winter.",
+  "screen.ultrasplosive.sundial.warning_clear": "Only /weather clear lifts it.",
+  "screen.ultrasplosive.sundial.safe": "STATUS: SAFE",
+  "screen.ultrasplosive.sundial.armed": "ARMED  T-%s s",
+  "screen.ultrasplosive.sundial.hint": "Creative mode only. Press again to abort."
 }

@@ -24,6 +24,7 @@ stonecutter parameters {
     rename("1.21.11", "ResourceLocation", "Identifier")
     rename("1.21.11", "world.entity.vehicle.MinecartTNT", "world.entity.vehicle.minecart.MinecartTNT")
     rename("1.21.11", "projectile.ThrowableItemProjectile", "projectile.throwableitemprojectile.ThrowableItemProjectile")
+    rename("1.21.11", "world.entity.monster.Skeleton;", "world.entity.monster.skeleton.Skeleton;")
     rename("26.1", "new ChunkPos(center)", "ChunkPos.containing(center)")
     rename("26.1", "ChunkPos::toLong", "ChunkPos::pack")
     rename("26.1", "camera.getPosition()", "camera.position()")

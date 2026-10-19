@@ -279,7 +279,171 @@ function drill() {
   }));
 }
 
+// --- Sundial ------------------------------------------------------------------------------------------------
+// A test device, not a weapon anyone painted for show: weathered, riveted steel plate, safety-yellow paint worn
+// through to the steel, hazard stripes, stencilled trefoil placards, and steel rings with amber warning lamps.
+/** Smooth value noise in 0..1 over a grid of the given cell size, from the current seed. */
+function valueNoise(width, height, cell) {
+  const columns = Math.ceil(width / cell) + 2;
+  const rows = Math.ceil(height / cell) + 2;
+  const grid = Array.from({ length: rows }, () => Array.from({ length: columns }, () => random()));
+  const smooth = t => t * t * (3 - 2 * t);
+  return (x, y) => {
+    const gx = x / cell;
+    const gy = y / cell;
+    const x0 = Math.floor(gx);
+    const y0 = Math.floor(gy);
+    const tx = smooth(gx - x0);
+    const ty = smooth(gy - y0);
+    const top = grid[y0][x0] + (grid[y0][x0 + 1] - grid[y0][x0]) * tx;
+    const bottom = grid[y0 + 1][x0] + (grid[y0 + 1][x0 + 1] - grid[y0 + 1][x0]) * tx;
+    return top + (bottom - top) * ty;
+  };
+}
+
+/** A glow as grey levels: brightness in the colour, the same in alpha; black is clear. */
+const glow = value => {
+  const level = clamp(255 * Math.max(0, Math.min(1, value)));
+  return [level, level, level, level];
+};
+
+/** The fireball: a white-hot core fading out through a soft, boiling rim. */
+function skyFireball(size) {
+  const noise = valueNoise(size, size, 6);
+  return Array.from({ length: size }, (_, y) => Array.from({ length: size }, (_, x) => {
+    const distance = Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2) / (size / 2);
+    const rim = 0.82 + 0.18 * noise(x, y);
+    return glow(distance >= rim ? 0 : Math.pow(1 - distance / rim, 0.7) * (0.85 + 0.15 * noise(y, x)));
+  }));
+}
+
+/**
+ * The mushroom cloud, standing on the bottom edge: a stem rising into a broad, flattened cap, with a skirt ring
+ * part way up. Brightest where the fire still glows inside (the cap's underside and the stem's core), billowing at
+ * every edge.
+ */
+function skyPlume(width, height) {
+  const noise = valueNoise(width, height, 5);
+  const fine = valueNoise(width, height, 2);
+  const capY = height * 0.24;
+  const capHalfWidth = width * 0.46;
+  const capHalfHeight = height * 0.18;
+  const skirtY = height * 0.52;
+  return Array.from({ length: height }, (_, y) => Array.from({ length: width }, (_, x) => {
+    const dx = x + 0.5 - width / 2;
+    const billow = 0.78 + 0.3 * noise(x, y) + 0.08 * fine(x, y);
+    // Cap: an ellipse, a little flatter on top than below.
+    const capDy = (y + 0.5 - capY) / (y < capY ? capHalfHeight * 0.85 : capHalfHeight);
+    const cap = 1 - Math.hypot(dx / capHalfWidth, capDy);
+    // Stem: narrow at the cap, flaring toward the ground.
+    const along = Math.max(0, (y - capY) / (height - capY));
+    const stemHalfWidth = width * (0.08 + 0.1 * along * along);
+    const stem = y > capY ? 1 - Math.abs(dx) / stemHalfWidth : 0;
+    // Skirt: a thin ring of condensation round the stem.
+    const skirt = 1 - Math.hypot(dx / (width * 0.24), (y + 0.5 - skirtY) / (height * 0.022));
+    let density = Math.max(cap * 1.8, stem * 1.1, skirt * 0.6) * billow;
+    density = Math.max(0, Math.min(1, density));
+    // The fire inside: the cap's underside and the stem's core glow brightest.
+    const heat = Math.max(0, 1 - Math.abs(capDy - 0.35) * 1.5) * 0.5 + Math.max(0, stem) * 0.2;
+    return glow(density * (0.55 + heat));
+  }));
+}
+
+const PLATE = [0x4a, 0x4e, 0x51];
+const PLATE_DARK = [0x33, 0x36, 0x39];
+const GRIME = [0x2b, 0x2a, 0x27];
+const RIVET = [0x6a, 0x6e, 0x70];
+const BAND = [0x2c, 0x2f, 0x32];
+const WORN_YELLOW = [0xb2, 0x8f, 0x2e];
+const AMBER = [0xff, 0x9a, 0x1e];
+
+/** Steel plate with grime streaking down it and a column of rivets near each edge. */
+function plate() {
+  const pixels = noisy(PLATE, 5, PLATE_DARK, 0.06);
+  for (let x = 0; x < SIZE; x++) {
+    if (random() < 0.25) {
+      const start = Math.floor(random() * SIZE);
+      for (let y = start; y < Math.min(SIZE, start + 3 + Math.floor(random() * 6)); y++) pixels[y][x] = mix(pixels[y][x], GRIME, 0.35);
+    }
+  }
+  for (let y = 2; y < SIZE; y += 4) {
+    pixels[y][1] = shade(RIVET, (random() - 0.5) * 10);
+    pixels[y][14] = shade(RIVET, (random() - 0.5) * 10);
+  }
+  return pixels;
+}
+
+/** The plate with a welded seam across its top and a row of rivets under it. */
+function plateSeam() {
+  const pixels = plate();
+  for (let x = 0; x < SIZE; x++) {
+    pixels[0][x] = shade(PLATE_DARK, -12);
+    if (x % 3 === 1) pixels[2][x] = shade(RIVET, (random() - 0.5) * 10);
+  }
+  return pixels;
+}
+
+/** Safety-yellow paint on steel, chipped and worn through in places. */
+function yellowPaint() {
+  return noisy(WORN_YELLOW, 7, shade(WORN_YELLOW, -22), 0.1)
+    .map(row => row.map(pixel => (random() < 0.06 ? shade(PLATE, (random() - 0.5) * 10) : pixel)));
+}
+
+/** Hazard stripes, the paint worn through to bare steel in places. */
+function wornHazard() {
+  return hazard(WORN_YELLOW, BAND).map(row => row.map(pixel => (random() < 0.08 ? shade(PLATE, (random() - 0.5) * 10) : pixel)));
+}
+
+/** A bolted steel placard with a symbol stencilled on in faded paint, a few pixels of it flaked off. */
+function placard(symbol, paint, background) {
+  return symbol.map((row, y) => row.map((pixel, x) => {
+    const edge = x === 0 || y === 0 || x === SIZE - 1 || y === SIZE - 1;
+    const bolt = (x === 1 || x === SIZE - 2) && (y === 1 || y === SIZE - 2);
+    if (bolt) return RIVET;
+    if (edge) return shade(PLATE_DARK, -10);
+    return pixel ? (random() < 0.12 ? background : shade(paint, (random() - 0.5) * 12)) : shade(background, (random() - 0.5) * 8);
+  }));
+}
+
+/** The trefoil as a stencil mask, from the same geometry as the casing decal, without its outer ring. */
+const TREFOIL_STENCIL = trefoil(SIZE, Array.from({ length: SIZE }, () => Array(SIZE).fill([0, 0, 0])), [255, 255, 255])
+  .map((row, y) => row.map((pixel, x) => pixel[0] > 128 && Math.hypot(x - 7.5, y - 7.5) < 7.2));
+
+/** The rings that turn round the casing when armed: dark steel bands with two amber lamp ports, lit or dark. */
+function ring(lit) {
+  const lampColor = lit ? AMBER : [0x4a, 0x2c, 0x10];
+  return Array.from({ length: SIZE }, (_, y) => Array.from({ length: SIZE }, (_, x) => {
+    if (y === 0 || y === SIZE - 1) return shade(PLATE_DARK, -14);
+    const inLamp = y >= 6 && y <= 9 && x % 8 >= 3 && x % 8 <= 4;
+    if (inLamp) return lit && y >= 7 && y <= 8 ? [0xff, 0xe0, 0x9a] : shade(lampColor, (random() - 0.5) * 8);
+    const groove = y === 3 || y === SIZE - 4;
+    return shade(groove ? shade(BAND, -10) : BAND, (random() - 0.5) * 8);
+  }));
+}
+
+/** A steel pipe run with a collar every half block. */
+function pipe() {
+  return Array.from({ length: SIZE }, (_, y) => Array.from({ length: SIZE }, (_, x) =>
+    shade(y % 8 === 0 ? RIVET : x < 4 ? shade(PLATE, 14) : PLATE, (random() - 0.5) * 8)));
+}
+
+/** Black rubber cable jacket with a faint ribbing. */
+function cable() {
+  return Array.from({ length: SIZE }, (_, y) => Array.from({ length: SIZE }, () =>
+    shade(y % 4 === 0 ? [0x24, 0x24, 0x24] : [0x18, 0x18, 0x18], (random() - 0.5) * 6)));
+}
+
 const textures = {
+  sundial_plate: () => plate(),
+  sundial_plate_seam: () => plateSeam(),
+  sundial_band: () => noisy(BAND, 5),
+  sundial_hazard: () => wornHazard(),
+  sundial_yellow: () => yellowPaint(),
+  sundial_placard_trefoil: () => placard(TREFOIL_STENCIL, WORN_YELLOW, [0x1e, 0x1e, 0x1d]),
+  sundial_ring: () => ring(false),
+  sundial_ring_lit: () => ring(true),
+  sundial_pipe: () => pipe(),
+  sundial_cable: () => cable(),
   seeker_drill: () => drill(),
   nuke_knob: () => knob(),
   nuke_hazard: () => hazard(),
@@ -309,6 +473,11 @@ const textures = {
   // Status effect icon (18x18, transparent background).
   "mob_effect/radiation": () => trefoil(18, null, TOXIC),
 };
+// Sundial's plume as seen from far away, drawn into the sky on 26.x (SkyRendererMixin). Both are glows: the sky
+// pipeline adds them onto the sky, so black is clear and the code tints them by age (white-hot, then orange, then
+// a dull red). The plume sprite is square: its quad is as wide as it is tall.
+textures["environment/celestial/sundial_fireball"] = () => skyFireball(64);
+textures["environment/celestial/sundial_plume"] = () => skyPlume(128, 128);
 for (let seconds = 1; seconds <= 10; seconds++) {
   textures[`nuke_display_${seconds}`] = () => countdown(seconds);
 }

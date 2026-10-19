@@ -71,8 +71,10 @@ public final class NeoForgeClientEntrypoint {
 
         modEventBus.addListener(RegisterParticleProvidersEvent.class,
             event -> UltrasplosiveClient.registerParticleProviders((type, provider) -> event.registerSpriteSet(type, provider::apply)));
-        modEventBus.addListener(EntityRenderersEvent.RegisterRenderers.class,
-            event -> UltrasplosiveClient.registerEntityRenderers(event::registerEntityRenderer));
+        modEventBus.addListener(EntityRenderersEvent.RegisterRenderers.class, event -> {
+            UltrasplosiveClient.registerEntityRenderers(event::registerEntityRenderer);
+            UltrasplosiveClient.registerBlockEntityRenderers();
+        });
         //? if >=1.21.5 {
         /*modEventBus.addListener(ModelEvent.RegisterStandalone.class, event -> {
             for (ResourceLocation id : UltrasplosiveClient.standaloneModels()) {

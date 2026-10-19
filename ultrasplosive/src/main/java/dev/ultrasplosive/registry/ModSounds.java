@@ -59,6 +59,27 @@ public final class ModSounds {
         () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(Ultrasplosive.MOD_ID, "nuke_tinnitus"))
     );
 
+    /** Sundial's siren: the Fat Man's, pitched down, doubled and overdriven, carrying for a kilometre. */
+    public static final Registered<SoundEvent, SoundEvent> SUNDIAL_SIREN = Platform.register(
+        Registries.SOUND_EVENT,
+        "sundial_siren",
+        () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(Ultrasplosive.MOD_ID, "sundial_siren"))
+    );
+
+    /** Gnomon and Sundial going off a second apart, rolling on for forty seconds; played at each player's ear. */
+    public static final Registered<SoundEvent, SoundEvent> SUNDIAL_BLAST = Platform.register(
+        Registries.SOUND_EVENT,
+        "sundial_blast",
+        () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(Ultrasplosive.MOD_ID, "sundial_blast"))
+    );
+
+    /** The endless wind of Sundial's nuclear winter, a seamless loop; client only. */
+    public static final Registered<SoundEvent, SoundEvent> WINTER_WIND = Platform.register(
+        Registries.SOUND_EVENT,
+        "winter_wind",
+        () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(Ultrasplosive.MOD_ID, "winter_wind"))
+    );
+
     private ModSounds() {
     }
 

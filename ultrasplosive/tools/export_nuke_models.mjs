@@ -522,3 +522,126 @@ function exportSeeker() {
 }
 
 exportSeeker();
+
+// --- Sundial ---------------------------------------------------------------------------------------------------
+// tools/sundial.bbmodel is the source of truth (create_sundial_model.mjs wrote the first version from the Fat Man).
+// Its model space is true size, facing north: block (column c, layer l, segment s) of the 8x8x9 multiblock is
+// x 16c..16c+16, y 16l..16l+16, z 112-16s..128-16s, the anchor being the back left block at the foot, and the
+// device stands on a vertical axis at x 64, z 64. Block models may only reach -16..32 px, so it is written shrunk
+// by SUNDIAL_SHRINK and SundialRenderer scales it back up: true = model / SUNDIAL_SHRINK + SUNDIAL_OFFSET. Keep
+// both in step with SundialModels.
+//
+// Top-level groups: "ring_upper" and "ring_lower" are the rings that turn round the sphere when it is armed. Each
+// is written as a model of its own, centred on the model block (on the axis, at the ring's middle height), in a
+// plain and a lit copy (lamps and the eye lit); everything else is the device.
+const SUNDIAL_SOURCE = resolve(MOD_ROOT, "tools/sundial.bbmodel");
+const SUNDIAL_SHRINK = 0.25;
+const SUNDIAL_OFFSET = [0, 16, 0];
+const SUNDIAL_AXIS = [64, 64];
+const SUNDIAL_RINGS = ["ring_upper", "ring_lower"];
+// Breaking and landing particles: the sphere's plating.
+const SUNDIAL_PARTICLE = "sundial_plate";
+
+/** The cubes of a Blockbench model, each with its top-level group and its faces' texture keys. */
+function loadModel(path) {
+  const model = JSON.parse(readFileSync(path, "utf8"));
+  const keys = new Map();
+  model.textures.forEach((texture, index) => {
+    const key = texture.name.replace(/\.png$/, "").replace(/^nuke_/, "");
+    keys.set(texture.uuid, key);
+    keys.set(String(index), key);
+  });
+  const names = new Map((model.groups ?? []).map(group => [group.uuid, group.name]));
+  const topGroup = new Map();
+  (function walkModel(nodes, top) {
+    for (const node of nodes) {
+      if (typeof node === "string") topGroup.set(node, top);
+      else walkModel(node.children ?? [], top ?? node.name ?? names.get(node.uuid));
+    }
+  })(model.outliner ?? [], undefined);
+  return model.elements.filter(element => element.type === "cube" && element.export !== false).map(element => {
+    const rotation = element.rotation ?? [0, 0, 0];
+    const axes = ["x", "y", "z"].filter((_, index) => Math.abs(rotation[index]) > 1e-6);
+    if (axes.length > 1) throw new Error(`cube "${element.name}" rotates about more than one axis`);
+    const faces = {};
+    for (const direction of DIRECTIONS) {
+      const face = element.faces?.[direction];
+      if (!face || face.texture === false || face.texture === null || face.texture === undefined) continue;
+      faces[direction] = { uv: [...face.uv], texture: keys.get(String(face.texture)), rotation: face.rotation ?? 0 };
+    }
+    return {
+      name: element.name,
+      group: topGroup.get(element.uuid),
+      from: [...element.from],
+      to: [...element.to],
+      rot: axes.length ? { axis: axes[0], angle: rotation[AXIS_INDEX[axes[0]]], origin: [...element.origin] } : null,
+      faces,
+      shade: element.shade !== false,
+    };
+  });
+}
+
+function exportSundial() {
+  const location = key => `ultrasplosive:block/${key.startsWith("sundial_") ? key : `nuke_${key}`}`;
+  const transform = (cube, map) => ({
+    ...cube,
+    from: map(cube.from),
+    to: map(cube.to),
+    rot: cube.rot ? { ...cube.rot, origin: map(cube.rot.origin) } : null,
+  });
+  const write = (name, pieces, display) => {
+    const elements = pieces.map(piece => toElement(piece, { right: false, upper: false, segment: 0 }));
+    const keys = [...new Set(elements.flatMap(element => Object.values(element.faces).map(face => face.texture.slice(1))))];
+    for (const key of keys) {
+      const file = location(key).replace("ultrasplosive:block/", "");
+      if (!existsSync(resolve(texturesDir, `${file}.png`))) warnings.push(`texture ${file}.png referenced by sundial does not exist`);
+    }
+    const model = {
+      parent: "minecraft:block/block",
+      ambientocclusion: false,
+      textures: Object.fromEntries([["particle", location(SUNDIAL_PARTICLE)], ...keys.sort().map(key => [key, location(key)])]),
+      ...(display ? { display } : {}),
+      elements,
+    };
+    writeFileSync(resolve(modelsDir, `${name}.json`), `${JSON.stringify(model, null, 2)}\n`);
+    return elements.length;
+  };
+
+  const all = loadModel(SUNDIAL_SOURCE);
+  const bomb = all.filter(cube => !SUNDIAL_RINGS.includes(cube.group));
+  const count = write("sundial", bomb.map(cube => transform(cube, point =>
+    point.map((value, axis) => (value - SUNDIAL_OFFSET[axis]) * SUNDIAL_SHRINK))));
+
+  // Each ring, centred on the model block: on the axis, at the middle of its height.
+  for (const group of SUNDIAL_RINGS) {
+    const ring = all.filter(cube => cube.group === group);
+    const middle = (Math.min(...ring.map(cube => cube.from[1])) + Math.max(...ring.map(cube => cube.to[1]))) / 2;
+    const center = [SUNDIAL_AXIS[0], middle, SUNDIAL_AXIS[1]];
+    const pieces = ring.map(cube => transform(cube, point =>
+      point.map((value, axis) => 8 + (value - center[axis]) * SUNDIAL_SHRINK)));
+    const name = `sundial_${group}`;
+    write(name, pieces);
+    write(`${name}_lit`, pieces.map(piece => retexture(retexture(piece, "sundial_ring", "sundial_ring_lit"), "lamp", "lamp_on")));
+  }
+
+  // The item: the whole device shrunk to stand in one block.
+  const inventoryScale = 16 / 144;
+  write("sundial_inventory", all.map(cube => transform(cube, ([x, y, z]) =>
+    [8 + (x - SUNDIAL_AXIS[0]) * inventoryScale, y * inventoryScale, 8 + (z - SUNDIAL_AXIS[1]) * inventoryScale])), {
+    gui: { rotation: [25, 225, 0], translation: [0, 0, 0], scale: [0.95, 0.95, 0.95] },
+    ground: { translation: [0, 3, 0], scale: [0.5, 0.5, 0.5] },
+    fixed: { rotation: [0, 180, 0], scale: [0.9, 0.9, 0.9] },
+    firstperson_righthand: { rotation: [0, 225, 0], translation: [0, 2, 0], scale: [0.6, 0.6, 0.6] },
+    thirdperson_righthand: { rotation: [75, 225, 0], translation: [0, 2, 0], scale: [0.5, 0.5, 0.5] },
+  });
+
+  // Every block of the multiblock is invisible (SundialRenderer draws the bomb); this model only gives it particles.
+  writeFileSync(resolve(modelsDir, "sundial_particle.json"),
+    `${JSON.stringify({ textures: { particle: location(SUNDIAL_PARTICLE) } }, null, 2)}\n`);
+  writeFileSync(resolve(blockstatesDir, "sundial.json"),
+    `${JSON.stringify({ variants: { "": { model: "ultrasplosive:block/sundial_particle" } } }, null, 2)}\n`);
+  console.log(`sundial: ${bomb.length} cubes as ${count} elements, ${SUNDIAL_RINGS.length} rings, inventory and particle models.`);
+}
+
+exportSundial();
+for (const warning of [...new Set(warnings)]) console.warn(`warning: ${warning}`);

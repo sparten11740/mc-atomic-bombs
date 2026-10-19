@@ -55,6 +55,14 @@ public final class Nbt {
         //?}
     }
 
+    public static long[] getLongArray(CompoundTag tag, String key) {
+        //? if >=1.21.5 {
+        /*return tag.getLongArray(key).orElse(new long[0]);
+        *///?} else {
+        return tag.getLongArray(key);
+        //?}
+    }
+
     /** The compounds in the list under the key; anything in it that is not a compound is skipped. */
     public static List<CompoundTag> getCompounds(CompoundTag tag, String key) {
         //? if >=1.21.5 {

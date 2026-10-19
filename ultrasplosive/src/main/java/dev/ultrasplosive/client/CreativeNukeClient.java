@@ -5,8 +5,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 
 /**
- * Client-only entry points for the bombs' control panels (the creative Fat Man's and the seeker's), kept out of the
- * block classes so the server never loads client classes.
+ * Client-only entry points for the bombs' control panels (the creative Fat Man's, the seeker's and Sundial's),
+ * kept out of the block classes so the server never loads client classes.
  */
 public final class CreativeNukeClient {
     private CreativeNukeClient() {
@@ -18,6 +18,10 @@ public final class CreativeNukeClient {
 
     public static void openSeekerPanel(BlockPos pos) {
         open(new SeekerScreen(pos));
+    }
+
+    public static void openSundialPanel(BlockPos anchor) {
+        open(new SundialScreen(anchor));
     }
 
     private static void open(Screen screen) {

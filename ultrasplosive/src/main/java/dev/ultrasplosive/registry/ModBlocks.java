@@ -3,6 +3,7 @@ package dev.ultrasplosive.registry;
 import dev.ultrasplosive.block.CreativeNukeBlock;
 import dev.ultrasplosive.block.NukeBlock;
 import dev.ultrasplosive.block.SeekerBlock;
+import dev.ultrasplosive.block.SundialBlock;
 import dev.ultrasplosive.platform.Platform;
 import dev.ultrasplosive.platform.Registered;
 import java.util.function.Function;
@@ -45,6 +46,18 @@ public final class ModBlocks {
             .noOcclusion());
     public static final Registered<Item, BlockItem> NUKE_SEEKER_ITEM = blockItem("nuke_seeker", NUKE_SEEKER);
 
+    /**
+     * Sundial: the ten-gigaton bomb that ends the world. Creative only, and too tough to break or blow apart in
+     * survival; nothing pushes it.
+     */
+    public static final Registered<Block, SundialBlock> SUNDIAL = block("sundial", SundialBlock::new, BlockBehaviour.Properties.of()
+        .mapColor(MapColor.COLOR_BLACK)
+        .strength(-1.0F, 3600000.0F)
+        .sound(SoundType.NETHERITE_BLOCK)
+        .noOcclusion()
+        .pushReaction(PushReaction.BLOCK));
+    public static final Registered<Item, BlockItem> SUNDIAL_ITEM = blockItem("sundial", SUNDIAL);
+
     private ModBlocks() {
     }
 
@@ -73,5 +86,6 @@ public final class ModBlocks {
         Platform.addToCreativeTab(CreativeModeTabs.REDSTONE_BLOCKS, NUKE_ITEM);
         Platform.addToCreativeTab(CreativeModeTabs.REDSTONE_BLOCKS, CREATIVE_NUKE_ITEM);
         Platform.addToCreativeTab(CreativeModeTabs.REDSTONE_BLOCKS, NUKE_SEEKER_ITEM);
+        Platform.addToCreativeTab(CreativeModeTabs.REDSTONE_BLOCKS, SUNDIAL_ITEM);
     }
 }

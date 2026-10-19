@@ -10,6 +10,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents;
@@ -56,6 +57,11 @@ public final class FabricEntrypoint implements ModInitializer {
         ServerWorldEvents.LOAD.register((server, level) -> Ultrasplosive.onLevelLoad(level));
         ServerTickEvents.END_WORLD_TICK.register(Ultrasplosive::onLevelTick);
         ServerWorldEvents.UNLOAD.register((server, level) -> Ultrasplosive.onLevelUnload(level));
+        //? if >=26.1 {
+        /*ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> Ultrasplosive.onChunkLoad(level, chunk));
+        *///?} else {
+        ServerChunkEvents.CHUNK_LOAD.register(Ultrasplosive::onChunkLoad);
+        //?}
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
             if (entity instanceof ServerPlayer player) {
                 Ultrasplosive.onPlayerDeath(player);

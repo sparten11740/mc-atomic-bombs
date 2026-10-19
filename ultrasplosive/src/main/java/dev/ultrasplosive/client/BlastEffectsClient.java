@@ -91,12 +91,15 @@ public final class BlastEffectsClient {
             return sound;
         }
         SoundSource source = sound.getSource();
+        // The ringing itself, and Sundial's roar, which is meant to be felt through the deafness rather than lost in it.
         //? if >=1.21.11 {
-        /*boolean tinnitus = sound.getIdentifier().equals(ModSounds.NUKE_TINNITUS.get().location());
+        /*boolean exempt = sound.getIdentifier().equals(ModSounds.NUKE_TINNITUS.get().location())
+            || sound.getIdentifier().equals(ModSounds.SUNDIAL_BLAST.get().location());
         *///?} else {
-        boolean tinnitus = sound.getLocation().equals(ModSounds.NUKE_TINNITUS.get().getLocation());
+        boolean exempt = sound.getLocation().equals(ModSounds.NUKE_TINNITUS.get().getLocation())
+            || sound.getLocation().equals(ModSounds.SUNDIAL_BLAST.get().getLocation());
         //?}
-        if (source == SoundSource.MUSIC || source == SoundSource.RECORDS || tinnitus) {
+        if (source == SoundSource.MUSIC || source == SoundSource.RECORDS || exempt) {
             return sound;
         }
         float remaining = Math.min(1.0F, (deafUntil - level.getGameTime()) / (float) DEAFEN_TICKS);

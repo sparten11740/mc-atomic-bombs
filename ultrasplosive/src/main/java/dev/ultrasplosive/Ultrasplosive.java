@@ -4,6 +4,8 @@ import com.mojang.logging.LogUtils;
 import dev.ultrasplosive.block.TntIgnition;
 import dev.ultrasplosive.detonation.BlastSavedData;
 import dev.ultrasplosive.detonation.LevelTasks;
+import dev.ultrasplosive.detonation.NuclearWinter;
+import dev.ultrasplosive.detonation.terrain.WorldRuin;
 import dev.ultrasplosive.radiation.FalloutGeiger;
 import dev.ultrasplosive.registry.ModBlockEntities;
 import dev.ultrasplosive.registry.ModBlocks;
@@ -14,6 +16,7 @@ import dev.ultrasplosive.registry.ModSounds;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Explosion;
+import net.minecraft.world.level.chunk.LevelChunk;
 import org.slf4j.Logger;
 
 /**
@@ -36,6 +39,11 @@ public final class Ultrasplosive {
         ModEffects.register();
         ModEntities.register();
         LOGGER.info("Ultrasplosive loaded");
+    }
+
+    /** A chunk has loaded on the server: Sundial's ruin reaches it if it lies within it. */
+    public static void onChunkLoad(ServerLevel level, LevelChunk chunk) {
+        WorldRuin.onChunkLoad(level, chunk.getPos());
     }
 
     public static void onLevelLoad(ServerLevel level) {
@@ -67,5 +75,6 @@ public final class Ultrasplosive {
 
     public static void onServerStopped() {
         FalloutGeiger.onServerStopped();
+        NuclearWinter.onServerStopped();
     }
 }
