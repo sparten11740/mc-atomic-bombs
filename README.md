@@ -1,7 +1,8 @@
 # Ultrasplosive
 
 Minecraft mods for NeoForge and Fabric, on 1.21.1 and 26.2, for spectacular explosions: a Fat Man nuke with a mushroom cloud, a 60-block crater, burning
-forests, black rain and fallout, plus a small seeker version that hunts players or mobs.
+forests, black rain and fallout, a small seeker version that hunts players or mobs, and Sundial, a 10-gigaton bomb
+that ruins the land for 10,000 blocks and plunges the world into a permanent nuclear winter.
 
 ![A mushroom cloud rising over a snowy taiga valley](docs/screenshots/mushroom-cloud.jpg)
 
@@ -9,7 +10,7 @@ Gradle monorepo, one subproject per mod:
 
 | Project | Description |
 | --- | --- |
-| [`ultrasplosive`](ultrasplosive/README.md) | The Fat Man, the Creative Fat Man and the Fat Man Seeker; optional Supplementaries cannon support. NeoForge and Fabric. |
+| [`ultrasplosive`](ultrasplosive/README.md) | The Fat Man, the Creative Fat Man, the Fat Man Seeker and Sundial; optional Supplementaries cannon support. NeoForge and Fabric. |
 | [`ultrasplosive-cbc`](ultrasplosive-cbc/README.md) | Add-on: a nuclear shell for Create Big Cannons. NeoForge, 1.21.1 only. |
 
 <table>

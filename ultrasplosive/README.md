@@ -1,6 +1,7 @@
 # Ultrasplosive
 
-The core mod: the **Fat Man**, a 2×2×4 multiblock nuke, and everything that happens when it goes off.
+The core mod: the **Fat Man**, a 2×2×4 multiblock nuke, and everything that happens when it goes off; and
+**Sundial**, the 10-gigaton bomb that ends the world as you knew it.
 
 ![A mushroom cloud rising over a snowy taiga valley](../docs/screenshots/mushroom-cloud.jpg)
 
@@ -83,6 +84,35 @@ Once a target (creative players and whoever armed it included) is within 3 block
 2 seconds. If someone is still that close at the end, it goes off; otherwise it stands down, waits 2 seconds and
 chases again. It also goes off on its own 60 seconds after arming. Its blast is the smallest Fat Man's (0.25×, a
 crater of about 15 blocks) and never brings a storm. Sneak-use it above ground to defuse it.
+
+## Sundial
+
+Edward Teller's proposed 10-gigaton bomb, with its 1-gigaton primary, Gnomon: a steel sphere standing in a yellow
+frame with catwalks, an 8×8×9 multiblock. Creative only. Click any part of it to open its panel and arm it: the rings
+round the sphere start turning and the red eye and lamps blink, both faster and faster over a one-minute countdown,
+while a siren deeper and harsher than the Fat Man's carries for a kilometre. Arm it, and it keeps its chunk loaded
+until it goes off or is disarmed.
+
+For the last five seconds a heartbeat quickens; two seconds before the end, every sound in the world stops. Then
+Gnomon flashes, and Sundial follows a second later:
+
+- **The blast:** a Fat Man five times over: a crater about 300 blocks across, firestorms, black rain and the longest
+  fallout. Players near it are flung through the air, creative players and fliers included.
+- **The whole dimension feels it:** every player sees the flash; the ground shakes violently for half a minute as the
+  quake reaches them, and a 40-second roar arrives at the speed of sound, nearly a minute later 10,000 blocks out.
+- **The fire on the horizon:** for minutes afterwards the horizon glows ember-orange in the direction of ground
+  zero, wherever you are. On 26.x the fireball and mushroom cloud stand over the horizon from anywhere in the
+  dimension, glowing as they burn down to embers, and for the first few minutes the whole sky burns red.
+- **The ruin:** for 10,000 blocks round ground zero the land is burned as each chunk loads: trees stripped or
+  charred to basalt, grass scorched, windows blown in, wooden buildings burned, fires still smouldering. It stays
+  that way, however far the players go and however long they are away.
+- **Nuclear winter:** over a minute and a half the soot blots out the sun, for good. It snows in every biome that
+  has weather, deeper every day, up to two blocks; water freezes, crops die and a freezing wind never stops howling.
+  Anything left out under the open sky freezes to death unless it wears leather, stands near a fire or gets under a
+  roof; the cold makes players hungry and turns skeletons into strays. No bed skips the night any more: there is no
+  tomorrow (beds still set your spawn). Each day that passes is counted on screen. On 26.x, noon is as dark as a
+  stormy night: the clouds are black, zombies no longer burn in daylight, villagers huddle at the bell, no raids
+  come and the music stops. Only `/weather clear` lifts it.
 
 ## Supplementaries
 

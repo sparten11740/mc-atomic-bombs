@@ -38,7 +38,29 @@ Commons user Techtonic (2008), released into the **public domain** (PD-self).
 Synthesised from scratch by `tools/generate_nuke_geiger.mjs`; no third-party
 recordings are used.
 
-## `nuke_wind.ogg`, `nuke_rumble.ogg`, `nuke_tinnitus.ogg`
+## `nuke_wind.ogg`, `nuke_rumble.ogg`, `nuke_tinnitus.ogg`, `winter_wind.ogg`
 
 Synthesised from scratch by `tools/generate_nuke_ambience.mjs` (filtered noise
 and sine tones); no third-party recordings are used.
+
+## `sundial_siren.ogg`
+
+Derived from the same civil defense siren recording as `nuke_siren.ogg`
+(public domain, see above).
+
+- Script: `tools/generate_sundial_siren.mjs`
+- Processing: 20 s of the full wail, pitched down twice and layered against
+  itself so the copies beat, with a fast tremolo and a synthesised two-tone
+  square-wave klaxon underneath; soft-clipped, compressed, peak-limited and
+  faded.
+
+## `sundial_blast.ogg`
+
+Derived from the same Red Library explosion recording as `nuke_blast.ogg`
+(CC0 1.0, see above).
+
+- Script: `tools/generate_sundial_blast.mjs`
+- Processing: three copies slowed to 83%, 67% and 50% speed and staggered by
+  up to 1.6 s (Gnomon, then Sundial, then the ground still rolling), mixed,
+  given a long multi-tap echo tail, low-passed, bass-boosted, heavily
+  compressed and peak-limited; 40 s with a 9 s fade.
