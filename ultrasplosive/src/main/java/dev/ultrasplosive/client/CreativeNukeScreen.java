@@ -7,6 +7,7 @@ import static dev.ultrasplosive.client.PanelArt.drawTitleBar;
 
 import dev.ultrasplosive.block.CreativeNukeBlock;
 import dev.ultrasplosive.block.CreativeNukeBlockEntity;
+import dev.ultrasplosive.client.PanelArt.CloseButton;
 import dev.ultrasplosive.client.PanelArt.Drip;
 import dev.ultrasplosive.client.PanelArt.PanelButton;
 import dev.ultrasplosive.client.PanelArt.Slider;
@@ -95,7 +96,7 @@ public final class CreativeNukeScreen extends PanelScreen {
         addRenderableWidget(new ThemedToggle(left + 102, panelY + 146, 94, () -> settings.crater(),
             "screen.ultrasplosive.creative_nuke.crater", () -> update(settings.withCrater(!settings.crater()))));
         launchButton = addRenderableWidget(new LaunchButton(panelX + PANEL_W - 18 - 76, panelY + 54, 76, 112));
-        addRenderableWidget(new CloseButton(panelX + PANEL_W - BORDER - 16, panelY + BORDER + 2));
+        addRenderableWidget(new CloseButton(panelX + PANEL_W - BORDER - 16, panelY + BORDER + 2, this::onClose));
 
         if (drips.isEmpty()) {
             for (int i = 0; i < 7; i++) {
@@ -284,24 +285,6 @@ public final class CreativeNukeScreen extends PanelScreen {
             int radius = Math.min(width, height) / 2;
 
             drawLaunchDisc(graphics, cx, cy, radius, hot, abort, ticks + partialTick);
-        }
-    }
-
-    private final class CloseButton extends PanelButton {
-        CloseButton(int x, int y) {
-            super(x, y, 12, 12, Component.literal("x"));
-        }
-
-        @Override
-        protected void press() {
-            onClose();
-        }
-
-        @Override
-        protected void draw(GuiGraphics graphics, float partialTick) {
-            boolean hot = isHoveredOrFocused();
-            graphics.fill(getX(), getY(), getX() + width, getY() + height, hot ? COLOR_RED_DARK : 0xFF0B0F11);
-            graphics.drawCenteredString(Minecraft.getInstance().font, "x", getX() + width / 2, getY() + 2, hot ? COLOR_TEXT : COLOR_DIM);
         }
     }
 }

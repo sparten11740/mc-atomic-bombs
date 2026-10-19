@@ -8,6 +8,7 @@ import static dev.ultrasplosive.client.PanelArt.drawTitleBar;
 import dev.ultrasplosive.block.SeekerBlock;
 import dev.ultrasplosive.block.SeekerMode;
 import dev.ultrasplosive.block.SeekerTarget;
+import dev.ultrasplosive.client.PanelArt.CloseButton;
 import dev.ultrasplosive.client.PanelArt.Drip;
 import dev.ultrasplosive.client.PanelArt.PanelButton;
 import dev.ultrasplosive.network.SeekerPanelPayload;
@@ -44,7 +45,6 @@ public final class SeekerScreen extends PanelScreen {
     private static final int COLOR_DIM = 0xFF6F7D74;
     private static final int COLOR_GREEN = 0xFF7CFF3A;
     private static final int COLOR_RED = 0xFFFF3B2F;
-    private static final int COLOR_RED_DARK = 0xFF7A1611;
 
     private final BlockPos pos;
     private final RandomSource random = RandomSource.create();
@@ -81,7 +81,7 @@ public final class SeekerScreen extends PanelScreen {
         addRenderableWidget(new LampButton(right, panelY + 98, Items.IRON_SHOVEL, () -> mode == SeekerMode.BURROWER,
             "screen.ultrasplosive.seeker.burrower", () -> update(target, SeekerMode.BURROWER)));
         addRenderableWidget(new ArmButton(panelX + PANEL_W - 18 - 76, panelY + 54, 76, 112));
-        addRenderableWidget(new CloseButton(panelX + PANEL_W - BORDER - 16, panelY + BORDER + 2));
+        addRenderableWidget(new CloseButton(panelX + PANEL_W - BORDER - 16, panelY + BORDER + 2, this::onClose));
         if (drips.isEmpty()) {
             for (int i = 0; i < 7; i++) {
                 drips.add(Drip.spawn(random, PANEL_W));
@@ -242,24 +242,6 @@ public final class SeekerScreen extends PanelScreen {
         protected void draw(GuiGraphics graphics, float partialTick) {
             drawLaunchDisc(graphics, getX() + width / 2, getY() + height / 2, Math.min(width, height) / 2,
                 isHoveredOrFocused(), false, ticks + partialTick);
-        }
-    }
-
-    private final class CloseButton extends PanelButton {
-        CloseButton(int x, int y) {
-            super(x, y, 12, 12, Component.literal("x"));
-        }
-
-        @Override
-        protected void press() {
-            onClose();
-        }
-
-        @Override
-        protected void draw(GuiGraphics graphics, float partialTick) {
-            boolean hot = isHoveredOrFocused();
-            graphics.fill(getX(), getY(), getX() + width, getY() + height, hot ? COLOR_RED_DARK : 0xFF0B0F11);
-            graphics.drawCenteredString(Minecraft.getInstance().font, "x", getX() + width / 2, getY() + 2, hot ? COLOR_TEXT : COLOR_DIM);
         }
     }
 }

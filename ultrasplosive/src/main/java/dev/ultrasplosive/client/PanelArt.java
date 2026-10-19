@@ -245,6 +245,30 @@ public final class PanelArt {
         }
     }
 
+    /** The small "x" in a panel's title bar. */
+    public static final class CloseButton extends PanelButton {
+        private static final int COLOR_RED_DARK = 0xFF7A1611;
+        private static final int COLOR_DIM = 0xFF6F7D74;
+        private final Runnable onClose;
+
+        public CloseButton(int x, int y, Runnable onClose) {
+            super(x, y, 12, 12, Component.literal("x"));
+            this.onClose = onClose;
+        }
+
+        @Override
+        protected void press() {
+            onClose.run();
+        }
+
+        @Override
+        protected void draw(GuiGraphics graphics, float partialTick) {
+            boolean hot = isHoveredOrFocused();
+            graphics.fill(getX(), getY(), getX() + width, getY() + height, hot ? COLOR_RED_DARK : 0xFF0B0F11);
+            graphics.drawCenteredString(Minecraft.getInstance().font, "x", getX() + width / 2, getY() + 2, hot ? COLOR_TEXT : COLOR_DIM);
+        }
+    }
+
     /** A slider drawn as a dark channel with a toxic green fill and a steel knob. */
     public abstract static class Slider extends AbstractSliderButton {
         protected Slider(int x, int y, int width, double value) {
