@@ -1,5 +1,6 @@
 package dev.atomicbombs.client;
 
+import dev.atomicbombs.AtomicBombs;
 import dev.atomicbombs.network.BlastEffectsPayload;
 import dev.atomicbombs.registry.ModEffects;
 import dev.atomicbombs.registry.ModSounds;
@@ -13,9 +14,14 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.resources.sounds.TickableSoundInstance;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
+//? if >=1.21.6
+/*import net.minecraft.client.renderer.RenderPipelines;*/
+//? if <1.21.6
+import com.mojang.blaze3d.systems.RenderSystem;
 
 public final class BlastEffectsClient {
     private static final int SHAKE_TICKS = 90;
@@ -40,7 +46,19 @@ public final class BlastEffectsClient {
     private static final int DEAFEN_TICKS = 160;
     /** Sundial alone stacks four: Gnomon's flash, Sundial's, the blast's own shake and the heavy quake. */
     private static final int MAX_EFFECTS = 8;
+    /**
+     * The fireball burned into the eye: once the flash clears, a dark blot hangs in the middle of the view and
+     * spreads as it fades, for a quarter of a minute (three times that after Sundial). Drawn with the sky fireball's
+     * soft glow sprite, tinted.
+     */
+    private static final int BURN_TICKS = 20 * 14;
+    private static final float BURN_MIN_FLASH = 0.3F;
+    private static final float BURN_PEAK_ALPHA = 0.6F;
+    private static final ResourceLocation BURN_SPRITE =
+        ResourceLocation.fromNamespaceAndPath(AtomicBombs.MOD_ID, "textures/environment/celestial/sundial_fireball.png");
+    private static final int BURN_SPRITE_SIZE = 64;
     private static final List<Effect> EFFECTS = new ArrayList<>();
+    private static Effect burn;
 
     /** The level the effects belong to; see {@link #currentLevel}. */
     private static ClientLevel activeLevel;
@@ -60,8 +78,13 @@ public final class BlastEffectsClient {
         if (EFFECTS.size() == MAX_EFFECTS) {
             EFFECTS.removeFirst();
         }
-        EFFECTS.add(new Effect(level.getGameTime(), Mth.clamp(payload.intensity(), 0.0F, 1.0F),
-            Mth.clamp(payload.flash(), 0.0F, 1.0F), payload.heavy()));
+        Effect effect = new Effect(level.getGameTime(), Mth.clamp(payload.intensity(), 0.0F, 1.0F),
+            Mth.clamp(payload.flash(), 0.0F, 1.0F), payload.heavy());
+        EFFECTS.add(effect);
+        // A bright enough flash leaves its mark on the eye; a brighter one replaces a fainter one still fading.
+        if (effect.flash >= BURN_MIN_FLASH && (burn == null || effect.flash >= burn.flash || burnRemaining(level.getGameTime()) <= 0)) {
+            burn = effect;
+        }
 
         // Close enough and the blast takes your hearing for a while: a ring, and everything else muffled.
         if (payload.intensity() >= DEAFEN_THRESHOLD) {
@@ -183,6 +206,7 @@ public final class BlastEffectsClient {
             int alpha = Math.min((int) (FLASH_MAX_ALPHA * 255), (int) (whiteness * 255));
             graphics.fill(0, 0, width, height, (alpha << 24) | 0xFFFFFF);
         }
+        drawBurn(graphics, now + deltaTracker.getGameTimeDeltaPartialTick(false), width, height);
 
         // Gloom under the cloud: a dusty brown vignette on top of the dimmed lightmap.
         float gloom = BlastGloomClient.strength(minecraft.gameRenderer.getMainCamera().getPosition());
@@ -204,6 +228,55 @@ public final class BlastEffectsClient {
 
     public static float flashLight() {
         return currentFlash;
+    }
+
+    private static int burnTicks(Effect effect) {
+        return effect.heavy ? BURN_TICKS * HEAVY_FLASH_STRETCH : BURN_TICKS;
+    }
+
+    private static double burnRemaining(double now) {
+        return burn == null ? 0 : burn.started + burnTicks(burn) - now;
+    }
+
+    /**
+     * The afterimage: hidden behind the flash at first, then a blot of the fireball's shape in the middle of the
+     * view, pale violet turning to deep purple, spreading and thinning until it is gone.
+     */
+    private static void drawBurn(GuiGraphics graphics, double now, int width, int height) {
+        if (burn == null) {
+            return;
+        }
+        double elapsed = now - burn.started;
+        int duration = burnTicks(burn);
+        if (elapsed < 0 || elapsed >= duration) {
+            burn = null;
+            return;
+        }
+        float t = (float) (elapsed / duration);
+        // Rises as the white clears over the first tenth, then fades, slowly at first.
+        float envelope = t < 0.1F ? t / 0.1F : (float) Math.pow(1.0 - (t - 0.1F) / 0.9F, 1.6);
+        float alpha = BURN_PEAK_ALPHA * burn.flash * envelope;
+        if (alpha <= 0.01F) {
+            return;
+        }
+        int rgb = PanelArt.blend(0x9C84E0, 0x160826, Math.min(1.0F, t * 2.5F)) & 0xFFFFFF;
+        int size = (int) (Math.min(width, height) * 0.55F * (1.0F + 0.5F * t));
+        blitScaled(graphics, BURN_SPRITE, (width - size) / 2, (height - size) / 2, size, (int) (alpha * 255) << 24 | rgb);
+    }
+
+    /** A whole texture, drawn at a size of its own and tinted with an ARGB colour. */
+    private static void blitScaled(GuiGraphics graphics, ResourceLocation texture, int x, int y, int size, int color) {
+        //? if >=1.21.6 {
+        /*graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0.0F, 0.0F, size, size,
+            BURN_SPRITE_SIZE, BURN_SPRITE_SIZE, BURN_SPRITE_SIZE, BURN_SPRITE_SIZE, color);
+        *///?} else {
+        // This blit does not blend by itself, so without this the tint's alpha would be ignored.
+        RenderSystem.enableBlend();
+        graphics.setColor((color >> 16 & 0xFF) / 255.0F, (color >> 8 & 0xFF) / 255.0F, (color & 0xFF) / 255.0F, (color >>> 24) / 255.0F);
+        graphics.blit(texture, x, y, size, size, 0.0F, 0.0F, BURN_SPRITE_SIZE, BURN_SPRITE_SIZE, BURN_SPRITE_SIZE, BURN_SPRITE_SIZE);
+        graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+        RenderSystem.disableBlend();
+        //?}
     }
 
     /**
@@ -241,6 +314,7 @@ public final class BlastEffectsClient {
         ClientLevel level = Minecraft.getInstance().level;
         if (level != activeLevel) {
             EFFECTS.clear();
+            burn = null;
             deafUntil = 0;
             deafStrength = 0;
             activeLevel = level;

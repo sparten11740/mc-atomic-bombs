@@ -478,15 +478,51 @@ const textures = {
 // a dull red). The plume sprite is square: its quad is as wide as it is tall.
 textures["environment/celestial/sundial_fireball"] = () => skyFireball(64);
 textures["environment/celestial/sundial_plume"] = () => skyPlume(128, 128);
+
+/**
+ * The frost that creeps in from the edges of the view as a player freezes in the nuclear winter (and in powder
+ * snow): an override of the game's powder snow outline, which is a heavy, nearly opaque crust. This one is fine
+ * veins of ice, translucent, reaching a third of the way in from each edge and thinning to nothing.
+ */
+function frost(size) {
+  const warpX = valueNoise(size, size, 17);
+  const warpY = valueNoise(size, size, 19);
+  const fine = valueNoise(size, size, 4);
+  const coarse = valueNoise(size, size, 11);
+  const mist = valueNoise(size, size, 28);
+  const inside = value => Math.min(size - 1, Math.max(0, value));
+  return Array.from({ length: size }, (_, y) => Array.from({ length: size }, (_, x) => {
+    // 0 at the edge of the view, 1 at its centre; the frost only reaches the outer third, thinning fast.
+    const inward = Math.min(x, y, size - 1 - x, size - 1 - y) / (size / 2);
+    const reach = Math.max(0, 1 - inward / 0.3);
+    if (reach <= 0) return [0, 0, 0, 0];
+    // The noise's ridges, sharpened into hairlines, looked up through a warped grid so the veins wander the way
+    // frost does instead of lying on a lattice: a fine web with a few broader branches through it.
+    const wx = inside(x + (warpX(x, y) - 0.5) * 14);
+    const wy = inside(y + (warpY(x, y) - 0.5) * 14);
+    const web = Math.pow(1 - Math.abs(2 * fine(wx, wy) - 1), 10);
+    const branch = Math.pow(1 - Math.abs(2 * coarse(wx, wy) - 1), 7) * 0.7;
+    const vein = Math.max(web, branch);
+    const haze = 0.06 * mist(x, y);
+    const sparkle = random() < 0.003 * reach ? 0.2 : 0;
+    const alpha = Math.min(0.32, (0.45 * vein + haze) * Math.pow(reach, 1.6) + sparkle);
+    return [clamp(222 + 33 * vein), clamp(240 + 15 * vein), 255, clamp(255 * alpha)];
+  }));
+}
+// Vanilla's texture is 256 by 256 and is drawn stretched over the whole view.
+textures["minecraft:misc/powder_snow_outline"] = () => frost(256);
 for (let seconds = 1; seconds <= 10; seconds++) {
   textures[`nuke_display_${seconds}`] = () => countdown(seconds);
 }
 
 const texturesRoot = resolve(MOD_ROOT, "src/main/resources/assets/atomicbombs/textures");
+const vanillaTexturesRoot = resolve(MOD_ROOT, "src/main/resources/assets/minecraft/textures");
 for (const [name, generate] of Object.entries(textures)) {
   reseed(name);
-  // Names with a folder ("gui/trefoil") land in that textures subfolder; bare names are block textures.
-  const target = name.includes("/") ? resolve(texturesRoot, `${name}.png`) : resolve(blockOutput, `${name}.png`);
+  // Names with a folder ("gui/trefoil") land in that textures subfolder; bare names are block textures; a
+  // "minecraft:" prefix overrides one of the game's own textures.
+  const target = name.startsWith("minecraft:") ? resolve(vanillaTexturesRoot, `${name.slice("minecraft:".length)}.png`)
+    : name.includes("/") ? resolve(texturesRoot, `${name}.png`) : resolve(blockOutput, `${name}.png`);
   mkdirSync(resolve(target, ".."), { recursive: true });
   writeFileSync(target, encodePng(generate()));
 }

@@ -29,6 +29,8 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+//? if >=1.21.2
+/*import net.minecraft.world.level.redstone.Orientation;*/
 
 /**
  * Sundial, Teller's proposed ten-gigaton bomb: a great steel sphere in a frame, an 8x8x9 multiblock that only its
@@ -150,6 +152,39 @@ public final class SundialBlock extends HorizontalDirectionalBlock implements En
             panelOpener.accept(anchorPos(pos, state));
         }
         return Interactions.success(level);
+    }
+
+    /**
+     * A redstone signal to any block of the bomb arms it, the way a wire or a lever sets off a Fat Man. The anchor
+     * remembers whether the bomb is powered, so only a signal arriving arms it: disarmed from the panel with the
+     * signal still on, it stays disarmed until the signal is dropped and given again.
+     */
+    @Override
+    //? if >=1.21.2 {
+    /*protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation, boolean movedByPiston) {
+    *///?} else {
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos, boolean isMoving) {
+    //?}
+        if (!(level instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        BlockPos anchor = anchorPos(pos, state);
+        if (level.getBlockEntity(anchor) instanceof SundialBlockEntity entity) {
+            entity.onSignal(serverLevel, anyPartHasSignal(level, anchor, state.getValue(FACING)));
+        }
+    }
+
+    private static boolean anyPartHasSignal(Level level, BlockPos anchor, Direction facing) {
+        for (int segment = 0; segment < SEGMENTS; segment++) {
+            for (int column = 0; column < COLUMNS; column++) {
+                for (int layer = 0; layer < LAYERS; layer++) {
+                    if (level.hasNeighborSignal(partAt(anchor, facing, segment, column, layer))) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     @Nullable

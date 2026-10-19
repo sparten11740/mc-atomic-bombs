@@ -36,6 +36,8 @@ public final class SundialBlockEntity extends BlockEntity {
 
     /** Game time Sundial goes off at; 0 while it is safe. */
     private long detonatesAt;
+    /** Whether any block of the bomb had a redstone signal when last told; only a signal arriving arms it. */
+    private boolean powered;
 
     public SundialBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.SUNDIAL.get(), pos, state);
@@ -58,6 +60,17 @@ public final class SundialBlockEntity extends BlockEntity {
         BlastChunks.holdFuse(level, worldPosition, SundialDetonation.BLAST);
         soundSiren(level);
         sync();
+    }
+
+    /** The bomb's redstone state after a neighbour changed: a signal arriving arms it; one held does nothing more. */
+    public void onSignal(ServerLevel level, boolean signal) {
+        if (signal && !powered) {
+            arm(level);
+        }
+        if (signal != powered) {
+            powered = signal;
+            setChanged();
+        }
     }
 
     public void disarm(ServerLevel level) {
@@ -115,24 +128,28 @@ public final class SundialBlockEntity extends BlockEntity {
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
         output.putLong("detonatesAt", detonatesAt);
+        output.putBoolean("powered", powered);
     }
 
     @Override
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
         detonatesAt = input.getLongOr("detonatesAt", 0L);
+        powered = input.getBooleanOr("powered", false);
     }
     *///?} else {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putLong("detonatesAt", detonatesAt);
+        tag.putBoolean("powered", powered);
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         detonatesAt = tag.getLong("detonatesAt");
+        powered = tag.getBoolean("powered");
     }
     //?}
 
