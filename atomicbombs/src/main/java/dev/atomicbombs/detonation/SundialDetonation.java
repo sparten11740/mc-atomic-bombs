@@ -31,13 +31,13 @@ public final class SundialDetonation {
     /** Gnomon goes off first and sets off Sundial a second later. */
     private static final int SECONDARY_DELAY_TICKS = 20;
     /** Out to here the local blast's own flash reaches players, and the quake shakes them at full strength. */
-    private static final double LOCAL_REACH = 2000.0;
-    /** How fast the quake runs through the ground, in blocks per tick. */
-    private static final double QUAKE_BLOCKS_PER_TICK = 40.0;
+    public static final double LOCAL_REACH = 2000.0;
+    /** How fast the quake runs through the ground, in blocks per tick; SundialPanic throws what it passes at that pace. */
+    public static final double QUAKE_BLOCKS_PER_TICK = 40.0;
     /** How far out the quake is still felt. */
-    private static final double QUAKE_REACH = 12000.0;
+    public static final double QUAKE_REACH = 12000.0;
     /** The strongest shake the quake gives a player beyond the local blast: below the strength that deafens. */
-    private static final float QUAKE_MAX_INTENSITY = 0.55F;
+    public static final float QUAKE_MAX_INTENSITY = 0.55F;
     /** The weakest flash anyone in the dimension sees: the sky lights up wherever you are. */
     private static final float FAR_FLASH = 0.35F;
     /** Gnomon's shake right under it, before Sundial's quake. */
@@ -91,6 +91,7 @@ public final class SundialDetonation {
         NukeDetonation.detonate(level, center, BLAST);
         WorldRuin.start(level, center);
         NuclearWinter.start(level);
+        SundialPanic.quake(level, center);
         // The shock front runs out with the roar; each client raises its wall of dust where it crosses the land.
         ShockFrontPayload front = new ShockFrontPayload(center.x, center.y, center.z);
         for (ServerPlayer player : level.players()) {

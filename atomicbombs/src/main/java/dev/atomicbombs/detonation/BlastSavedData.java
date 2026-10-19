@@ -17,10 +17,10 @@ import net.minecraft.core.HolderLookup;
 
 /**
  * Keeps a level's unfinished blast work across a save and restart: craters still being dug, fallout still
- * ticking, chained bombs and storms still due, how far Sundial's ruin has spread, its nuclear winter and the chunks
- * forced for armed bombs. Without it a server stopped mid-crater came back with half a bowl and the fallout gone. The
- * purely visual parts of a blast (cloud, debris, wave, fires' smoke) are not kept; they are over within a minute or
- * two and would make no sense replayed.
+ * ticking, chained bombs and storms still due, how far Sundial's ruin has spread, its nuclear winter, its quake still
+ * running out and the chunks forced for armed bombs. Without it a server stopped mid-crater came back with half a bowl
+ * and the fallout gone. The purely visual parts of a blast (cloud, debris, wave, fires' smoke) are not kept; they are
+ * over within a minute or two and would make no sense replayed.
  */
 public final class BlastSavedData extends SavedData {
     //? if <1.21.5
@@ -56,6 +56,7 @@ public final class BlastSavedData extends SavedData {
         NukeDetonation.load(level, Nbt.getCompound(tag, "detonation"));
         WorldRuin.load(level, Nbt.getCompounds(tag, "ruins"));
         NuclearWinter.load(level, Nbt.getCompound(tag, "winter"));
+        SundialPanic.load(level, Nbt.getCompounds(tag, "quakes"));
         BlastChunks.load(level, Nbt.getCompounds(tag, "fuseChunks"));
         return this;
     }
@@ -66,6 +67,7 @@ public final class BlastSavedData extends SavedData {
         tag.put("detonation", NukeDetonation.save(level));
         tag.put("ruins", WorldRuin.save(level));
         tag.put("winter", NuclearWinter.save(level));
+        tag.put("quakes", SundialPanic.save(level));
         tag.put("fuseChunks", BlastChunks.save(level));
         return tag;
     }

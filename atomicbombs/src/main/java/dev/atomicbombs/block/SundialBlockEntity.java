@@ -2,6 +2,7 @@ package dev.atomicbombs.block;
 
 import dev.atomicbombs.detonation.BlastChunks;
 import dev.atomicbombs.detonation.SundialDetonation;
+import dev.atomicbombs.detonation.SundialPanic;
 import dev.atomicbombs.registry.ModBlockEntities;
 import dev.atomicbombs.registry.ModSounds;
 import net.minecraft.core.BlockPos;
@@ -96,6 +97,10 @@ public final class SundialBlockEntity extends BlockEntity {
         }
         if ((COUNTDOWN_TICKS - remaining) % SIREN_PERIOD_TICKS == 0) {
             soundSiren(level);
+        }
+        if (remaining % SundialPanic.FLEE_PERIOD_TICKS == 0) {
+            // Everything that can hear the siren runs from it.
+            SundialPanic.flee(level, center());
         }
     }
 

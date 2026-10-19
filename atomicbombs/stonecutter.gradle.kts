@@ -20,7 +20,9 @@ stonecutter parameters {
     rename("1.21.2", ".setUnsaved(true)", ".markUnsaved()")
     rename("1.21.2", ".isSolidRender(level, pos)", ".isSolidRender()")
     rename("1.21.2", "living.hurt(level.damageSources()", "living.hurtServer(level, level.damageSources()")
-    rename("1.21.5", ".moveTo(", ".snapTo(")
+    // Only Entity's moveTo became snapTo; PathNavigation's (SundialPanic) kept its name, so these name the callers.
+    rename("1.21.5", "bomb.moveTo(", "bomb.snapTo(")
+    rename("1.21.5", "bolt.moveTo(", "bolt.snapTo(")
     rename("1.21.11", "ResourceLocation", "Identifier")
     rename("1.21.11", "world.entity.vehicle.MinecartTNT", "world.entity.vehicle.minecart.MinecartTNT")
     rename("1.21.11", "projectile.ThrowableItemProjectile", "projectile.throwableitemprojectile.ThrowableItemProjectile")
