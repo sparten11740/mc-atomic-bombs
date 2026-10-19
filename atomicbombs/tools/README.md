@@ -64,7 +64,8 @@ Group names carry meaning: `ring_upper` and `ring_lower` are the rings that turn
 `generate_nuke_textures.mjs` writes the 16x16 block textures (casing, seams, steel, trefoil, hazard stripes,
 beacon lens, the ten countdown digit panels, the creative skin) and the GUI textures for the creative control
 panel. It also writes Sundial's plating, paint, hazard stripes, trefoil placards, rings, pipes and cables, and the
-two glow sprites that 26.x draws into the sky after it goes off (`textures/environment/celestial/sundial_*`). The
+two glow sprites every blast's far-off cloud is drawn into the sky with (`textures/environment/celestial/sundial_*`),
+and the mod's replacement for the game's frost overlay (`assets/minecraft/textures/misc/powder_snow_outline.png`). The
 output is deterministic and seeded per texture, so regenerate freely; the textures are ordinary PNGs and can also
 just be painted by hand.
 
@@ -81,4 +82,5 @@ textures, the output is deterministic.
 `generate_nuke_ambience.mjs` synthesises the blast wind, the distant rumble, the tinnitus ring and the nuclear
 winter's endless wind loop.
 `generate_sundial_blast.mjs` derives Sundial's 40-second double blast from the same recordings; its siren is the Fat
-Man's, pitched down in `sounds.json`. See `AUDIO_CREDITS.md` for the source recordings and licences.
+Man's, pitched down in `sounds.json`. `generate_sundial_quake.mjs` synthesises the ground wave heard underfoot as its
+quake runs through. See `AUDIO_CREDITS.md` for the source recordings and licences.
