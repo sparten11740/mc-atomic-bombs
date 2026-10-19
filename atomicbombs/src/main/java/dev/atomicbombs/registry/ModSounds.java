@@ -75,6 +75,13 @@ public final class ModSounds {
         () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(AtomicBombs.MOD_ID, "sundial_blast"))
     );
 
+    /** The ground wave of Sundial's blast underfoot: the hit, then half a minute of rumbling; client only. */
+    public static final Registered<SoundEvent, SoundEvent> SUNDIAL_QUAKE = Platform.register(
+        Registries.SOUND_EVENT,
+        "sundial_quake",
+        () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(AtomicBombs.MOD_ID, "sundial_quake"))
+    );
+
     /** The endless wind of Sundial's nuclear winter, a seamless loop; client only. */
     public static final Registered<SoundEvent, SoundEvent> WINTER_WIND = Platform.register(
         Registries.SOUND_EVENT,

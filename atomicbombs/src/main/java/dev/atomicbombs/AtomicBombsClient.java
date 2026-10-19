@@ -16,6 +16,7 @@ import dev.atomicbombs.client.SeekerBombRenderer;
 import dev.atomicbombs.client.SkyPlumeClient;
 import dev.atomicbombs.client.SundialCountdownClient;
 import dev.atomicbombs.client.SundialModels;
+import dev.atomicbombs.client.SundialQuakeClient;
 import dev.atomicbombs.client.SundialRenderer;
 import dev.atomicbombs.compat.blockpilot.BlockpilotCommands;
 import dev.atomicbombs.network.BlastEffectsPayload;
@@ -73,6 +74,7 @@ public final class AtomicBombsClient {
             @Override
             public void blastEffects(BlastEffectsPayload payload) {
                 BlastEffectsClient.receive(payload);
+                SundialQuakeClient.receive(payload);
             }
 
             @Override

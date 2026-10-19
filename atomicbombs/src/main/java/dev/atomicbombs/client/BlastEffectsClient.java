@@ -26,7 +26,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 public final class BlastEffectsClient {
     private static final int SHAKE_TICKS = 90;
     /** Sundial's shake: half a minute of violent shaking that settles into a long roll. */
-    private static final int HEAVY_SHAKE_TICKS = 20 * 30;
+    static final int HEAVY_SHAKE_TICKS = 20 * 30;
     /** How much wider Sundial's shake swings than a Fat Man's at the same intensity. */
     private static final float HEAVY_SHAKE_SCALE = 3.0F;
     /** Sundial's flash fades this many times slower. */
@@ -151,13 +151,10 @@ public final class BlastEffectsClient {
             double elapsed = now - effect.started;
             int duration = effect.shakeTicks();
             if (elapsed >= 0 && elapsed < duration) {
-                // Even the edge of the shake radius gets a solid jolt; the decay is slow at first, then quick.
-                double strength = 0.35 + 0.65 * effect.intensity;
-                double amplitude = strength * Math.pow(1 - elapsed / duration, 1.3);
-                if (effect.heavy) {
-                    // Wider, and surging: the ground heaves in waves as the quake rolls through.
-                    amplitude *= HEAVY_SHAKE_SCALE * (0.7 + 0.3 * Math.sin(elapsed * 0.21) * Math.sin(elapsed * 0.067));
-                }
+                // Sundial's shake is wider, and surging.
+                double amplitude = effect.heavy
+                    ? HEAVY_SHAKE_SCALE * heavyShake(elapsed, effect.intensity)
+                    : shake(elapsed, effect.intensity, duration);
                 // Two frequencies per axis: a heavy sway with a fast rattle riding on it.
                 yaw += (Math.sin(elapsed * 1.8) * 3.2 + Math.sin(elapsed * 5.1) * 0.9) * amplitude;
                 pitch += (Math.sin(elapsed * 2.2) * 2.6 + Math.sin(elapsed * 6.3) * 0.8) * amplitude;
@@ -166,6 +163,22 @@ public final class BlastEffectsClient {
         }
         return new CameraShake((float) Mth.clamp(yaw, -MAX_SHAKE, MAX_SHAKE), (float) Mth.clamp(pitch, -MAX_SHAKE, MAX_SHAKE),
             (float) Mth.clamp(roll, -MAX_ROLL, MAX_ROLL));
+    }
+
+    /**
+     * How hard a shake of an intensity is still shaking after `elapsed` of its `duration` ticks: even the edge of
+     * the shake radius gets a solid jolt, and the decay is slow at first, then quick.
+     */
+    private static double shake(double elapsed, float intensity, int duration) {
+        return (0.35 + 0.65 * intensity) * Math.pow(1 - elapsed / duration, 1.3);
+    }
+
+    /**
+     * The same for Sundial's heavy shake, which heaves in waves as the quake rolls through; the quake's sound
+     * (SundialQuakeSound) follows this envelope too, so what is heard is what is felt.
+     */
+    static double heavyShake(double elapsed, float intensity) {
+        return shake(elapsed, intensity, HEAVY_SHAKE_TICKS) * (0.7 + 0.3 * Math.sin(elapsed * 0.21) * Math.sin(elapsed * 0.067));
     }
 
     /** Drawn over the rest of the HUD. */

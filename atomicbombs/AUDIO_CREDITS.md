@@ -43,6 +43,13 @@ recordings are used.
 Synthesised from scratch by `tools/generate_nuke_ambience.mjs` (filtered noise
 and sine tones); no third-party recordings are used.
 
+## `sundial_quake.ogg`
+
+Synthesised from scratch by `tools/generate_sundial_quake.mjs` (filtered noise
+and sine sweeps: the hit of the ground wave, then a steady seismic rumble with
+rock cracking and groaning through it, 32 s); no third-party recordings are
+used.
+
 ## `sundial_blast.ogg`
 
 Derived from the same Red Library explosion recording as `nuke_blast.ogg`

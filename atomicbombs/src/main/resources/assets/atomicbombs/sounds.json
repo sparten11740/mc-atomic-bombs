@@ -91,5 +91,14 @@
         "stream": true
       }
     ]
+  },
+  "sundial_quake": {
+    "subtitle": "subtitles.atomicbombs.sundial_quake",
+    "sounds": [
+      {
+        "name": "atomicbombs:sundial_quake",
+        "stream": true
+      }
+    ]
   }
 }

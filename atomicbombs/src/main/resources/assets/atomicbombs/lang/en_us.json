@@ -42,6 +42,7 @@
   "block.atomicbombs.sundial": "Sundial",
   "subtitles.atomicbombs.sundial_siren": "Sundial siren wails",
   "subtitles.atomicbombs.sundial_blast": "Sundial detonates",
+  "subtitles.atomicbombs.sundial_quake": "Ground heaves",
   "subtitles.atomicbombs.winter_wind": "Freezing wind howls",
   "atomicbombs.no_tomorrow": "The sun is not coming back. There is no tomorrow.",
   "atomicbombs.winter_day": "Day %s without the sun",
