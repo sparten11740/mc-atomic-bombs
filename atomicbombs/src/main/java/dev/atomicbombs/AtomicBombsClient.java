@@ -23,7 +23,7 @@ import dev.atomicbombs.network.BlastFogPayload;
 import dev.atomicbombs.network.BlastGloomPayload;
 import dev.atomicbombs.network.ModNetwork;
 import dev.atomicbombs.network.NuclearWinterPayload;
-import dev.atomicbombs.network.SundialPlumePayload;
+import dev.atomicbombs.network.SkyPlumePayload;
 import dev.atomicbombs.platform.Platform;
 import dev.atomicbombs.registry.ModBlockEntities;
 import dev.atomicbombs.registry.ModEntities;
@@ -91,7 +91,7 @@ public final class AtomicBombsClient {
             }
 
             @Override
-            public void sundialPlume(SundialPlumePayload payload) {
+            public void skyPlume(SkyPlumePayload payload) {
                 SkyPlumeClient.receive(payload);
             }
         });

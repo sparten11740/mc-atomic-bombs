@@ -53,14 +53,15 @@ public final class MushroomCloud {
 
     // Timeline in ticks. The column takes RISE_TICKS to reach full height and emission stops at EMIT_TICKS;
     // smoke puffs then live another 21-38 s on the client, so the cloud lingers well past the end of emission.
-    private static final int RISE_TICKS = 220;
+    // SkyPlumeClient's cloud rises and spreads its cap on the same timeline.
+    public static final int RISE_TICKS = 220;
     private static final int EMIT_TICKS = 900;
     private static final int FADE_TICKS = 200;
     private static final int FIREBALL_TICKS = 110;
     private static final int SKIRT_TICKS = 240;
-    private static final int CAP_START_TICKS = 40;
+    public static final int CAP_START_TICKS = 40;
     /** When the cap has spread to its full width. */
-    private static final int CAP_FULL_TICKS = 460;
+    public static final int CAP_FULL_TICKS = 460;
 
     // Shape in blocks.
     private static final double STEM_HEIGHT = 130.0;
@@ -86,8 +87,8 @@ public final class MushroomCloud {
     /** The column and cap stop growing here: clients draw no particle past 512 blocks, so a taller cloud loses its cap. */
     private static final double MAX_CLOUD_YIELD = 3.0;
     private static final double VIEW_DISTANCE = 320.0;
-    /** Clients drop forced particles further away than this, so they are not sent beyond it. */
-    private static final double PARTICLE_SEND_DISTANCE = 512.0;
+    /** Puffs are not sent to players further away than this; beyond it the cloud is SkyPlumeClient's sky sprite. */
+    public static final double PARTICLE_SEND_DISTANCE = 512.0;
     // The blast wave has its own short-lived budget: wave puffs die in ~2-3 s, so even 32/tick peaks near 2k live.
     private static final int WAVE_PUFFS_PER_TICK = 32;
     // Wilson cloud: the condensation dome that forms in the low-pressure phase behind the shock front and

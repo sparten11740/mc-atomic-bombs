@@ -8,6 +8,7 @@ import dev.atomicbombs.detonation.blast.MushroomCloud;
 import dev.atomicbombs.detonation.terrain.BlastFires;
 import dev.atomicbombs.detonation.terrain.CraterDestruction;
 import dev.atomicbombs.network.BlastGloomPayload;
+import dev.atomicbombs.network.SkyPlumePayload;
 import dev.atomicbombs.platform.Platform;
 import dev.atomicbombs.radiation.FalloutGeiger;
 import dev.atomicbombs.registry.ModSounds;
@@ -223,6 +224,11 @@ public final class NukeDetonation {
             BlastFires.start(level, block, settings);
         }
         MushroomCloud.start(level, center, settings, environment);
+        // The cloud as seen from beyond the particles' reach: everyone in the level draws it into their sky.
+        SkyPlumePayload plume = SkyPlumePayload.of(center, settings);
+        for (ServerPlayer player : level.players()) {
+            Platform.sendToPlayer(player, plume);
+        }
         FalloutGeiger.start(level, center, settings);
         darkenSky(level, center, settings);
         chainReaction(level, center, settings);

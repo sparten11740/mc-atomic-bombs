@@ -2,7 +2,6 @@ package dev.atomicbombs.detonation;
 
 import dev.atomicbombs.detonation.terrain.WorldRuin;
 import dev.atomicbombs.network.BlastEffectsPayload;
-import dev.atomicbombs.network.SundialPlumePayload;
 import dev.atomicbombs.platform.Platform;
 import dev.atomicbombs.registry.ModSounds;
 import java.util.function.Consumer;
@@ -90,9 +89,7 @@ public final class SundialDetonation {
         NukeDetonation.detonate(level, center, BLAST);
         WorldRuin.start(level, center);
         NuclearWinter.start(level);
-        SundialPlumePayload plume = new SundialPlumePayload(center.x, center.y, center.z);
         for (ServerPlayer player : level.players()) {
-            Platform.sendToPlayer(player, plume);
             double distance = player.position().distanceTo(center);
             if (distance > LOCAL_REACH) {
                 Platform.sendToPlayer(player, new BlastEffectsPayload(0.0F, flash(distance), true));

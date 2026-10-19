@@ -3,6 +3,9 @@ package dev.atomicbombs.mixin;
 import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.ColorTargetState;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -18,6 +21,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.SkyRenderer;
 import net.minecraft.client.renderer.texture.TextureAtlas;
@@ -37,9 +41,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Draws Sundial's fireball and plume into the sky after the sun, moon and stars, the way the sun is drawn: a glowing
- * sprite from the celestial atlas, added onto the sky. Terrain drawn later stands in front of it, so the cloud rises
- * from behind the hills. Where and how bright comes from {@link SkyPlumeClient}.
+ * Draws the blasts' fireballs and clouds into the sky after the sun, moon and stars, the way the sun is drawn:
+ * sprites from the celestial atlas on the sky plane, the glows added onto the sky and the smoke laid over it.
+ * Terrain drawn later stands in front of them, so the cloud rises from behind the hills. Where and how bright comes
+ * from {@link SkyPlumeClient}.
  */
 @Mixin(SkyRenderer.class)
 abstract class SkyRendererMixin {
@@ -47,6 +52,18 @@ abstract class SkyRendererMixin {
     private static final Identifier atomicbombs$FIREBALL = Identifier.fromNamespaceAndPath(AtomicBombs.MOD_ID, "sundial_fireball");
     @Unique
     private static final Identifier atomicbombs$PLUME = Identifier.fromNamespaceAndPath(AtomicBombs.MOD_ID, "sundial_plume");
+    /** The sun's pipeline with ordinary alpha blending in place of its additive one, for the smoke body. */
+    @Unique
+    private static final RenderPipeline atomicbombs$SMOKE = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+        .withBindGroupLayout(BindGroupLayouts.MATRICES_PROJECTION)
+        .withLocation(Identifier.fromNamespaceAndPath(AtomicBombs.MOD_ID, "pipeline/sky_smoke"))
+        .withVertexShader("core/position_tex")
+        .withFragmentShader("core/position_tex")
+        .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+        .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+        .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX)
+        .withPrimitiveTopology(PrimitiveTopology.QUADS)
+        .build();
 
     @Shadow
     @Final
@@ -65,23 +82,22 @@ abstract class SkyRendererMixin {
     private @Nullable GpuBuffer atomicbombs$plumeQuad;
 
     @Inject(method = "renderSunMoonAndStars", at = @At("TAIL"))
-    private void atomicbombs$renderSundial(PoseStack poseStack, float sunAngle, float moonAngle, float starAngle, MoonPhase moonPhase,
+    private void atomicbombs$renderPlumes(PoseStack poseStack, float sunAngle, float moonAngle, float starAngle, MoonPhase moonPhase,
         float rainBrightness, float starBrightness, CallbackInfo ci) {
         Minecraft minecraft = Minecraft.getInstance();
-        List<SkyPlumeClient.Frame> frames = SkyPlumeClient.frames(minecraft.gameRenderer.mainCamera().position(),
+        List<SkyPlumeClient.Sprite> sprites = SkyPlumeClient.sprites(minecraft.gameRenderer.mainCamera().position(),
             minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false));
-        for (SkyPlumeClient.Frame frame : frames) {
-            if (frame.plume() != null) {
-                if (atomicbombs$plumeQuad == null) {
-                    atomicbombs$plumeQuad = atomicbombs$buildQuad("Sundial plume quad", celestialsAtlas.getSprite(atomicbombs$PLUME));
-                }
-                atomicbombs$draw(atomicbombs$plumeQuad, frame.plume());
-            }
-            if (frame.fireball() != null) {
+        for (SkyPlumeClient.Sprite sprite : sprites) {
+            if (sprite.kind() == SkyPlumeClient.Kind.FIREBALL) {
                 if (atomicbombs$fireballQuad == null) {
-                    atomicbombs$fireballQuad = atomicbombs$buildQuad("Sundial fireball quad", celestialsAtlas.getSprite(atomicbombs$FIREBALL));
+                    atomicbombs$fireballQuad = atomicbombs$buildQuad("Blast fireball quad", celestialsAtlas.getSprite(atomicbombs$FIREBALL));
                 }
-                atomicbombs$draw(atomicbombs$fireballQuad, frame.fireball());
+                atomicbombs$draw(atomicbombs$fireballQuad, sprite);
+            } else {
+                if (atomicbombs$plumeQuad == null) {
+                    atomicbombs$plumeQuad = atomicbombs$buildQuad("Blast plume quad", celestialsAtlas.getSprite(atomicbombs$PLUME));
+                }
+                atomicbombs$draw(atomicbombs$plumeQuad, sprite);
             }
         }
     }
@@ -129,9 +145,9 @@ abstract class SkyRendererMixin {
         GpuBufferSlice transforms = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(modelView),
             new Vector4f(sprite.red(), sprite.green(), sprite.blue(), sprite.alpha()));
         GpuBuffer indices = quadIndices.getBuffer(12);
-        try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Sundial in the sky",
+        try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Blast in the sky",
             renderTarget.getColorTextureView(), Optional.empty(), renderTarget.getDepthTextureView(), OptionalDouble.empty())) {
-            pass.setPipeline(RenderPipelines.CELESTIAL);
+            pass.setPipeline(sprite.additive() ? RenderPipelines.CELESTIAL : atomicbombs$SMOKE);
             RenderSystem.bindDefaultUniforms(pass);
             pass.setUniform("DynamicTransforms", transforms);
             pass.bindTexture("Sampler0", celestialsAtlas.getTextureView(), celestialsAtlas.getSampler());

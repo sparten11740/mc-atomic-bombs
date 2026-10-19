@@ -7,6 +7,9 @@
     "BiomeMixin",
     "ServerPlayerMixin"
   ],
+  "client": [
+    "LevelRendererSkyMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }
