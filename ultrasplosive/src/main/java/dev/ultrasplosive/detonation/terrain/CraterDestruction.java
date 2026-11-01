@@ -1,6 +1,7 @@
 package dev.ultrasplosive.detonation.terrain;
 
 import com.mojang.logging.LogUtils;
+import dev.ultrasplosive.detonation.BlastChunks;
 import dev.ultrasplosive.detonation.BlastSavedData;
 import dev.ultrasplosive.detonation.BlastScale;
 import dev.ultrasplosive.detonation.LevelTasks;
@@ -64,6 +65,9 @@ public final class CraterDestruction {
     private static final int BLOCK_CHECKS_PER_TICK = 8192;
     private static final int BLOCK_REMOVALS_PER_TICK = 4096;
     private static final int WAVE_TICKS = 20;
+    /** How long a crater waits for its ground to load, and how often it looks. */
+    private static final int MAX_FOOTPRINT_WAIT_TICKS = 20 * 30;
+    private static final int FOOTPRINT_CHECK_TICKS = 10;
     /**
      * Craters at least this wide are not dug block by block along the wave; the bowl is cut out of the chunk
      * sections directly, a few chunks per tick nearest first (a yield-3 crater is ten million blocks, which the
@@ -109,6 +113,11 @@ public final class CraterDestruction {
     /** How many are running in a level. */
     public static int running(ServerLevel level) {
         return CRATERS.count(level);
+    }
+
+    /** How far from ground zero a crater changes the ground: to the outer edge of its scorch band. */
+    public static int reach(NukeSettings settings) {
+        return settings.scale(RADIUS) + settings.scale(RIM_WIDTH) + settings.scale(GLAZE_WIDTH) + settings.scale(SCORCH_WIDTH);
     }
 
     public static void start(ServerLevel level, BlockPos center, NukeSettings settings) {
@@ -226,6 +235,8 @@ public final class CraterDestruction {
         /** The y the current column started at; its first block is the top of the cut and updates neighbours. */
         private int columnTop;
         private final Stats stats = new Stats();
+        private int footprintTicks;
+        private boolean footprintLoaded;
         /** Players who have been sent this crater's dust fog. */
         private final Set<ServerPlayer> fogged = Collections.newSetFromMap(new IdentityHashMap<>());
 
@@ -294,8 +305,18 @@ public final class CraterDestruction {
 
         @Override
         public boolean tick(ServerLevel level) {
-            // A crater restored with its level waits for ground zero to be loaded again rather than sweeping
-            // through unloaded chunks and skipping all of it.
+            if (footprintTicks++ % BlastChunks.RENEW_TICKS == 0) {
+                BlastChunks.keepFootprintLoaded(level, center, settings);
+            }
+            // A crater with nobody around, or restored with its level, waits for its ground to load rather than
+            // sweeping through unloaded chunks and skipping them. Not for ever: past that, it digs what there is.
+            if (!footprintLoaded) {
+                footprintLoaded = footprintTicks > MAX_FOOTPRINT_WAIT_TICKS
+                    || footprintTicks % FOOTPRINT_CHECK_TICKS == 1 && BlastChunks.isFootprintLoaded(level, center, settings);
+                if (!footprintLoaded) {
+                    return false;
+                }
+            }
             if (!level.isLoaded(center)) {
                 return false;
             }

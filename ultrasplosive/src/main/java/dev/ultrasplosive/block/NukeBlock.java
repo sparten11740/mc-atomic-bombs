@@ -1,6 +1,7 @@
 package dev.ultrasplosive.block;
 
 import com.mojang.serialization.MapCodec;
+import dev.ultrasplosive.detonation.BlastChunks;
 import dev.ultrasplosive.detonation.NukeDetonation;
 import dev.ultrasplosive.detonation.NukeSettings;
 import dev.ultrasplosive.registry.ModSounds;
@@ -329,6 +330,9 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
         if (!level.getBlockTicks().hasScheduledTick(anchor, this)) {
             level.scheduleTick(anchor, this, 20);
         }
+        if (level instanceof ServerLevel serverLevel) {
+            BlastChunks.holdFuse(serverLevel, anchor, settings(level, anchor));
+        }
         level.playSound(null, anchor, ModSounds.NUKE_SIREN.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         level.gameEvent(null, GameEvent.PRIME_FUSE, anchor);
     }
@@ -368,6 +372,7 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
             return;
         }
         setRemainingSeconds(level, pos, state.getValue(FACING), remaining);
+        BlastChunks.holdFuse(level, pos, settings(level, pos));
         if (state.getValue(WATERLOGGED)) {
             // Under water the armed bomb vents bubbles instead of smoke.
             Vec3 middle = center(pos, state.getValue(FACING));

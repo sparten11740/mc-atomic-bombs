@@ -1,11 +1,11 @@
 package dev.ultrasplosive.block;
 
+import dev.ultrasplosive.detonation.BlastChunks;
 import dev.ultrasplosive.detonation.SundialDetonation;
 import dev.ultrasplosive.registry.ModBlockEntities;
 import dev.ultrasplosive.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.SectionPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -55,7 +55,7 @@ public final class SundialBlockEntity extends BlockEntity {
             return;
         }
         detonatesAt = level.getGameTime() + COUNTDOWN_TICKS;
-        keepLoaded(level, true);
+        BlastChunks.holdFuse(level, worldPosition, SundialDetonation.BLAST);
         sync();
     }
 
@@ -64,18 +64,8 @@ public final class SundialBlockEntity extends BlockEntity {
             return;
         }
         detonatesAt = 0;
-        keepLoaded(level, false);
         sync();
         SundialDetonation.stopSiren(level, Vec3.atCenterOf(worldPosition));
-    }
-
-    /** Armed, Sundial keeps its own chunk loaded: walking away does not stop the countdown. */
-    private void keepLoaded(ServerLevel level, boolean loaded) {
-        keepLoaded(level, worldPosition, loaded);
-    }
-
-    static void keepLoaded(ServerLevel level, BlockPos anchor, boolean loaded) {
-        level.setChunkForced(SectionPos.blockToSectionCoord(anchor.getX()), SectionPos.blockToSectionCoord(anchor.getZ()), loaded);
     }
 
     void serverTick(ServerLevel level) {
@@ -87,6 +77,9 @@ public final class SundialBlockEntity extends BlockEntity {
             detonate(level);
             return;
         }
+        if (remaining % BlastChunks.RENEW_TICKS == 0) {
+            BlastChunks.keepFootprintLoaded(level, worldPosition, SundialDetonation.BLAST);
+        }
         if ((COUNTDOWN_TICKS - remaining) % SIREN_PERIOD_TICKS == 0) {
             Vec3 center = center();
             level.playSound(null, center.x, center.y, center.z, ModSounds.SUNDIAL_SIREN.holder(), SoundSource.BLOCKS, SIREN_VOLUME, 1.0F);
@@ -96,7 +89,6 @@ public final class SundialBlockEntity extends BlockEntity {
     private void detonate(ServerLevel level) {
         Vec3 center = center();
         detonatesAt = 0;
-        keepLoaded(level, false);
         // The bomb goes up with everything else; the blast is the rest of it.
         level.setBlock(worldPosition, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
         SundialDetonation.detonate(level, center);

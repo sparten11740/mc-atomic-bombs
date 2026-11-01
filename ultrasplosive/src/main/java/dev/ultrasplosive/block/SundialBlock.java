@@ -197,10 +197,6 @@ public final class SundialBlock extends HorizontalDirectionalBlock implements En
         REMOVING.set(true);
         try {
             BlockPos anchor = anchorPos(pos, state);
-            // An armed Sundial kept its chunk loaded; taken apart, it lets go of it.
-            if (level instanceof ServerLevel serverLevel) {
-                SundialBlockEntity.keepLoaded(serverLevel, anchor, false);
-            }
             Direction facing = state.getValue(FACING);
             for (int segment = 0; segment < SEGMENTS; segment++) {
                 for (int column = 0; column < COLUMNS; column++) {
