@@ -4,7 +4,7 @@ Minecraft mods for NeoForge and Fabric, on 1.21.1 and 26.2, for spectacular expl
 forests, black rain and fallout, a small seeker version that hunts players or mobs, and Sundial, a 10-gigaton bomb
 that ruins the land for 10,000 blocks and plunges the world into a permanent nuclear winter.
 
-![A mushroom cloud rising over a snowy taiga valley](docs/screenshots/mushroom-cloud.jpg)
+![A mushroom cloud rising over burning woods](docs/screenshots/mushroom-cloud.jpg)
 
 Gradle monorepo, one subproject per mod:
 

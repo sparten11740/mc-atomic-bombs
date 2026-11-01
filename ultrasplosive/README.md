@@ -3,7 +3,7 @@
 The core mod: the **Fat Man**, a 2×2×4 multiblock nuke, and everything that happens when it goes off; and
 **Sundial**, the 10-gigaton bomb that ends the world as you knew it.
 
-![A mushroom cloud rising over a snowy taiga valley](../docs/screenshots/mushroom-cloud.jpg)
+![A mushroom cloud rising over burning woods](../docs/screenshots/mushroom-cloud.jpg)
 
 ## The Fat Man
 
