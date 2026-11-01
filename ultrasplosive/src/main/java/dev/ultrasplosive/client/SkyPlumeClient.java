@@ -145,7 +145,9 @@ public final class SkyPlumeClient {
             }
             double facing = (dx * look.x() + dz * look.z()) / (distance * lookLength);
             if (facing > 0) {
-                strongest = Math.max(strongest, (float) (facing * facing * facing) * glow(now - plume.started));
+                // Closer in the cloud itself is in view, and tinting the fog would only paint the land over.
+                float beyondCloud = (float) Mth.clamp((distance - NEAR) / (FAR - NEAR), 0.0, 1.0);
+                strongest = Math.max(strongest, (float) (facing * facing * facing) * glow(now - plume.started) * beyondCloud);
             }
         }
         float weight = HORIZON_GLOW * strongest;

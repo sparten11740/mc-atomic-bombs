@@ -48,6 +48,8 @@ import net.minecraft.world.phys.AABB;
 public final class NuclearWinter {
     /** How long the soot takes to cover the sky. */
     private static final int RAMP_IN_TICKS = 20 * 90;
+    /** The snow holds off while the cloud climbs, as a Fat Man's storm does. */
+    private static final int SNOW_DELAY_TICKS = 20 * 30;
     /** How long the sky takes to clear once lifted. */
     private static final int FADE_OUT_TICKS = 20 * 30;
     /** How often every player in the level is told the winter's state. */
@@ -99,7 +101,12 @@ public final class NuclearWinter {
         @Override
         public boolean tick(ServerLevel level) {
             long now = level.getGameTime();
-            if (ended == 0) {
+            long age = now - started;
+            if (age == SNOW_DELAY_TICKS && ended == 0) {
+                // A /weather clear from before the blast must not lift the winter as soon as it starts.
+                setSnowing(level);
+            }
+            if (ended == 0 && age >= SNOW_DELAY_TICKS) {
                 if (clearWeatherTime(level) > 0) {
                     // Someone ran /weather clear: the one thing that lifts it.
                     ended = now;
@@ -108,7 +115,7 @@ public final class NuclearWinter {
                     keepSnowing(level);
                 }
             }
-            serverSnowing = ended == 0;
+            serverSnowing = ended == 0 && age >= SNOW_DELAY_TICKS;
             float strength = strength(started, ended, now);
             if (ended == 0 && strength > 0.5F) {
                 RandomSource random = level.getRandom();
@@ -151,8 +158,6 @@ public final class NuclearWinter {
         if (winter != null && winter.ended == 0) {
             return;
         }
-        // A /weather clear from before the blast must not lift the winter as soon as it starts.
-        setSnowing(level);
         if (winter != null) {
             winter.started = level.getGameTime();
             winter.ended = 0;

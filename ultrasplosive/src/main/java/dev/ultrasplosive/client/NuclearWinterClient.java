@@ -122,16 +122,17 @@ public final class NuclearWinterClient {
 
     /** The haze's far edge this frame, or 0 without a winter; the nearer of it and the dust fog wins. */
     public static float hazeFar(Camera camera, FogType type, float farPlaneDistance) {
-        float strength = strength();
+        float strength = hazeDepth();
         if (type != FogType.NONE || strength <= 0) {
             return 0.0F;
         }
         return Mth.lerp(strength, farPlaneDistance, Math.min(farPlaneDistance, HAZE_FAR));
     }
 
-    /** 0..1: how far the winter has set in, for the haze's near edge. */
+    /** 0..1: how far the haze has closed in. It holds off through the first half of the winter's ramp: the cloud comes first. */
     public static float hazeDepth() {
-        return strength();
+        float t = Mth.clamp(strength() * 2.0F - 1.0F, 0.0F, 1.0F);
+        return t * t * (3.0F - 2.0F * t);
     }
 
     /** How much the winter dims sky-lit pixels, for the lightmap hook; 0 on 26.x, where the attributes do it. */

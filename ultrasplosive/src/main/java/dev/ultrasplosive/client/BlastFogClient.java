@@ -17,6 +17,8 @@ import org.joml.Vector3f;
 
 public final class BlastFogClient {
     private static final long MAX_DURATION_TICKS = 1200;
+    /** The dust stops spreading past this yield: any further out, it only hides the blast from where it can be seen whole. */
+    private static final float MAX_REACH_YIELD = 3.0F;
     private static final Map<BlockPos, Fog> ACTIVE = new HashMap<>();
     private static ClientLevel activeLevel;
 
@@ -118,7 +120,8 @@ public final class BlastFogClient {
             }
             BlockPos center = entry.getKey();
             double distance = camera.distanceTo(Vec3.atCenterOf(center));
-            float range = (float) Mth.clamp((140 * fog.yield - distance) / (40 * fog.yield), 0.0F, 1.0F);
+            float reach = Math.min(fog.yield, MAX_REACH_YIELD);
+            float range = (float) Mth.clamp((140 * reach - distance) / (40 * reach), 0.0F, 1.0F);
             float fadeIn = Math.min(1, (now - fog.started + 1) / 3.0F);
             float fadeOut = fog.fadeBy == Long.MAX_VALUE ? 1 : Math.min(1, (fog.fadeBy - now) / 20.0F);
             float strength = range * fadeIn * fadeOut;

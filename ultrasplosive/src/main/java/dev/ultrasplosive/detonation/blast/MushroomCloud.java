@@ -83,6 +83,8 @@ public final class MushroomCloud {
     // A larger cloud has the same budget over far more surface, so from these yields on it uses larger puffs.
     private static final double BIG_PUFF_YIELD = 1.4;
     private static final double HUGE_PUFF_YIELD = 2.8;
+    /** The column and cap stop growing here: clients draw no particle past 512 blocks, so a taller cloud loses its cap. */
+    private static final double MAX_CLOUD_YIELD = 3.0;
     private static final double VIEW_DISTANCE = 320.0;
     /** Clients drop forced particles further away than this, so they are not sent beyond it. */
     private static final double PARTICLE_SEND_DISTANCE = 512.0;
@@ -122,6 +124,8 @@ public final class MushroomCloud {
         private final Vec3 center;
         /** Size multiplier from the bomb's yield; every length in the shape constants is multiplied by it. */
         private final double scale;
+        /** The scale of the cloud itself, which has to stay within sight; the blast wave and steam use the whole of {@link #scale}. */
+        private final double cloudScale;
         /** How much water there is at ground zero: steams, whitens the column and swaps dust for spray. */
         private final double wet;
         /** An underwater burst throws up a spray column instead of a fire stem, like Crossroads Baker. */
@@ -137,6 +141,7 @@ public final class MushroomCloud {
         private Cloud(Vec3 center, double scale, BlastEnvironment environment) {
             this.center = center;
             this.scale = scale;
+            this.cloudScale = Math.min(scale, MAX_CLOUD_YIELD);
             this.wet = environment.waterFraction();
             this.submerged = environment.submerged();
             this.floorY = center.y;
@@ -210,7 +215,7 @@ public final class MushroomCloud {
 
         /** Full column height; grows with crater depth so the cap still ends up at the same altitude. */
         private double columnHeight() {
-            return center.y + 1.5 + STEM_HEIGHT * scale - columnBase();
+            return center.y + 1.5 + STEM_HEIGHT * cloudScale - columnBase();
         }
 
         /** Fireball centre: starts on the crater floor and drifts upward with the column as it swells. */
@@ -230,7 +235,7 @@ public final class MushroomCloud {
 
         private double capRadius() {
             double t = Mth.clamp((age - CAP_START_TICKS) / (double) (CAP_FULL_TICKS - CAP_START_TICKS), 0.0, 1.0);
-            return CAP_RADIUS * scale * t * (2.0 - t);
+            return CAP_RADIUS * cloudScale * t * (2.0 - t);
         }
 
         private void emitPuff(ServerLevel level, RandomSource random) {
@@ -261,7 +266,7 @@ public final class MushroomCloud {
 
         private void emitFireballPuff(ServerLevel level, RandomSource random, double top) {
             double grow = age / (double) FIREBALL_TICKS;
-            double radius = (8.0 + 18.0 * grow) * scale * (0.85 + 0.15 * random.nextDouble());
+            double radius = (8.0 + 18.0 * grow) * cloudScale * (0.85 + 0.15 * random.nextDouble());
             // Random direction on the upper hemisphere so the ball swells upward rather than into the ground.
             double dirY = random.nextDouble();
             double horizontal = Math.sqrt(1.0 - dirY * dirY);
@@ -285,7 +290,7 @@ public final class MushroomCloud {
         private void emitStemPuff(ServerLevel level, RandomSource random, double top) {
             // Half the puffs feed the rising front so the column visibly climbs; the rest keep the shaft filled.
             double f = random.nextBoolean() ? 0.82 + 0.18 * random.nextDouble() : random.nextDouble();
-            double radius = Mth.lerp(f, STEM_RADIUS_BASE, STEM_RADIUS_TOP) * scale * (0.7 + 0.3 * random.nextDouble());
+            double radius = Mth.lerp(f, STEM_RADIUS_BASE, STEM_RADIUS_TOP) * cloudScale * (0.7 + 0.3 * random.nextDouble());
             double angle = random.nextDouble() * Mth.TWO_PI;
             double cos = Math.cos(angle);
             double sin = Math.sin(angle);
