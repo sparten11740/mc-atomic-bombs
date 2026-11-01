@@ -67,8 +67,9 @@
     "subtitle": "subtitles.ultrasplosive.sundial_siren",
     "sounds": [
       {
-        "name": "ultrasplosive:sundial_siren",
+        "name": "ultrasplosive:nuke_siren",
         "stream": true,
+        "pitch": 0.85,
         "attenuation_distance": 512
       }
     ]

@@ -23,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class SundialDetonation {
     /** As far as the siren carries; stopping it reaches as far. */
-    public static final double SIREN_RANGE = 1024.0;
+    public static final double SIREN_RANGE = ModSounds.SUNDIAL_SIREN_RANGE;
     /** The local blast: everything a Fat Man does at five times the size, the longest fallout and the storm. */
     public static final NukeSettings BLAST =
         new NukeSettings(NukeSettings.SUNDIAL_YIELD, 1, true, true, NukeSettings.MAX_FALLOUT, true);

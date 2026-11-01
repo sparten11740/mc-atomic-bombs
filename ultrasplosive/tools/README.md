@@ -73,5 +73,5 @@ just be painted by hand.
 `generate_nuke_blast.mjs`, `generate_nuke_siren.mjs` and `generate_nuke_geiger.mjs` produce the sound clips;
 `generate_nuke_ambience.mjs` synthesises the blast wind, the distant rumble, the tinnitus ring and the nuclear
 winter's endless wind loop.
-`generate_sundial_siren.mjs` and `generate_sundial_blast.mjs` derive Sundial's siren and its 40-second double blast
-from the same recordings. See `AUDIO_CREDITS.md` for the source recordings and licences.
+`generate_sundial_blast.mjs` derives Sundial's 40-second double blast from the same recordings; its siren is the Fat
+Man's, pitched down in `sounds.json`. See `AUDIO_CREDITS.md` for the source recordings and licences.

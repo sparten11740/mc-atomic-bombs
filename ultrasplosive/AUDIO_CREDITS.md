@@ -43,17 +43,6 @@ recordings are used.
 Synthesised from scratch by `tools/generate_nuke_ambience.mjs` (filtered noise
 and sine tones); no third-party recordings are used.
 
-## `sundial_siren.ogg`
-
-Derived from the same civil defense siren recording as `nuke_siren.ogg`
-(public domain, see above).
-
-- Script: `tools/generate_sundial_siren.mjs`
-- Processing: 20 s of the full wail, pitched down twice and layered against
-  itself so the copies beat, with a fast tremolo and a synthesised two-tone
-  square-wave klaxon underneath; soft-clipped, compressed, peak-limited and
-  faded.
-
 ## `sundial_blast.ogg`
 
 Derived from the same Red Library explosion recording as `nuke_blast.ogg`

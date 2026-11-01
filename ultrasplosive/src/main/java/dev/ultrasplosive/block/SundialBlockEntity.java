@@ -29,9 +29,9 @@ import net.minecraft.world.level.storage.ValueOutput;
 public final class SundialBlockEntity extends BlockEntity {
     /** A minute: long enough to watch it wind up, and to think better of it. */
     public static final int COUNTDOWN_TICKS = 20 * 60;
-    /** The siren clip's length; it starts again each time it ends. */
-    private static final int SIREN_PERIOD_TICKS = 20 * 20;
-    /** Heard well beyond a Fat Man's siren: the volume stretches its range past the 512 blocks sounds.json gives it. */
+    /** The Fat Man's ten-second siren at Sundial's lower pitch; it starts again each time it ends. */
+    private static final int SIREN_PERIOD_TICKS = 235;
+    /** Heard at full strength well beyond a Fat Man's siren: the volume stretches how slowly it fades with distance. */
     private static final float SIREN_VOLUME = 4.0F;
 
     /** Game time Sundial goes off at; 0 while it is safe. */
@@ -56,6 +56,7 @@ public final class SundialBlockEntity extends BlockEntity {
         }
         detonatesAt = level.getGameTime() + COUNTDOWN_TICKS;
         BlastChunks.holdFuse(level, worldPosition, SundialDetonation.BLAST);
+        soundSiren(level);
         sync();
     }
 
@@ -81,9 +82,13 @@ public final class SundialBlockEntity extends BlockEntity {
             BlastChunks.keepFootprintLoaded(level, worldPosition, SundialDetonation.BLAST);
         }
         if ((COUNTDOWN_TICKS - remaining) % SIREN_PERIOD_TICKS == 0) {
-            Vec3 center = center();
-            level.playSound(null, center.x, center.y, center.z, ModSounds.SUNDIAL_SIREN.holder(), SoundSource.BLOCKS, SIREN_VOLUME, 1.0F);
+            soundSiren(level);
         }
+    }
+
+    private void soundSiren(ServerLevel level) {
+        Vec3 center = center();
+        level.playSound(null, center.x, center.y, center.z, ModSounds.SUNDIAL_SIREN.holder(), SoundSource.BLOCKS, SIREN_VOLUME, 1.0F);
     }
 
     private void detonate(ServerLevel level) {

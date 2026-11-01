@@ -12,6 +12,8 @@ public final class ModSounds {
     public static final float SIREN_RANGE = 128.0F;
     /** Players this far out (at yield 1, scaled with it) still hear the blast, a beat late; see BlastAftereffects. */
     public static final float DISTANT_BLAST_RANGE = 640.0F;
+    /** How far Sundial's siren carries; stopping it reaches as far. */
+    public static final float SUNDIAL_SIREN_RANGE = 1024.0F;
 
     public static final Registered<SoundEvent, SoundEvent> NUKE_SIREN = Platform.register(
         Registries.SOUND_EVENT,
@@ -63,7 +65,7 @@ public final class ModSounds {
     public static final Registered<SoundEvent, SoundEvent> SUNDIAL_SIREN = Platform.register(
         Registries.SOUND_EVENT,
         "sundial_siren",
-        () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(Ultrasplosive.MOD_ID, "sundial_siren"))
+        () -> SoundEvent.createFixedRangeEvent(ResourceLocation.fromNamespaceAndPath(Ultrasplosive.MOD_ID, "sundial_siren"), SUNDIAL_SIREN_RANGE)
     );
 
     /** Gnomon and Sundial going off a second apart, rolling on for forty seconds; played at each player's ear. */
