@@ -22,13 +22,19 @@ import net.minecraft.world.phys.Vec3;
 
 public final class BlastAftereffects {
     private static final double DISTANT_SOUND_RADIUS = ModSounds.DISTANT_BLAST_RANGE;
-    private static final double RUMBLE_RADIUS = 400.0;
+    private static final double RUMBLE_RADIUS = 1000.0;
     private static final int RUMBLE_LAG_TICKS = 25;
+    /** The rolls after the first, deeper and fainter as the rumble comes back off the land. */
+    private static final List<Roll> LATER_ROLLS = List.of(new Roll(150, 0.8F, 0.72F), new Roll(340, 0.65F, 0.62F));
     private static final int MAX_ACTIVE = 4;
     private static final int MAX_TARGET_ENTITIES = 512;
     private static final LevelTasks<Blast> BLASTS = LevelTasks.concurrent(MAX_ACTIVE);
 
     private BlastAftereffects() {
+    }
+
+    /** One later roll of the rumble: how long after the first, and how much fainter and deeper. */
+    private record Roll(int ticks, float volume, float pitch) {
     }
 
     /** How many are running in a level. */
@@ -68,12 +74,19 @@ public final class BlastAftereffects {
                         1.0F, 1.0F, false));
                 }
                 if (distance <= rumbleRadius) {
-                    // Sound lags light: the rumble rolls in a beat after the crack, and the further out the listener
-                    // the more the rumble dominates what they hear.
-                    float volume = (float) Mth.clamp(0.45 + 0.75 * (distance / rumbleRadius), 0.45, 1.2);
+                    // Sound lags light: the rumble rolls in a beat after the crack. Close by the crack drowns it out;
+                    // out where the crack is faint the rumble is what they hear, at full strength for a long way
+                    // before it dies off.
+                    double closeBy = Mth.clamp(distance / (0.15 * rumbleRadius), 0.0, 1.0);
+                    double farOut = Mth.clamp((distance - 0.5 * rumbleRadius) / (0.5 * rumbleRadius), 0.0, 1.0);
+                    float volume = (float) (Mth.lerp(closeBy, 0.6, 1.0) * Mth.lerp(farOut, 1.0, 0.35));
                     int delay = BlastScale.soundDelayTicks(distance) + RUMBLE_LAG_TICKS;
                     pendingSounds.add(new DelayedSound(player, delay, ModSounds.NUKE_RUMBLE.holder(), volume,
                         0.9F + level.getRandom().nextFloat() * 0.2F, true));
+                    for (Roll roll : LATER_ROLLS) {
+                        pendingSounds.add(new DelayedSound(player, delay + roll.ticks(), ModSounds.NUKE_RUMBLE.holder(),
+                            volume * roll.volume(), roll.pitch(), true));
+                    }
                 }
             }
         }

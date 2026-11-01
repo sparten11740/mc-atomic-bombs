@@ -11,7 +11,7 @@ public final class ModSounds {
     /** How far the siren carries; matches its attenuation_distance in sounds.json, and stopping it reaches as far. */
     public static final float SIREN_RANGE = 128.0F;
     /** Players this far out (at yield 1, scaled with it) still hear the blast, a beat late; see BlastAftereffects. */
-    public static final float DISTANT_BLAST_RANGE = 192.0F;
+    public static final float DISTANT_BLAST_RANGE = 640.0F;
 
     public static final Registered<SoundEvent, SoundEvent> NUKE_SIREN = Platform.register(
         Registries.SOUND_EVENT,

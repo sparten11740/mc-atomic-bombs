@@ -25,8 +25,8 @@
         "name": "ultrasplosive:nuke_blast",
         "stream": true,
         "pitch": 0.7,
-        "volume": 0.9,
-        "attenuation_distance": 320
+        "volume": 1.0,
+        "attenuation_distance": 800
       }
     ]
   },
