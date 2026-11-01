@@ -17,8 +17,9 @@
     "fabric-api": ">=${fabric_api_version}",
     "minecraft": "${minecraft_version_range}",
     "java": ">=${java_version}"
-  }<% if (with_supplementaries) { %>,
+  },
   "suggests": {
-    "supplementaries": "*"
-  }<% } %>
+    "blockpilot": "*"<% if (with_supplementaries) { %>,
+    "supplementaries": "*"<% } %>
+  }
 }

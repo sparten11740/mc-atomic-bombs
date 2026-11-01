@@ -48,6 +48,11 @@ public final class BlastFires {
     private BlastFires() {
     }
 
+    /** How many are running in a level. */
+    public static int running(ServerLevel level) {
+        return FIRES.count(level);
+    }
+
     public static void start(ServerLevel level, BlockPos center, NukeSettings settings) {
         FIRES.add(level, new FireTask(level, center.immutable(), settings));
     }

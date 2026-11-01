@@ -11,6 +11,7 @@ import dev.ultrasplosive.network.BlastGloomPayload;
 import dev.ultrasplosive.platform.Platform;
 import dev.ultrasplosive.radiation.FalloutGeiger;
 import dev.ultrasplosive.registry.ModSounds;
+import dev.ultrasplosive.util.ChunkBlocks;
 import dev.ultrasplosive.util.Nbt;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -35,7 +36,6 @@ import net.minecraft.world.entity.Marker;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -185,6 +185,11 @@ public final class NukeDetonation {
         }
     }
 
+    /** How many chained blasts are still waiting to go off in a level. */
+    public static int queued(ServerLevel level) {
+        return QUEUED.count(level);
+    }
+
     public static void detonate(ServerLevel level, Vec3 center, NukeSettings settings) {
         if (detonating) {
             QUEUED.add(level, new Queued(center, settings));
@@ -298,26 +303,11 @@ public final class NukeDetonation {
 
     /** Adds every nuke block in a chunk that lies within reach of the centre. */
     private static void collectNukes(LevelChunk chunk, Vec3 center, double reach, List<BlockPos> found) {
-        for (int index = 0; index < chunk.getSectionsCount(); index++) {
-            LevelChunkSection section = chunk.getSection(index);
-            if (section.hasOnlyAir() || !section.maybeHas(state -> state.getBlock() instanceof NukeBlock)) {
-                continue;
+        ChunkBlocks.forEach(chunk, state -> state.getBlock() instanceof NukeBlock, (pos, state) -> {
+            if (Vec3.atCenterOf(pos).distanceToSqr(center) <= reach * reach) {
+                found.add(pos);
             }
-            int baseY = chunk.getSectionYFromSectionIndex(index) << 4;
-            for (int y = 0; y < 16; y++) {
-                for (int z = 0; z < 16; z++) {
-                    for (int x = 0; x < 16; x++) {
-                        if (!(section.getBlockState(x, y, z).getBlock() instanceof NukeBlock)) {
-                            continue;
-                        }
-                        BlockPos pos = chunk.getPos().getBlockAt(x, baseY + y, z);
-                        if (Vec3.atCenterOf(pos).distanceToSqr(center) <= reach * reach) {
-                            found.add(pos);
-                        }
-                    }
-                }
-            }
-        }
+        });
     }
 
     /** The cloud blots out the sun: clients dim the world around ground zero, and a storm rolls in after a while. */

@@ -21,6 +21,13 @@ Gradle monorepo, one subproject per mod:
   </tr>
 </table>
 
+## Blockpilot
+
+With [Blockpilot](https://github.com/sparten11740/mc-blockpilot) installed, agents and scripts also get `ultrasplosive:*`
+commands to set off, arm and list bombs and to wait on a blast, e.g. `ultrasplosive:detonate ~0,0,80 yield=2; wait
+ultrasplosive:status until active==0`. Without it nothing changes: Blockpilot is optional. It has no 26.2 build yet, so
+this works on 1.21.1 for now.
+
 ## Building
 
 Gradle runs on JDK 25 and fetches it, and the JDK each build compiles with, by itself.

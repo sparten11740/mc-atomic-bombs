@@ -49,6 +49,11 @@ public final class WorldRuin {
     private WorldRuin() {
     }
 
+    /** How many are running in a level. */
+    public static int running(ServerLevel level) {
+        return ZONES.count(level);
+    }
+
     /** One blast's ruin: its centre, the chunks already ruined, and the loaded ones still waiting. */
     private static final class Zone implements LevelTasks.Task {
         private final int centerX;

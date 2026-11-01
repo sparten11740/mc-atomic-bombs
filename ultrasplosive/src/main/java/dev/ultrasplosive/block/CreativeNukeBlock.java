@@ -71,13 +71,13 @@ public final class CreativeNukeBlock extends NukeBlock implements EntityBlock {
     }
 
     @Override
-    protected NukeSettings settings(Level level, BlockPos anchor) {
+    public NukeSettings settings(Level level, BlockPos anchor) {
         CreativeNukeBlockEntity entity = entity(level, anchor);
         return entity != null ? entity.getSettings() : NukeSettings.DEFAULT;
     }
 
     @Override
-    protected int remainingSeconds(Level level, BlockPos anchor, BlockState anchorState) {
+    public int remainingSeconds(Level level, BlockPos anchor, BlockState anchorState) {
         CreativeNukeBlockEntity entity = entity(level, anchor);
         return entity != null ? entity.getRemainingSeconds() : super.remainingSeconds(level, anchor, anchorState);
     }

@@ -220,7 +220,7 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
     }
 
     /** Cancels a running countdown. Keeps passive triggers suppressed while whatever started it is still there. */
-    void disarm(Level level, BlockPos pos, BlockState state) {
+    public void disarm(Level level, BlockPos pos, BlockState state) {
         BlockPos anchor = anchorPos(pos, state);
         BlockState anchorState = level.getBlockState(anchor);
         if (!anchorState.is(this) || anchorState.getValue(FUSE) == 0) {
@@ -311,7 +311,7 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
         return false;
     }
 
-    void ignite(Level level, BlockPos pos, BlockState state) {
+    public void ignite(Level level, BlockPos pos, BlockState state) {
         if (level.isClientSide()) {
             return;
         }
@@ -413,7 +413,7 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
     }
 
     /** How this bomb detonates. The regular Fat Man is fixed; the creative one reads its control panel. */
-    protected NukeSettings settings(Level level, BlockPos anchor) {
+    public NukeSettings settings(Level level, BlockPos anchor) {
         return NukeSettings.DEFAULT;
     }
 
@@ -421,7 +421,7 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
      * Seconds left on the countdown. The regular bomb keeps it in the FUSE property, which also drives the
      * display; bombs with longer fuses keep the real count elsewhere and only mirror the last ten seconds.
      */
-    protected int remainingSeconds(Level level, BlockPos anchor, BlockState anchorState) {
+    public int remainingSeconds(Level level, BlockPos anchor, BlockState anchorState) {
         return anchorState.getValue(FUSE);
     }
 
@@ -469,7 +469,7 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
         return state.getValue(SEGMENT) == 0 && !state.getValue(RIGHT) && !state.getValue(UPPER);
     }
 
-    static BlockPos anchorPos(BlockPos pos, BlockState state) {
+    public static BlockPos anchorPos(BlockPos pos, BlockState state) {
         Direction facing = state.getValue(FACING);
         return pos.below(state.getValue(UPPER) ? 1 : 0)
             .relative(facing.getOpposite(), state.getValue(SEGMENT))

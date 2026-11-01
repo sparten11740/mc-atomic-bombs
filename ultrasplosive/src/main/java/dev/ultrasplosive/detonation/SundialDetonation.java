@@ -60,6 +60,11 @@ public final class SundialDetonation {
     private SundialDetonation() {
     }
 
+    /** How many of Sundial's delayed stages and sounds are still to come in a level. */
+    public static int scheduled(ServerLevel level) {
+        return SCHEDULED.count(level);
+    }
+
     public static void detonate(ServerLevel level, Vec3 center) {
         stopSiren(level, center);
         // Gnomon: a crack and a flash that light the whole sky, and a jolt through the ground around it.

@@ -102,6 +102,11 @@ public final class MushroomCloud {
     private MushroomCloud() {
     }
 
+    /** How many are running in a level. */
+    public static int running(ServerLevel level) {
+        return CLOUDS.count(level);
+    }
+
     public static void start(ServerLevel level, Vec3 center, NukeSettings settings, BlastEnvironment environment) {
         CLOUDS.add(level, new Cloud(center, settings.yield(), environment));
     }

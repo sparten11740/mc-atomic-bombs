@@ -27,6 +27,11 @@ public final class BlastDebris {
     private BlastDebris() {
     }
 
+    /** How many are running in a level. */
+    public static int running(ServerLevel level) {
+        return THROWS.count(level);
+    }
+
     public static void start(ServerLevel level, Vec3 center, NukeSettings settings) {
         THROWS.add(level, new Throw(center, settings));
     }

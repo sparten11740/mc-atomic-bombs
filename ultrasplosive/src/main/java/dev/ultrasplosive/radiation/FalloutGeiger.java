@@ -58,6 +58,16 @@ public final class FalloutGeiger {
     private FalloutGeiger() {
     }
 
+    /** How many are running in a level. */
+    public static int running(ServerLevel level) {
+        return ZONES.count(level);
+    }
+
+    /** A player's dose in arbitrary units: {@link #STAGE_THRESHOLDS} says what it does to them. */
+    public static float dose(ServerPlayer player) {
+        return DOSES.getOrDefault(player.getUUID(), 0.0F);
+    }
+
     public static void start(ServerLevel level, Vec3 center, NukeSettings settings) {
         if (settings.falloutMinutes() <= 0) {
             return;

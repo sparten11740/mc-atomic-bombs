@@ -76,6 +76,9 @@ dependencies {
 
     // Optional integrations: compiled against, never bundled or required. The code that uses them only loads when
     // the other mod is installed.
+    // Blockpilot's API has no public Maven repository, so the jar is checked in; it holds no Minecraft or loader types
+    // and serves every node.
+    compileOnly(fileTree(treeDir.resolve("libs")))
     if (withSupplementaries) {
         modCompileOnly("maven.modrinth:supplementaries:${prop("supplementaries_modrinth_id")}")
         modCompileOnly("maven.modrinth:moonlight:${prop("moonlight_modrinth_id")}")

@@ -1,5 +1,6 @@
 package dev.ultrasplosive;
 
+import com.mojang.logging.LogUtils;
 import dev.ultrasplosive.block.CreativeNukeBlock;
 import dev.ultrasplosive.block.SeekerBlock;
 import dev.ultrasplosive.block.SundialBlock;
@@ -16,12 +17,14 @@ import dev.ultrasplosive.client.SkyPlumeClient;
 import dev.ultrasplosive.client.SundialCountdownClient;
 import dev.ultrasplosive.client.SundialModels;
 import dev.ultrasplosive.client.SundialRenderer;
+import dev.ultrasplosive.compat.blockpilot.BlockpilotCommands;
 import dev.ultrasplosive.network.BlastEffectsPayload;
 import dev.ultrasplosive.network.BlastFogPayload;
 import dev.ultrasplosive.network.BlastGloomPayload;
 import dev.ultrasplosive.network.ModNetwork;
 import dev.ultrasplosive.network.NuclearWinterPayload;
 import dev.ultrasplosive.network.SundialPlumePayload;
+import dev.ultrasplosive.platform.Platform;
 import dev.ultrasplosive.registry.ModBlockEntities;
 import dev.ultrasplosive.registry.ModEntities;
 import java.util.List;
@@ -44,6 +47,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.material.FogType;
 import org.joml.Vector3f;
+import org.slf4j.Logger;
 
 /**
  * The client half of the mod: everything that renders, plays sounds or opens screens. Like {@link Ultrasplosive},
@@ -54,6 +58,8 @@ public final class UltrasplosiveClient {
     public interface EntityRenderers {
         <E extends Entity> void register(EntityType<? extends E> type, EntityRendererProvider<E> provider);
     }
+
+    private static final Logger LOGGER = LogUtils.getLogger();
 
     private UltrasplosiveClient() {
     }
@@ -89,6 +95,18 @@ public final class UltrasplosiveClient {
                 SkyPlumeClient.receive(payload);
             }
         });
+        if (Platform.isModLoaded(BlockpilotCommands.MOD_ID)) {
+            registerBlockpilotCommands();
+        }
+    }
+
+    /** An optional extra: a Blockpilot whose API has moved on loses the commands, and the game carries on without them. */
+    private static void registerBlockpilotCommands() {
+        try {
+            BlockpilotCommands.register();
+        } catch (LinkageError | RuntimeException e) {
+            LOGGER.warn("Could not add the Ultrasplosive commands to this version of Blockpilot", e);
+        }
     }
 
     public static void registerEntityRenderers(EntityRenderers renderers) {

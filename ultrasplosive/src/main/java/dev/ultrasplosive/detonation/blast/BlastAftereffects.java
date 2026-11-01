@@ -31,6 +31,11 @@ public final class BlastAftereffects {
     private BlastAftereffects() {
     }
 
+    /** How many are running in a level. */
+    public static int running(ServerLevel level) {
+        return BLASTS.count(level);
+    }
+
     public static void start(ServerLevel level, Vec3 center, NukeSettings settings) {
         BLASTS.add(level, new Blast(level, center, settings));
     }

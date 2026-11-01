@@ -106,6 +106,11 @@ public final class CraterDestruction {
     private CraterDestruction() {
     }
 
+    /** How many are running in a level. */
+    public static int running(ServerLevel level) {
+        return CRATERS.count(level);
+    }
+
     public static void start(ServerLevel level, BlockPos center, NukeSettings settings) {
         Crater crater = new Crater(center.immutable(), settings);
         crater.fogNearby(level);
