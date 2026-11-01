@@ -19,6 +19,27 @@ public final class ModParticles {
         "nuke_fire",
         ModParticles::simple
     );
+    /** The smoke and fire puffs of a larger cloud: the same number of puffs has to cover a much larger one. */
+    public static final Registered<ParticleType<?>, SimpleParticleType> NUKE_SMOKE_BIG = Platform.register(
+        Registries.PARTICLE_TYPE,
+        "nuke_smoke_big",
+        ModParticles::simple
+    );
+    public static final Registered<ParticleType<?>, SimpleParticleType> NUKE_SMOKE_HUGE = Platform.register(
+        Registries.PARTICLE_TYPE,
+        "nuke_smoke_huge",
+        ModParticles::simple
+    );
+    public static final Registered<ParticleType<?>, SimpleParticleType> NUKE_FIRE_BIG = Platform.register(
+        Registries.PARTICLE_TYPE,
+        "nuke_fire_big",
+        ModParticles::simple
+    );
+    public static final Registered<ParticleType<?>, SimpleParticleType> NUKE_FIRE_HUGE = Platform.register(
+        Registries.PARTICLE_TYPE,
+        "nuke_fire_huge",
+        ModParticles::simple
+    );
     /** Short-lived pale dust puff; the blast wave racing outward along the ground. */
     public static final Registered<ParticleType<?>, SimpleParticleType> NUKE_WAVE = Platform.register(
         Registries.PARTICLE_TYPE,

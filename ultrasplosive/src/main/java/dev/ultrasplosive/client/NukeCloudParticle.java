@@ -56,8 +56,8 @@ public final class NukeCloudParticle extends TextureSheetParticle {
         static Look of(Kind kind, RandomSource random) {
             return switch (kind) {
                 // Big, dark, slow and long-lived: the cloud should dominate the sky for the better part of a minute.
-                case SMOKE -> new Look(420 + random.nextInt(340), 3.0F + random.nextFloat() * 2.6F, 0.8F, 0.82F,
-                    0.08F, 0.55F, 0.985F, 0.996F, 0.30F + random.nextFloat() * 0.32F);
+                case SMOKE -> new Look(420 + random.nextInt(340), 3.8F + random.nextFloat() * 3.0F, 0.9F, 0.86F,
+                    0.025F, 0.55F, 0.985F, 0.989F, 0.30F + random.nextFloat() * 0.32F);
                 // The fire lives 13-18 s so the red afterglow lingers in the lower cloud long after the flash.
                 case FIRE -> new Look(260 + random.nextInt(100), 2.4F + random.nextFloat() * 2.0F, 0.9F, 0.95F,
                     0.06F, 0.60F, 0.985F, 0.996F, 0.0F);
@@ -68,7 +68,7 @@ public final class NukeCloudParticle extends TextureSheetParticle {
                     0.15F, 0.40F, 1.0F, 1.0F, 0.97F);
                 // Bright and billowing, longer-lived than dust but not as long as the smoke it mixes with.
                 case STEAM -> new Look(180 + random.nextInt(160), 3.2F + random.nextFloat() * 2.4F, 0.9F, 0.78F,
-                    0.08F, 0.50F, 0.985F, 0.994F, 0.90F + random.nextFloat() * 0.08F);
+                    0.08F, 0.50F, 0.985F, 0.990F, 0.90F + random.nextFloat() * 0.08F);
                 // Small and slow; the shade field carries the per-ember warmth (0 red-hot .. 1 yellow).
                 case EMBER -> new Look(60 + random.nextInt(60), 0.7F + random.nextFloat() * 0.8F, 0.4F, 0.6F,
                     0.2F, 0.45F, 0.98F, 0.995F, random.nextFloat());
@@ -78,12 +78,14 @@ public final class NukeCloudParticle extends TextureSheetParticle {
 
     private final Kind kind;
     private final Look look;
+    /** How much larger than usual this puff is drawn; larger clouds use larger puffs. */
+    private final float size;
     private final float spin;
     /** Culling box, refreshed once per tick rather than allocated every frame. */
     private AABB renderBox;
 
     private NukeCloudParticle(
-        ClientLevel level, double x, double y, double z, double xd, double yd, double zd, TextureAtlasSprite sprite, Kind kind
+        ClientLevel level, double x, double y, double z, double xd, double yd, double zd, TextureAtlasSprite sprite, Kind kind, float size
     ) {
         //? if >=1.21.9 {
         /*super(level, x, y, z, sprite);
@@ -93,6 +95,7 @@ public final class NukeCloudParticle extends TextureSheetParticle {
         //?}
         this.kind = kind;
         this.look = Look.of(kind, random);
+        this.size = size;
         this.xd = xd;
         this.yd = yd;
         this.zd = zd;
@@ -100,7 +103,7 @@ public final class NukeCloudParticle extends TextureSheetParticle {
         this.hasPhysics = false;
         this.gravity = 0.0F;
         this.lifetime = look.lifetime();
-        this.quadSize = look.baseSize();
+        this.quadSize = look.baseSize() * size;
         this.spin = (random.nextFloat() - 0.5F) * 0.012F;
         this.roll = random.nextFloat() * Mth.TWO_PI;
         this.oRoll = roll;
@@ -135,7 +138,7 @@ public final class NukeCloudParticle extends TextureSheetParticle {
     }
 
     private void updateAppearance(float t) {
-        quadSize = look.baseSize() * (1.0F + look.growth() * t);
+        quadSize = look.baseSize() * size * (1.0F + look.growth() * t);
         renderBox = boxAround();
         float fadeIn = Mth.clamp(t / look.fadeInEnd(), 0.0F, 1.0F);
         float fadeOut = Mth.clamp((1.0F - t) / (1.0F - look.fadeOutStart()), 0.0F, 1.0F);
@@ -246,7 +249,11 @@ public final class NukeCloudParticle extends TextureSheetParticle {
     }
     //?}
 
-    public record Provider(SpriteSet sprites, Kind kind) implements ParticleProvider<SimpleParticleType> {
+    public record Provider(SpriteSet sprites, Kind kind, float size) implements ParticleProvider<SimpleParticleType> {
+        public Provider(SpriteSet sprites, Kind kind) {
+            this(sprites, kind, 1.0F);
+        }
+
         @Override
         //? if >=1.21.9 {
         /*public Particle createParticle(
@@ -258,7 +265,7 @@ public final class NukeCloudParticle extends TextureSheetParticle {
         ) {
             RandomSource random = level.getRandom();
         //?}
-            return new NukeCloudParticle(level, x, y, z, xd, yd, zd, sprites.get(random), kind);
+            return new NukeCloudParticle(level, x, y, z, xd, yd, zd, sprites.get(random), kind, size);
         }
     }
 }

@@ -53,29 +53,36 @@ public final class MushroomCloud {
 
     // Timeline in ticks. The column takes RISE_TICKS to reach full height and emission stops at EMIT_TICKS;
     // smoke puffs then live another 21-38 s on the client, so the cloud lingers well past the end of emission.
-    private static final int RISE_TICKS = 520;
+    private static final int RISE_TICKS = 220;
     private static final int EMIT_TICKS = 900;
     private static final int FADE_TICKS = 200;
     private static final int FIREBALL_TICKS = 110;
     private static final int SKIRT_TICKS = 240;
-    private static final int CAP_START_TICKS = 60;
+    private static final int CAP_START_TICKS = 40;
+    /** When the cap has spread to its full width. */
+    private static final int CAP_FULL_TICKS = 460;
 
     // Shape in blocks.
     private static final double STEM_HEIGHT = 130.0;
-    private static final double STEM_RADIUS_BASE = 9.0;
-    private static final double STEM_RADIUS_TOP = 13.0;
-    private static final double CAP_RADIUS = 60.0;
+    private static final double STEM_RADIUS_BASE = 15.0;
+    private static final double STEM_RADIUS_TOP = 21.0;
+    private static final double CAP_RADIUS = 68.0;
     private static final double CAP_HEIGHT_RATIO = 0.42;
     private static final double WAVE_TERRAIN_FOLLOW = 24.0;
     // How far below the detonation point the column base may sink to follow the crater floor as it is dug.
     private static final double CRATER_FOLLOW = 40.0;
 
-    // Budget. One puff is one particle on every viewer's client and lives 21-38 s, so ~14/tick settles around
-    // 7-8k live particles per client, still under the 16k particle cap. The level-wide budget is split across
+    // Budget. One puff is one particle on every viewer's client and lives 21-38 s, so ~20/tick settles around
+    // 11-12k live particles per client, still under the 16k particle cap. The level-wide budget is split across
     // clouds so stacked nukes stay bounded.
-    private static final double PUFFS_PER_TICK = 14.0;
+    private static final double PUFFS_PER_TICK = 20.0;
+    /** The column has to look solid the moment it stands, with nothing yet built up from earlier puffs. */
+    private static final double RISE_BOOST = 1.6;
     private static final double MIN_PUFFS_PER_CLOUD = 4.0;
     private static final int MAX_ACTIVE = 4;
+    // A larger cloud has the same budget over far more surface, so from these yields on it uses larger puffs.
+    private static final double BIG_PUFF_YIELD = 1.4;
+    private static final double HUGE_PUFF_YIELD = 2.8;
     private static final double VIEW_DISTANCE = 320.0;
     /** Clients drop forced particles further away than this, so they are not sent beyond it. */
     private static final double PARTICLE_SEND_DISTANCE = 512.0;
@@ -175,7 +182,7 @@ public final class MushroomCloud {
 
             // Fractional credit lets the budget be split unevenly across clouds without losing puffs to rounding.
             double strength = Math.min(1.0, (EMIT_TICKS - age) / (double) FADE_TICKS);
-            puffCredit += puffsPerTick * strength;
+            puffCredit += puffsPerTick * strength * (age <= RISE_TICKS ? RISE_BOOST : 1.0);
             while (puffCredit >= 1.0) {
                 puffCredit -= 1.0;
                 emitPuff(level, random);
@@ -211,8 +218,18 @@ public final class MushroomCloud {
             return columnBase() + 2.0 + 0.5 * top;
         }
 
+        private ParticleOptions smoke() {
+            return scale >= HUGE_PUFF_YIELD ? ModParticles.NUKE_SMOKE_HUGE.get()
+                : scale >= BIG_PUFF_YIELD ? ModParticles.NUKE_SMOKE_BIG.get() : ModParticles.NUKE_SMOKE.get();
+        }
+
+        private ParticleOptions fire() {
+            return scale >= HUGE_PUFF_YIELD ? ModParticles.NUKE_FIRE_HUGE.get()
+                : scale >= BIG_PUFF_YIELD ? ModParticles.NUKE_FIRE_BIG.get() : ModParticles.NUKE_FIRE.get();
+        }
+
         private double capRadius() {
-            double t = Mth.clamp((age - CAP_START_TICKS) / (double) (EMIT_TICKS - CAP_START_TICKS), 0.0, 1.0);
+            double t = Mth.clamp((age - CAP_START_TICKS) / (double) (CAP_FULL_TICKS - CAP_START_TICKS), 0.0, 1.0);
             return CAP_RADIUS * scale * t * (2.0 - t);
         }
 
@@ -220,7 +237,7 @@ public final class MushroomCloud {
             double roll = random.nextDouble();
             double top = columnHeight() * riseFraction();
             if (age <= FIREBALL_TICKS) {
-                if (roll < 0.55) {
+                if (roll < 0.35) {
                     emitFireballPuff(level, random, top);
                 } else if (roll < 0.80) {
                     emitStemPuff(level, random, top);
@@ -244,7 +261,7 @@ public final class MushroomCloud {
 
         private void emitFireballPuff(ServerLevel level, RandomSource random, double top) {
             double grow = age / (double) FIREBALL_TICKS;
-            double radius = (6.0 + 16.0 * grow) * scale * (0.85 + 0.15 * random.nextDouble());
+            double radius = (8.0 + 18.0 * grow) * scale * (0.85 + 0.15 * random.nextDouble());
             // Random direction on the upper hemisphere so the ball swells upward rather than into the ground.
             double dirY = random.nextDouble();
             double horizontal = Math.sqrt(1.0 - dirY * dirY);
@@ -260,7 +277,7 @@ public final class MushroomCloud {
                     dirX * 0.04, 0.45 + dirY * 0.25, dirZ * 0.04);
                 return;
             }
-            send(ModParticles.NUKE_FIRE.get(),
+            send(fire(),
                 center.x + dirX * radius, fireballY(top) + dirY * radius, center.z + dirZ * radius,
                 dirX * 0.10, dirY * 0.10 + 0.09, dirZ * 0.10);
         }
@@ -284,7 +301,7 @@ public final class MushroomCloud {
             } else if (!glowing && wet > 0.3 && random.nextDouble() < wet * 0.5) {
                 type = ModParticles.NUKE_STEAM.get();
             } else {
-                type = glowing ? ModParticles.NUKE_FIRE.get() : ModParticles.NUKE_SMOKE.get();
+                type = glowing ? fire() : smoke();
             }
             send(type,
                 center.x + cos * radius, columnBase() + top * f, center.z + sin * radius,
@@ -326,7 +343,7 @@ public final class MushroomCloud {
             }
             // A wet burst's cap is a cauliflower of steam shot through with smoke rather than pure soot.
             double steamShare = submerged ? 0.6 : wet * 0.35;
-            ParticleOptions type = random.nextDouble() < steamShare ? ModParticles.NUKE_STEAM.get() : ModParticles.NUKE_SMOKE.get();
+            ParticleOptions type = random.nextDouble() < steamShare ? ModParticles.NUKE_STEAM.get() : smoke();
             send(type,
                 center.x + cos * distance, y, center.z + sin * distance,
                 cos * outward - sin * 0.008, vy, sin * outward + cos * 0.008);
@@ -345,7 +362,7 @@ public final class MushroomCloud {
             double outward = 0.02 + 0.06 * (1.0 - grow);
             // Over water this is the base surge: mist, not dust.
             int surface = surfaceAt(level, x, z);
-            ParticleOptions type = isWater(level, x, surface, z) ? ModParticles.NUKE_STEAM.get() : ModParticles.NUKE_SMOKE.get();
+            ParticleOptions type = isWater(level, x, surface, z) ? ModParticles.NUKE_STEAM.get() : smoke();
             send(type,
                 x, clampHeight(surface, CRATER_FOLLOW * scale, 8.0) + 0.5 + random.nextDouble() * 3.0, z,
                 cos * outward, 0.012, sin * outward);
