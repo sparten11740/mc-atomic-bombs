@@ -31,6 +31,8 @@ Minecraft version and loader these mods are built for.
 
 ## License
 
-All Rights Reserved. Audio licences are listed in [`atomicbombs/AUDIO_CREDITS.md`](atomicbombs/AUDIO_CREDITS.md).
+Apache-2.0 or MIT, at your option; see [LICENSE-APACHE](LICENSE-APACHE) and [LICENSE-MIT](LICENSE-MIT). Neither
+license covers the name Atomic Bombs: forks need a name of their own. The sounds are synthesised or adapted from
+public-domain recordings; [`atomicbombs/AUDIO_CREDITS.md`](atomicbombs/AUDIO_CREDITS.md) lists each with its source.
 
 Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.

@@ -35,6 +35,11 @@ loomx.modJar {
     destinationDirectory = rootProject.layout.buildDirectory.dir("libs")
 }
 
+// Both licenses, named so they can't clash with another jar's; the mod jar is made from this one.
+tasks.jar {
+    from(rootProject.files("LICENSE-APACHE", "LICENSE-MIT")) { rename { "${it}_$modId" } }
+}
+
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(prop("java_version").toInt())
 }
