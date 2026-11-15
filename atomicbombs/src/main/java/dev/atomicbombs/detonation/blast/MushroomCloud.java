@@ -86,6 +86,9 @@ public final class MushroomCloud {
     private static final double HUGE_PUFF_YIELD = 2.8;
     /** The column and cap stop growing here: clients draw no particle past 512 blocks, so a taller cloud loses its cap. */
     private static final double MAX_CLOUD_YIELD = 3.0;
+    /** The fireball's radius at yield 1 as it forms, and how much it swells by the end of FIREBALL_TICKS. */
+    private static final double FIREBALL_RADIUS = 8.0;
+    private static final double FIREBALL_SWELL = 18.0;
     private static final double VIEW_DISTANCE = 320.0;
     /** Puffs are not sent to players further away than this; beyond it the cloud is SkyPlumeClient's sky sprite. */
     public static final double PARTICLE_SEND_DISTANCE = 512.0;
@@ -115,6 +118,11 @@ public final class MushroomCloud {
     /** How many are running in a level. */
     public static int running(ServerLevel level) {
         return CLOUDS.count(level);
+    }
+
+    /** How far a blast's fireball reaches at its widest; FireballClient engulfs the players inside it in fire. */
+    public static double fireballRadius(double yield) {
+        return (FIREBALL_RADIUS + FIREBALL_SWELL) * Math.min(yield, MAX_CLOUD_YIELD);
     }
 
     public static void start(ServerLevel level, Vec3 center, NukeSettings settings, BlastEnvironment environment) {
@@ -267,7 +275,7 @@ public final class MushroomCloud {
 
         private void emitFireballPuff(ServerLevel level, RandomSource random, double top) {
             double grow = age / (double) FIREBALL_TICKS;
-            double radius = (8.0 + 18.0 * grow) * cloudScale * (0.85 + 0.15 * random.nextDouble());
+            double radius = (FIREBALL_RADIUS + FIREBALL_SWELL * grow) * cloudScale * (0.85 + 0.15 * random.nextDouble());
             // Random direction on the upper hemisphere so the ball swells upward rather than into the ground.
             double dirY = random.nextDouble();
             double horizontal = Math.sqrt(1.0 - dirY * dirY);

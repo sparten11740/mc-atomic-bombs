@@ -19,13 +19,31 @@ public final class BlastFogClient {
     private static final long MAX_DURATION_TICKS = 1200;
     /** The dust stops spreading past this yield: any further out, it only hides the blast from where it can be seen whole. */
     private static final float MAX_REACH_YIELD = 3.0F;
+    /**
+     * A blast's own dust holds off this long and then thickens over this long, so the fireball and the ground being torn
+     * up are seen before it closes in; close by, the fire round the player (FireballClient) fills the wait.
+     */
+    private static final int BLAST_DUST_HOLD_TICKS = 60;
+    private static final int BLAST_DUST_FADE_IN_TICKS = 40;
+    /** Dust that rolls in with a shock front arrives at once. */
+    private static final int ENGULF_FADE_IN_TICKS = 3;
     private static final Map<BlockPos, Fog> ACTIVE = new HashMap<>();
     private static ClientLevel activeLevel;
 
     private BlastFogClient() {
     }
 
+    /** A blast's own dust, from the server: it holds off for a moment, then thickens. */
     public static void receive(BlastFogPayload payload) {
+        receive(payload, BLAST_DUST_HOLD_TICKS, BLAST_DUST_FADE_IN_TICKS);
+    }
+
+    /** Dust rolling in round the camera at once with a shock front, or clearing again. */
+    public static void engulf(BlastFogPayload payload) {
+        receive(payload, 0, ENGULF_FADE_IN_TICKS);
+    }
+
+    private static void receive(BlastFogPayload payload, int holdTicks, int fadeInTicks) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) {
             return;
@@ -36,7 +54,7 @@ public final class BlastFogClient {
         }
         BlockPos center = new BlockPos(payload.x(), payload.y(), payload.z());
         if (payload.active()) {
-            ACTIVE.put(center, new Fog(level.getGameTime(), Math.max(0.1F, payload.yield())));
+            ACTIVE.put(center, new Fog(level.getGameTime() + holdTicks, Math.max(0.1F, payload.yield()), fadeInTicks));
         } else {
             Fog fog = ACTIVE.get(center);
             if (fog != null) {
@@ -122,7 +140,8 @@ public final class BlastFogClient {
             double distance = camera.distanceTo(Vec3.atCenterOf(center));
             float reach = Math.min(fog.yield, MAX_REACH_YIELD);
             float range = (float) Mth.clamp((140 * reach - distance) / (40 * reach), 0.0F, 1.0F);
-            float fadeIn = Math.min(1, (now - fog.started + 1) / 3.0F);
+            // Negative while the dust is still holding off.
+            float fadeIn = Math.min(1, (now - fog.started + 1) / (float) fog.fadeInTicks);
             float fadeOut = fog.fadeBy == Long.MAX_VALUE ? 1 : Math.min(1, (fog.fadeBy - now) / 20.0F);
             float strength = range * fadeIn * fadeOut;
             if (strength > strongest) {
@@ -134,13 +153,16 @@ public final class BlastFogClient {
     }
 
     private static final class Fog {
+        /** When the dust starts to thicken, after any hold. */
         private final long started;
         private final float yield;
+        private final int fadeInTicks;
         private long fadeBy = Long.MAX_VALUE;
 
-        private Fog(long started, float yield) {
+        private Fog(long started, float yield, int fadeInTicks) {
             this.started = started;
             this.yield = yield;
+            this.fadeInTicks = fadeInTicks;
         }
     }
 }

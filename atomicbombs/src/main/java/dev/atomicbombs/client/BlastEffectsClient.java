@@ -48,12 +48,14 @@ public final class BlastEffectsClient {
     private static final int MAX_EFFECTS = 8;
     /**
      * The fireball burned into the eye: once the flash clears, a dark blot hangs in the middle of the view and
-     * spreads as it fades, for a quarter of a minute (three times that after Sundial). Drawn with the sky fireball's
-     * soft glow sprite, tinted.
+     * spreads as it fades, for a quarter of a minute, after Sundial too: any longer, or any darker, and it hides the
+     * very blast it was burned by. Drawn with the sky fireball's soft glow sprite, tinted.
      */
     private static final int BURN_TICKS = 20 * 14;
     private static final float BURN_MIN_FLASH = 0.3F;
-    private static final float BURN_PEAK_ALPHA = 0.6F;
+    private static final float BURN_PEAK_ALPHA = 0.4F;
+    /** The blot's size as the burn first shows, as a share of the shorter screen edge; it spreads by half again. */
+    private static final float BURN_SIZE = 0.4F;
     private static final ResourceLocation BURN_SPRITE =
         ResourceLocation.fromNamespaceAndPath(AtomicBombs.MOD_ID, "textures/environment/celestial/sundial_fireball.png");
     private static final int BURN_SPRITE_SIZE = 64;
@@ -243,12 +245,8 @@ public final class BlastEffectsClient {
         return currentFlash;
     }
 
-    private static int burnTicks(Effect effect) {
-        return effect.heavy ? BURN_TICKS * HEAVY_FLASH_STRETCH : BURN_TICKS;
-    }
-
     private static double burnRemaining(double now) {
-        return burn == null ? 0 : burn.started + burnTicks(burn) - now;
+        return burn == null ? 0 : burn.started + BURN_TICKS - now;
     }
 
     /**
@@ -260,20 +258,20 @@ public final class BlastEffectsClient {
             return;
         }
         double elapsed = now - burn.started;
-        int duration = burnTicks(burn);
-        if (elapsed < 0 || elapsed >= duration) {
+        if (elapsed < 0 || elapsed >= BURN_TICKS) {
             burn = null;
             return;
         }
-        float t = (float) (elapsed / duration);
+        float t = (float) (elapsed / BURN_TICKS);
         // Rises as the white clears over the first tenth, then fades, slowly at first.
         float envelope = t < 0.1F ? t / 0.1F : (float) Math.pow(1.0 - (t - 0.1F) / 0.9F, 1.6);
-        float alpha = BURN_PEAK_ALPHA * burn.flash * envelope;
+        // Inside the fireball the fire is all there is to see; the burn shows once it has died down.
+        float alpha = BURN_PEAK_ALPHA * burn.flash * envelope * (1.0F - FireballClient.presence());
         if (alpha <= 0.01F) {
             return;
         }
         int rgb = PanelArt.blend(0x9C84E0, 0x160826, Math.min(1.0F, t * 2.5F)) & 0xFFFFFF;
-        int size = (int) (Math.min(width, height) * 0.55F * (1.0F + 0.5F * t));
+        int size = (int) (Math.min(width, height) * BURN_SIZE * (1.0F + 0.5F * t));
         blitScaled(graphics, BURN_SPRITE, (width - size) / 2, (height - size) / 2, size, (int) (alpha * 255) << 24 | rgb);
     }
 

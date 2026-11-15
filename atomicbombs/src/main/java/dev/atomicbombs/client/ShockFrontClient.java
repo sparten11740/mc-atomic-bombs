@@ -90,7 +90,7 @@ public final class ShockFrontClient {
             Front front = iterator.next();
             if (front.engulfedAt != null && now - front.engulfedSince >= ENGULF_TICKS) {
                 BlockPos at = front.engulfedAt;
-                BlastFogClient.receive(new BlastFogPayload(at.getX(), at.getY(), at.getZ(), 1.0F, false));
+                BlastFogClient.engulf(new BlastFogPayload(at.getX(), at.getY(), at.getZ(), 1.0F, false));
                 front.engulfedAt = null;
             }
             double radius = (now - front.started) * SPEED;
@@ -199,7 +199,7 @@ public final class ShockFrontClient {
         }
         level.playLocalSound(camera.x, camera.y, camera.z, ModSounds.NUKE_WIND.get(), SoundSource.WEATHER, 1.2F,
             0.8F + level.getRandom().nextFloat() * 0.2F, false);
-        BlastFogClient.receive(new BlastFogPayload(at.getX(), at.getY(), at.getZ(), 1.0F, true));
+        BlastFogClient.engulf(new BlastFogPayload(at.getX(), at.getY(), at.getZ(), 1.0F, true));
         front.engulfedAt = at;
         front.engulfedSince = now;
     }

@@ -21,7 +21,8 @@ and other explosions arm it too, and a cannon shell sets it off outright.
 ## The detonation
 
 A flash, a blast wave that throws dust across the landscape, a fireball that climbs into a mushroom cloud, and
-lightning in the stem. The countdown is only the beginning:
+lightning in the stem. Caught inside the fireball, the world drowns in fire as the flash clears, white-hot, then
+orange and deep red, flames streaming past, before the dust closes in. The countdown is only the beginning:
 
 - **Crater:** a 60-block bowl is torn out of the ground, with a raised rim, sand fused to glass and magma and lava at
   its heart. Water in the way boils off like land; lakes and the sea then pour back in over the crater's sides.
@@ -99,7 +100,8 @@ For the last five seconds a heartbeat quickens; two seconds before the end, ever
 Gnomon flashes, and Sundial follows a second later:
 
 - **The blast:** a Fat Man five times over: a crater about 300 blocks across, firestorms, black rain and the longest
-  fallout. Players near it are flung through the air, creative players and fliers included.
+  fallout. Anyone within 240 blocks is inside its fire for ten seconds. Players near it are flung through the air,
+  creative players and fliers included.
 - **The whole dimension feels it:** every player sees the flash; the ground hits, then shakes violently for half a
   minute as the quake reaches them, rumbling and cracking underfoot, and a 40-second roar arrives at the speed of
   sound, nearly a minute later 10,000 blocks out, with a wall of dust that rises over the horizon and sweeps past

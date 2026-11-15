@@ -10,6 +10,7 @@ import dev.atomicbombs.client.BlastGloomClient;
 import dev.atomicbombs.client.ClientParticles;
 import dev.atomicbombs.client.CreativeNukeClient;
 import dev.atomicbombs.client.DevAutoJoin;
+import dev.atomicbombs.client.FireballClient;
 import dev.atomicbombs.client.FlyingNukeRenderer;
 import dev.atomicbombs.client.NuclearWinterClient;
 import dev.atomicbombs.client.SeekerBombRenderer;
@@ -97,6 +98,7 @@ public final class AtomicBombsClient {
             @Override
             public void skyPlume(SkyPlumePayload payload) {
                 SkyPlumeClient.receive(payload);
+                FireballClient.receive(payload);
             }
 
             @Override
@@ -146,6 +148,7 @@ public final class AtomicBombsClient {
         BlastGloomClient.onClientTick();
         NuclearWinterClient.onClientTick();
         ShockFrontClient.onClientTick();
+        FireballClient.onClientTick();
     }
 
     /** After the rest of the HUD is drawn. */
@@ -163,26 +166,32 @@ public final class AtomicBombsClient {
         return BlastEffectsClient.cameraShake(partialTick);
     }
 
-    /** The fog distance this frame, the nearer of the dust and the winter haze; null leaves the game's own fog alone. */
+    /**
+     * The fog distance this frame, the nearest of the fire round the player, the dust and the winter haze; null leaves
+     * the game's own fog alone.
+     */
     public static BlastFogClient.FogRange onRenderFog(Camera camera, FogType type, float farPlaneDistance) {
+        BlastFogClient.FogRange fire = FireballClient.onRenderFog(camera, type, farPlaneDistance);
         BlastFogClient.FogRange dust = BlastFogClient.onRenderFog(camera, type, farPlaneDistance);
+        BlastFogClient.FogRange nearest = fire != null && (dust == null || fire.far() < dust.far()) ? fire : dust;
         float haze = NuclearWinterClient.hazeFar(camera, type, farPlaneDistance);
-        if (haze <= 0 || dust != null && dust.far() <= haze) {
-            return dust;
+        if (haze <= 0 || nearest != null && nearest.far() <= haze) {
+            return nearest;
         }
         // The haze starts close in once the winter has set in; a light one starts near its far edge, as the game's does.
         return new BlastFogClient.FogRange(haze * Mth.lerp(NuclearWinterClient.hazeDepth(), 0.9F, 0.2F), haze);
     }
 
     /**
-     * Adjusts the fog colour this frame (red, green and blue in x, y and z): the dust first, then the gloom, the winter
-     * and the fire on the horizon.
+     * Adjusts the fog colour this frame (red, green and blue in x, y and z): the dust first, then the gloom, the winter,
+     * the fire on the horizon, and last the fire round the player, which drowns out the rest.
      */
     public static void onFogColor(Camera camera, Vector3f color) {
         BlastFogClient.onFogColor(camera, color);
         BlastGloomClient.onFogColor(camera, color);
         NuclearWinterClient.onFogColor(camera, color);
         SkyPlumeClient.onFogColor(camera, color);
+        FireballClient.onFogColor(camera, color);
     }
 
     public static void onScreenOpening(Screen screen) {
