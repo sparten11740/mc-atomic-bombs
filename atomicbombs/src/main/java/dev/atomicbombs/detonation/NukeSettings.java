@@ -12,7 +12,7 @@ import net.minecraft.util.Mth;
  * one lets the player edit these on its control panel.
  *
  * @param yield          Size multiplier for the whole event: crater, cloud, blast wave, knockback, flash and fire
- *                       radius all scale with it. 1.0 is the regular bomb.
+ *                       radius all scale with it, from the sizes in BlastScale at 1.0.
  * @param fuseSeconds    Countdown length once armed.
  * @param fires          Whether the blast ignites the surroundings.
  * @param crater         Whether the blast digs a crater (and fuses sand to glass).
@@ -27,7 +27,11 @@ public record NukeSettings(double yield, int fuseSeconds, boolean fires, boolean
     public static final int MIN_FUSE = 1;
     public static final int MAX_FUSE = 60;
     public static final int MAX_FALLOUT = 10;
-    public static final NukeSettings DEFAULT = new NukeSettings(1.0, 10, true, true, 4, true);
+    /**
+     * The regular Fat Man. Its yield is as big as a bomb gets while its crater is still dug outward as a wave: a bowl
+     * of 78 blocks' radius, where CraterDestruction cuts one of 80 or more out of the ground at once.
+     */
+    public static final NukeSettings DEFAULT = new NukeSettings(1.3, 10, true, true, 4, true);
 
     public static final StreamCodec<RegistryFriendlyByteBuf, NukeSettings> STREAM_CODEC = StreamCodec.composite(
         ByteBufCodecs.DOUBLE, NukeSettings::yield,
@@ -46,7 +50,7 @@ public record NukeSettings(double yield, int fuseSeconds, boolean fires, boolean
 
     private NukeSettings clamped(double maxYield) {
         return new NukeSettings(
-            Mth.clamp(Double.isFinite(yield) ? yield : 1.0, MIN_YIELD, maxYield),
+            Mth.clamp(Double.isFinite(yield) ? yield : DEFAULT.yield(), MIN_YIELD, maxYield),
             Mth.clamp(fuseSeconds, MIN_FUSE, MAX_FUSE),
             fires,
             crater,

@@ -72,6 +72,7 @@ public final class CraterDestruction {
      * Craters at least this wide are not dug block by block along the wave; the bowl is cut out of the chunk
      * sections directly, a few chunks per tick nearest first (a yield-3 crater is ten million blocks, which the
      * animated path would take minutes over). The rim and glass still follow as a wave, with a bigger block budget.
+     * The regular Fat Man (NukeSettings.DEFAULT) is sized to stay just short of it.
      */
     private static final int INSTANT_RADIUS = 80;
     private static final int INSTANT_BUDGET_MULTIPLIER = 4;

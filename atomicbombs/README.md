@@ -24,9 +24,10 @@ A flash, a blast wave that throws dust across the landscape, a fireball that cli
 lightning in the stem. Caught inside the fireball, the world drowns in fire as the flash clears, white-hot, then
 orange and deep red, tongues of flame streaming past, before the dust closes in. The countdown is only the beginning:
 
-- **Crater:** a 60-block bowl is torn out of the ground, with a raised rim, sand fused to glass and magma and lava at
-  its heart. Water in the way boils off like land; lakes and the sea then pour back in over the crater's sides.
-- **Fires:** the thermal pulse sets forests and grass alight out to 90 blocks and leaves burn shadows behind.
+- **Crater:** a bowl over 150 blocks across is torn out of the ground, outward from ground zero, with a raised rim,
+  sand fused to glass and magma and lava at its heart. Water in the way boils off like land; lakes and the sea then
+  pour back in over the crater's sides.
+- **Fires:** the thermal pulse sets forests and grass alight out to 117 blocks and leaves burn shadows behind.
 - **Black rain:** the sky darkens under the cloud and a storm of black rain follows.
 - **Fallout:** a Geiger counter keeps ticking for minutes afterwards, and lingering means radiation sickness.
 
@@ -84,8 +85,8 @@ After 5 seconds it hunts the nearest target within 50 blocks, beeping faster as 
 
 Once a target (creative players and whoever armed it included) is within 3 blocks, it stops and counts down for
 2 seconds. If someone is still that close at the end, it goes off; otherwise it stands down, waits 2 seconds and
-chases again. It also goes off on its own 60 seconds after arming. Its blast is the smallest Fat Man's (0.25×, a
-crater of about 15 blocks) and never brings a storm. Sneak-use it above ground to defuse it.
+chases again. It also goes off on its own 60 seconds after arming. Its blast is the smallest Creative Fat Man's (0.25×,
+a crater about 30 blocks across) and never brings a storm. Sneak-use it above ground to defuse it.
 
 ## Sundial
 
@@ -103,7 +104,7 @@ stood, churning, black smoke curling round it. It beats as it swells, four times
 white-hot from the heart and throws off sparks and a ring of white along the ground, while anyone within 50 blocks is
 thrown clear, creative players and fliers included. Sundial follows a second later:
 
-- **The blast:** a Fat Man five times over: a crater about 300 blocks across, firestorms, black rain and the longest
+- **The blast:** a Fat Man nearly four times over: a crater 600 blocks across, firestorms, black rain and the longest
   fallout. Anyone within 240 blocks is inside its fire for ten seconds. Players near it are flung through the air,
   creative players and fliers included.
 - **The whole dimension feels it:** every player sees the flash; the ground hits, then shakes violently for half a

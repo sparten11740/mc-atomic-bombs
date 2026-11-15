@@ -30,7 +30,7 @@ public final class SkyPlumeClient {
     /** The plane the sprites are drawn on, in sky units in front of the camera. */
     public static final float SKY_DISTANCE = 100.0F;
     /**
-     * A Fat Man's cloud at yield 1, matching the particle column (130 blocks of stem under the cap) and its timing:
+     * A blast's cloud at yield 1, matching the particle column (130 blocks of stem under the cap) and its timing:
      * it thins away with the particle cloud and is gone when the last smoke puffs the blast sent out at full strength
      * are. Everything scales with the yield. Sundial's is the cloud that towers over the whole dimension.
      */
