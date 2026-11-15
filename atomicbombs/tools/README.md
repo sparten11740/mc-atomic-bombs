@@ -68,6 +68,13 @@ two glow sprites that 26.x draws into the sky after it goes off (`textures/envir
 output is deterministic and seeded per texture, so regenerate freely; the textures are ordinary PNGs and can also
 just be painted by hand.
 
+## Icon
+
+`generate_icon.mjs` draws the mod's icon as 64x64 pixel art: the trefoil of the mod's signs on a yellow badge, in
+front of a faded mushroom cloud over a burning treeline. It writes it 8x as `docs/icon.png` for the CurseForge
+project and 2x as `assets/atomicbombs/icon.png`, the logo the NeoForge and Fabric mod lists show. Like the
+textures, the output is deterministic.
+
 ## Audio
 
 `generate_nuke_blast.mjs`, `generate_nuke_siren.mjs` and `generate_nuke_geiger.mjs` produce the sound clips;

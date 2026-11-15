@@ -5,6 +5,7 @@
   "name": "${mod_name}",
   "description": "A mod focused on spectacular explosions, mushroom clouds, and large craters.",
   "license": "${mod_license}",
+  "icon": "assets/${mod_id}/icon.png",
   "environment": "*",
   "entrypoints": {
     "main": ["dev.atomicbombs.platform.fabric.FabricEntrypoint"],

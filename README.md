@@ -1,4 +1,4 @@
-# Atomic Bombs
+# <img src="docs/icon.png" alt="" width="48" height="48"> Atomic Bombs
 
 Minecraft mods for NeoForge and Fabric, on 1.21.1 and 26.2, for spectacular explosions: a Fat Man nuke with a mushroom cloud, a 60-block crater, burning
 forests, black rain and fallout, a small seeker version that hunts players or mobs, and Sundial, a 10-gigaton bomb
