@@ -111,7 +111,9 @@ Gnomon flashes, and Sundial follows a second later:
 - **The ruin:** for 10,000 blocks round ground zero the land is burned as each chunk loads: trees stripped or
   charred to basalt, grass scorched, windows blown in, wooden buildings burned, fires still smouldering. It stays
   that way, however far the players go and however long they are away.
-- **Nuclear winter:** over a minute and a half the soot blots out the sun, for good. It snows in every biome that
+- **Nuclear winter:** over a minute and a half the soot blots out the sun, for good. A low, churning overcast of soot
+  closes over the whole sky, charcoal by day and black by night, with the burning land glowing dull red under it
+  round the horizon; no moon or stars, and the sun at most a dim smudge through the murk. It snows in every biome that
   has weather, deeper every day, up to two blocks; water freezes, crops die and a freezing wind never stops howling.
   Anything left out under the open sky freezes to death unless it wears leather, stands near a fire or gets under a
   roof (frost creeps in from the edges of the view as it does; the mod's own finer frost replaces the game's, in

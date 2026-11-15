@@ -7,6 +7,8 @@ import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.ColorTargetState;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.platform.BlendFactor;
+import com.mojang.blaze3d.systems.GpuDevice;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -17,6 +19,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.atomicbombs.AtomicBombs;
 import dev.atomicbombs.client.SkyPlumeClient;
+import dev.atomicbombs.client.SootSkyClient;
+import java.nio.ByteBuffer;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
@@ -24,6 +28,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.SkyRenderer;
+import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.Identifier;
@@ -41,10 +46,13 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Draws the blasts' fireballs and clouds into the sky after the sun, moon and stars, the way the sun is drawn:
- * sprites from the celestial atlas on the sky plane, the glows added onto the sky and the smoke laid over it.
- * Terrain drawn later stands in front of them, so the cloud rises from behind the hills. Where and how bright comes
- * from {@link SkyPlumeClient}.
+ * The sky after the blasts. After the sun, moon and stars, Sundial's soot ({@link SootSkyClient}) is laid over the
+ * sky as it closes over; once it covers it completely the game's sky dome, sunrise, sun, moon and stars are left out
+ * and only the soot drawn. Then the blasts' fireballs and clouds are drawn into the sky the way the sun is drawn:
+ * sprites from the celestial atlas on the sky plane, the glows added onto the sky and the smoke laid over it. Terrain
+ * drawn later stands in front of them, so the cloud rises from behind the hills. Where and how bright comes from
+ * {@link SkyPlumeClient}. (The game's clouds fade out under the soot through the cloud colour attribute, in
+ * NuclearWinterAttributes.)
  */
 @Mixin(SkyRenderer.class)
 abstract class SkyRendererMixin {
@@ -64,6 +72,27 @@ abstract class SkyRendererMixin {
         .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX)
         .withPrimitiveTopology(PrimitiveTopology.QUADS)
         .build();
+    /** The soot sky's own colours, laid over the game's sky by their alpha; like the sunrise, no depth and no culling. */
+    @Unique
+    private static final RenderPipeline atomicbombs$SOOT_SKY = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+        .withBindGroupLayout(BindGroupLayouts.MATRICES_PROJECTION)
+        .withLocation(Identifier.fromNamespaceAndPath(AtomicBombs.MOD_ID, "pipeline/soot_sky"))
+        .withVertexShader("core/position_color")
+        .withFragmentShader("core/position_color")
+        .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+        .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
+        .withPrimitiveTopology(PrimitiveTopology.QUADS)
+        .withCull(false)
+        .build();
+    /** The soot's textured layers: added on as light, or darkening what is under them by their colour. */
+    @Unique
+    private static final RenderPipeline atomicbombs$SOOT_LIGHT = atomicbombs$sootLayerPipeline("pipeline/soot_light", BlendFunction.ADDITIVE);
+    @Unique
+    private static final RenderPipeline atomicbombs$SOOT_SHADE = atomicbombs$sootLayerPipeline("pipeline/soot_shade",
+        new BlendFunction(BlendFactor.ZERO, BlendFactor.ONE_MINUS_SRC_COLOR, BlendFactor.ZERO, BlendFactor.ONE));
+    /** Room for most of a layer's vertices up front; the builders grow if they need more. */
+    @Unique
+    private static final int atomicbombs$INITIAL_BYTES = 1 << 16;
 
     @Shadow
     @Final
@@ -80,13 +109,27 @@ abstract class SkyRendererMixin {
     private @Nullable GpuBuffer atomicbombs$fireballQuad;
     @Unique
     private @Nullable GpuBuffer atomicbombs$plumeQuad;
+    /** The soot sky's vertices, written anew every frame: its own layer, and its textured layers one after another. */
+    @Unique
+    private @Nullable GpuBuffer atomicbombs$sootSkyVertices;
+    @Unique
+    private @Nullable GpuBuffer atomicbombs$sootLayerVertices;
+
+    /** Once the soot covers the sky completely, the game's sky dome, sunrise and sunset, sun, moon and stars are left out. */
+    @Inject(method = {"renderSkyDisc", "renderSunriseAndSunset", "renderSun", "renderMoon", "renderStars"}, at = @At("HEAD"), cancellable = true)
+    private void atomicbombs$hideSky(CallbackInfo ci) {
+        if (SootSkyClient.hidesSky()) {
+            ci.cancel();
+        }
+    }
 
     @Inject(method = "renderSunMoonAndStars", at = @At("TAIL"))
-    private void atomicbombs$renderPlumes(PoseStack poseStack, float sunAngle, float moonAngle, float starAngle, MoonPhase moonPhase,
+    private void atomicbombs$renderSootAndPlumes(PoseStack poseStack, float sunAngle, float moonAngle, float starAngle, MoonPhase moonPhase,
         float rainBrightness, float starBrightness, CallbackInfo ci) {
         Minecraft minecraft = Minecraft.getInstance();
-        List<SkyPlumeClient.Sprite> sprites = SkyPlumeClient.sprites(minecraft.gameRenderer.mainCamera().position(),
-            minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+        float partialTick = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        atomicbombs$renderSootSky(minecraft, partialTick, sunAngle);
+        List<SkyPlumeClient.Sprite> sprites = SkyPlumeClient.sprites(minecraft.gameRenderer.mainCamera().position(), partialTick);
         for (SkyPlumeClient.Sprite sprite : sprites) {
             if (sprite.kind() == SkyPlumeClient.Kind.FIREBALL) {
                 if (atomicbombs$fireballQuad == null) {
@@ -104,11 +147,111 @@ abstract class SkyRendererMixin {
 
     @Inject(method = "close", at = @At("TAIL"))
     private void atomicbombs$close(CallbackInfo ci) {
-        if (atomicbombs$fireballQuad != null) {
-            atomicbombs$fireballQuad.close();
+        for (GpuBuffer buffer : new GpuBuffer[] {atomicbombs$fireballQuad, atomicbombs$plumeQuad, atomicbombs$sootSkyVertices, atomicbombs$sootLayerVertices}) {
+            if (buffer != null) {
+                buffer.close();
+            }
         }
-        if (atomicbombs$plumeQuad != null) {
-            atomicbombs$plumeQuad.close();
+    }
+
+    @Unique
+    private static RenderPipeline atomicbombs$sootLayerPipeline(String location, BlendFunction blend) {
+        return RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+            .withBindGroupLayout(BindGroupLayouts.MATRICES_PROJECTION)
+            .withLocation(Identifier.fromNamespaceAndPath(AtomicBombs.MOD_ID, location))
+            .withVertexShader("core/position_tex_color")
+            .withFragmentShader("core/position_tex_color")
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+            .withColorTargetState(new ColorTargetState(blend))
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR)
+            .withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withCull(false)
+            .build();
+    }
+
+    /**
+     * The soot sky, coloured to meet the horizon in this frame's fog colour: its own layer from one buffer, then its
+     * textured layers from another, each drawn from where it starts in it.
+     */
+    @Unique
+    private void atomicbombs$renderSootSky(Minecraft minecraft, float partialTick, float sunAngle) {
+        Vector4f fog = minecraft.gameRenderer.gameRenderState().levelRenderState.cameraRenderState.fogData.color;
+        if (!SootSkyClient.prepare(partialTick, sunAngle, fog.x(), fog.y(), fog.z())) {
+            return;
+        }
+        GpuBufferSlice transforms = RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrixCopy());
+        SootSkyClient.Layer[] layers = SootSkyClient.Layer.values();
+        int[] vertexCounts = new int[layers.length];
+        try (ByteBufferBuilder skyBytes = new ByteBufferBuilder(atomicbombs$INITIAL_BYTES);
+            ByteBufferBuilder layerBytes = new ByteBufferBuilder(atomicbombs$INITIAL_BYTES)) {
+            BufferBuilder sky = new BufferBuilder(skyBytes, PrimitiveTopology.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            BufferBuilder textured = new BufferBuilder(layerBytes, PrimitiveTopology.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+            for (SootSkyClient.Layer layer : layers) {
+                vertexCounts[layer.ordinal()] = layer.texture() == null
+                    ? SootSkyClient.emit(layer, (x, y, z, u, v, red, green, blue, alpha) -> sky.addVertex(x, y, z).setColor(red, green, blue, alpha))
+                    : SootSkyClient.emit(layer, (x, y, z, u, v, red, green, blue, alpha) ->
+                        textured.addVertex(x, y, z).setUv(u, v).setColor(red, green, blue, alpha));
+            }
+            atomicbombs$sootSkyVertices = atomicbombs$upload(atomicbombs$sootSkyVertices, "Soot sky vertex buffer", sky);
+            atomicbombs$sootLayerVertices = atomicbombs$upload(atomicbombs$sootLayerVertices, "Soot layers vertex buffer", textured);
+        }
+        int texturedStart = 0;
+        for (SootSkyClient.Layer layer : layers) {
+            int count = vertexCounts[layer.ordinal()];
+            if (layer.texture() == null) {
+                atomicbombs$drawSoot(atomicbombs$SOOT_SKY, atomicbombs$sootSkyVertices, transforms, null, 0, count);
+            } else {
+                RenderPipeline pipeline = layer.blend() == SootSkyClient.Blend.DARKEN ? atomicbombs$SOOT_SHADE : atomicbombs$SOOT_LIGHT;
+                atomicbombs$drawSoot(pipeline, atomicbombs$sootLayerVertices, transforms, layer.texture(), texturedStart, count);
+                texturedStart += count;
+            }
+        }
+    }
+
+    /**
+     * Writes what a builder holds into a vertex buffer, replacing the buffer with a bigger one first if it is too
+     * small, and returns the buffer to draw from; an empty builder leaves the buffer as it is.
+     */
+    @Unique
+    private static @Nullable GpuBuffer atomicbombs$upload(@Nullable GpuBuffer buffer, String name, BufferBuilder builder) {
+        try (MeshData mesh = builder.build()) {
+            if (mesh == null) {
+                return buffer;
+            }
+            ByteBuffer data = mesh.vertexBuffer();
+            GpuDevice device = RenderSystem.getDevice();
+            if (buffer == null || buffer.size() < data.remaining()) {
+                if (buffer != null) {
+                    buffer.close();
+                }
+                buffer = device.createBuffer(() -> name, GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_COPY_DST, data.remaining());
+            }
+            device.createCommandEncoder().writeToBuffer(buffer.slice(), data);
+            return buffer;
+        }
+    }
+
+    /** Draws vertexCount vertices of quads from a buffer, starting at firstVertex, with the texture if there is one. */
+    @Unique
+    private void atomicbombs$drawSoot(RenderPipeline pipeline, @Nullable GpuBuffer vertices, GpuBufferSlice transforms, @Nullable Identifier texture,
+        int firstVertex, int vertexCount) {
+        if (vertices == null || vertexCount == 0) {
+            return;
+        }
+        int indexCount = vertexCount / 4 * 6;
+        GpuBuffer indices = quadIndices.getBuffer(indexCount);
+        try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Soot sky",
+            renderTarget.getColorTextureView(), Optional.empty(), renderTarget.getDepthTextureView(), OptionalDouble.empty())) {
+            pass.setPipeline(pipeline);
+            RenderSystem.bindDefaultUniforms(pass);
+            pass.setUniform("DynamicTransforms", transforms);
+            if (texture != null) {
+                AbstractTexture sampled = Minecraft.getInstance().getTextureManager().getTexture(texture);
+                pass.bindTexture("Sampler0", sampled.getTextureView(), sampled.getSampler());
+            }
+            pass.setVertexBuffer(0, vertices.slice());
+            pass.setIndexBuffer(indices, quadIndices.type());
+            pass.drawIndexed(indexCount, 1, 0, firstVertex, 0);
         }
     }
 

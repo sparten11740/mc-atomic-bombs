@@ -17,8 +17,8 @@ import org.joml.Vector3f;
 /**
  * What the nuclear winter looks and sounds like (see {@link NuclearWinter}): ash drifting down with the snow, a grey
  * haze that closes in on every side, an endless wind, and with each day that passes a count of the days without the
- * sun. On 26.x the sky, clouds and light follow the winter through the environment attributes; on 1.21.1, which has
- * none, the lightmap and fog colour hooks darken the world instead.
+ * sun. The sky itself is {@link SootSkyClient}'s. On 26.x the fog, clouds and light follow the winter through the
+ * environment attributes; on 1.21.1, which has none, the lightmap and fog colour hooks darken the world instead.
  */
 public final class NuclearWinterClient {
     /** How close the haze closes in, in blocks, at full strength. */

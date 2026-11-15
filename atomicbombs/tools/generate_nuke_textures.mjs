@@ -494,6 +494,88 @@ const textures = {
 textures["environment/celestial/sundial_fireball"] = () => skyFireball(64);
 textures["environment/celestial/sundial_plume"] = () => skyPlume(128, 128);
 
+const smoothstep = (low, high, value) => {
+  const t = Math.max(0, Math.min(1, (value - low) / (high - low)));
+  return t * t * (3 - 2 * t);
+};
+
+/** Smooth value noise in 0..1 that tiles: it repeats every size pixels both ways. The cell must divide the size. */
+function tileableNoise(size, cell) {
+  const cells = size / cell;
+  const grid = Array.from({ length: cells }, () => Array.from({ length: cells }, () => random()));
+  const wrap = i => ((i % cells) + cells) % cells;
+  const smooth = t => t * t * (3 - 2 * t);
+  return (x, y) => {
+    const gx = x / cell;
+    const gy = y / cell;
+    const x0 = Math.floor(gx);
+    const y0 = Math.floor(gy);
+    const tx = smooth(gx - x0);
+    const ty = smooth(gy - y0);
+    const row = grid[wrap(y0)];
+    const next = grid[wrap(y0 + 1)];
+    const top = row[wrap(x0)] + (row[wrap(x0 + 1)] - row[wrap(x0)]) * tx;
+    const bottom = next[wrap(x0)] + (next[wrap(x0 + 1)] - next[wrap(x0)]) * tx;
+    return top + (bottom - top) * ty;
+  };
+}
+
+/** Octaves of tiling noise, coarse to fine, each half as strong as the one before: fractal detail in 0..1. */
+function tileableFractal(size, cells) {
+  const octaves = cells.map(cell => tileableNoise(size, cell));
+  return (x, y) => {
+    let sum = 0;
+    let weight = 0;
+    let amplitude = 1;
+    for (const octave of octaves) {
+      sum += octave(x, y) * amplitude;
+      weight += amplitude;
+      amplitude /= 2;
+    }
+    return sum / weight;
+  };
+}
+
+/**
+ * The overcast of soot that covers the sky after Sundial (SootSkyClient): billows of smoke as grey levels, white
+ * where it is thickest, tiling so the sky can drift it forever. The billows are looked up through a warped grid, so
+ * they fold into each other like churning smoke instead of lying in blobs. Opaque throughout: the sky adds it on as
+ * light or darkens by it, never blends it by alpha. Its .mcmeta asks for smooth sampling, since it is stretched
+ * across the whole sky.
+ */
+function sootClouds(size) {
+  const billows = tileableFractal(size, [64, 32, 16, 8]);
+  const warpX = tileableFractal(size, [128, 64]);
+  const warpY = tileableFractal(size, [128, 64]);
+  const density = Array.from({ length: size }, (_, y) => Array.from({ length: size }, (_, x) =>
+    billows(x + (warpX(x, y) - 0.5) * 12, y + (warpY(x, y) - 0.5) * 12)));
+  // Fractal noise bunches round the middle; stretch the bulk of it over the whole range, from clear gaps to thick
+  // smoke, by where its values actually fall.
+  const sorted = density.flat().sort((a, b) => a - b);
+  const low = sorted[Math.floor(sorted.length * 0.04)];
+  const high = sorted[Math.floor(sorted.length * 0.97)];
+  return density.map(row => row.map(value => {
+    const level = clamp(255 * smoothstep(low, high, value));
+    return [level, level, level, 255];
+  }));
+}
+
+/**
+ * The sun as it shows through the soot (SootSkyClient): no disc to speak of, only a dim, soft smudge of light in a
+ * wide halo, as grey levels on black that the sky adds on as light. Smoothly sampled, like the clouds.
+ */
+function sootSun(size) {
+  return Array.from({ length: size }, (_, y) => Array.from({ length: size }, (_, x) => {
+    const distance = Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2) / (size / 2);
+    const core = 1 - smoothstep(0.1, 0.32, distance);
+    const halo = 0.4 * Math.pow(Math.max(0, 1 - distance), 2.2);
+    const level = clamp(255 * Math.min(1, core + halo));
+    return [level, level, level, 255];
+  }));
+}
+// Plain textures rather than celestial sprites: the clouds are tiled across the sky, which an atlas sprite cannot be.
+textures["environment/soot_clouds"] = () => sootClouds(256);
+textures["environment/soot_sun"] = () => sootSun(64);
 /**
  * The frost that creeps in from the edges of the view as a player freezes in the nuclear winter (and in powder
  * snow): an override of the game's powder snow outline, which is a heavy, nearly opaque crust. This one is fine

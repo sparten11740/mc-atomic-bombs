@@ -69,9 +69,11 @@ starting `countdown_screen` mark the screens the countdown digits are laid over.
 lens, the ten countdown digit panels, the creative skin) and the GUI textures for the creative control panel. It also
 writes Sundial's plating, paint, hazard stripes, trefoil placards, rings, pipes and cables, its lit countdown digits,
 and the two glow sprites every blast's far-off cloud is drawn into the sky with
-(`textures/environment/celestial/sundial_*`), and the mod's replacement for the game's frost overlay
-(`assets/minecraft/textures/misc/powder_snow_outline.png`). The output is deterministic and seeded per texture, so
-regenerate freely; the textures are ordinary PNGs and can also just be painted by hand.
+(`textures/environment/celestial/sundial_*`), the tiling soot overcast and the dim sun of the sky after Sundial
+(`textures/environment/soot_*`; their `.mcmeta` files, which ask for smooth sampling, are written by hand), and the
+mod's replacement for the game's frost overlay (`assets/minecraft/textures/misc/powder_snow_outline.png`). The output is
+deterministic and seeded per texture, so regenerate freely; the textures are ordinary PNGs and can also just be painted
+by hand.
 
 ## Icon
 

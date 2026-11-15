@@ -30,6 +30,8 @@ import net.minecraft.world.timeline.Timelines;
  *   <li>no music plays; bees stay in their hives and snow golems never melt.</li>
  * </ul>
  * Every value blends in with the winter's strength, so the sky darkens as the soot spreads and clears once lifted.
+ * The sky itself is drawn over by the soot sky (SootSkyClient) as it closes over; the sky colours here still tint the
+ * fog the land fades into, and the game's clouds fade out under the soot.
  *
  * <p>Before it, for the first few minutes, the firestorm: the whole sky glows ember-orange over the burning land and
  * daylight turns the colour of fire, then fades into the black.
@@ -62,6 +64,13 @@ public final class NuclearWinterAttributes {
         .set(EnvironmentAttributes.CLOUD_COLOR, ARGB.color(255, 170, 64, 24))
         .modify(EnvironmentAttributes.SKY_LIGHT_COLOR, ColorModifier.ALPHA_BLEND, ARGB.color(0.7F, 0xFF7A3A))
         .build();
+    /**
+     * The soot sky (SootSkyClient) is the cloud now: the game's clouds thin out as it closes over and are gone, not
+     * drawn at all, once it covers the sky.
+     */
+    private static final EnvironmentAttributeMap SOOT = EnvironmentAttributeMap.builder()
+        .modify(EnvironmentAttributes.CLOUD_COLOR, ColorModifier.MULTIPLY_ARGB, ARGB.color(0.0F, 0xFFFFFF))
+        .build();
     /** The firestorm flares up over this many ticks, burns for FIRESTORM_TICKS, then fades over as long again. */
     private static final int FIRESTORM_RISE_TICKS = 60;
     private static final int FIRESTORM_TICKS = 20 * 120;
@@ -72,6 +81,7 @@ public final class NuclearWinterAttributes {
     public static void addLayers(EnvironmentAttributeSystem.Builder builder, Level level) {
         addLayers(builder, WINTER, NuclearWinter::strength, level);
         addLayers(builder, FIRESTORM, NuclearWinterAttributes::firestorm, level);
+        addLayers(builder, SOOT, NuclearWinter::skyCover, level);
     }
 
     /** 0..1: how fiercely the firestorm glows in a level now. */

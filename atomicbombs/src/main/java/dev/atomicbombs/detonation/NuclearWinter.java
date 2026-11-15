@@ -41,9 +41,10 @@ import net.minecraft.world.phys.AABB;
  *
  * <p>The winter belongs to the level Sundial went off in, and is kept in its {@link BlastSavedData}. The server
  * sends its start and end to every player in the level every few seconds, so players who join or come back from
- * another dimension pick it up; each side works out the same strength from those two game times. On 26.x the sky,
- * clouds and light follow it through the environment attributes (NuclearWinterAttributes); on 1.21.1 the lightmap
- * and fog hooks show it (NuclearWinterClient).
+ * another dimension pick it up; each side works out the same strength from those two game times. On both versions
+ * an overcast of soot closes over the sky in place of the game's own (SootSkyClient). On 26.x the fog, clouds and
+ * light follow the winter through the environment attributes (NuclearWinterAttributes); on 1.21.1 the lightmap and
+ * fog hooks show it (NuclearWinterClient).
  */
 public final class NuclearWinter {
     /** How long the soot takes to cover the sky. */
@@ -200,6 +201,17 @@ public final class NuclearWinter {
         }
         Winter winter = level instanceof ServerLevel serverLevel ? winter(serverLevel) : null;
         return winter != null ? strength(winter.started, winter.ended, level.getGameTime()) : 0.0F;
+    }
+
+    /**
+     * 0..1: how much of the sky the soot covers in a level, on either side. It follows the winter's strength but
+     * front-loaded, as smoke spreading out from the cloud: most of the sky within the first minute, all of it once
+     * the winter has set in, and it clears with the winter when lifted. The soot sky (SootSkyClient) and the
+     * fading of the game's own clouds follow it.
+     */
+    public static float skyCover(Level level) {
+        float clear = 1.0F - strength(level);
+        return 1.0F - clear * clear;
     }
 
     /** Game ticks since the winter in a level began, on either side; -1 without one, or once it has been lifted. */
