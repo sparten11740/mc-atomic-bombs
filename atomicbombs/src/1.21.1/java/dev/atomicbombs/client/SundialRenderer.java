@@ -36,19 +36,27 @@ public final class SundialRenderer implements BlockEntityRenderer<SundialBlockEn
         SundialModels.faceAnchor(poseStack, pose);
         poseStack.pushPose();
         SundialModels.placeBomb(poseStack);
-        renderModel(poseStack, buffers, ClientPlatform.standaloneModel(SundialModels.BOMB), light);
+        // While Gnomon bursts it the hull is gone, and its fireball lights up what is left.
+        int bombLight = pose.bursting() ? LightTexture.FULL_BRIGHT : light;
+        renderModel(poseStack, buffers, ClientPlatform.standaloneModel(SundialModels.BOMB), bombLight);
+        if (!pose.bursting()) {
+            renderModel(poseStack, buffers, ClientPlatform.standaloneModel(SundialModels.HULL), light);
+        }
         for (ResourceLocation digit : SundialModels.countdownDigits(pose)) {
             renderModel(poseStack, buffers, ClientPlatform.standaloneModel(digit), LightTexture.FULL_BRIGHT);
         }
         poseStack.popPose();
-        for (SundialModels.Ring ring : SundialModels.RINGS) {
-            poseStack.pushPose();
-            SundialModels.placeRing(poseStack, ring, pose);
-            renderModel(poseStack, buffers, ClientPlatform.standaloneModel(ring.model()), light);
-            if (pose.lampsLit()) {
-                renderModel(poseStack, buffers, ClientPlatform.standaloneModel(ring.litModel()), LightTexture.FULL_BRIGHT);
+        // The rings go with the hull.
+        if (!pose.bursting()) {
+            for (SundialModels.Ring ring : SundialModels.RINGS) {
+                poseStack.pushPose();
+                SundialModels.placeRing(poseStack, ring, pose);
+                renderModel(poseStack, buffers, ClientPlatform.standaloneModel(ring.model()), light);
+                if (pose.lampsLit()) {
+                    renderModel(poseStack, buffers, ClientPlatform.standaloneModel(ring.litModel()), LightTexture.FULL_BRIGHT);
+                }
+                poseStack.popPose();
             }
-            poseStack.popPose();
         }
         poseStack.popPose();
     }

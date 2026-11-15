@@ -96,8 +96,10 @@ front and back, while the Fat Man's siren, pitched lower, carries for a kilometr
 it runs from it, crying out as it goes, until the siren stops. Arm it, and it keeps its chunk loaded until it goes off
 or is disarmed.
 
-For the last five seconds a heartbeat quickens; two seconds before the end, every sound in the world stops. Then
-Gnomon flashes, and Sundial follows a second later:
+For the last five seconds a heartbeat quickens; two seconds before the end, every sound in the world stops. Then Gnomon
+goes off inside it: the hull bursts, white-hot shards of plating tumbling out, and a fireball boils up where the sphere
+stood, throbbing as it swells, while anyone within 50 blocks is thrown clear, creative players and fliers included.
+Sundial follows a second later:
 
 - **The blast:** a Fat Man five times over: a crater about 300 blocks across, firestorms, black rain and the longest
   fallout. Anyone within 240 blocks is inside its fire for ten seconds. Players near it are flung through the air,

@@ -610,6 +610,39 @@ for (let digit = 0; digit <= 9; digit++) {
   textures[`sundial_digit_${digit}`] = () => litDigit(digit);
 }
 
+/**
+ * A torn shard of Sundial's plating for the burst as Gnomon goes off (ShrapnelParticle): a jagged plate round the
+ * middle, clear around it, with a darker torn edge and a rivet or two. Light steel, since the particle tints it, from
+ * white-hot through orange to the steel's own grey as it cools.
+ */
+function hullShard() {
+  const corners = 5 + Math.floor(random() * 3);
+  const points = Array.from({ length: corners }, (_, i) => {
+    const angle = (i + random() * 0.7) / corners * Math.PI * 2;
+    const reach = 3 + random() * 4.5;
+    return [7.5 + Math.cos(angle) * reach, 7.5 + Math.sin(angle) * reach];
+  });
+  const inside = (x, y) => {
+    let crossings = false;
+    for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+      const [xi, yi] = points[i];
+      const [xj, yj] = points[j];
+      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) crossings = !crossings;
+    }
+    return crossings;
+  };
+  const steel = noisy([0xb4, 0xb9, 0xbd], 8, [0x98, 0x9d, 0xa2], 0.15);
+  return steel.map((row, y) => row.map((pixel, x) => {
+    if (!inside(x + 0.5, y + 0.5)) return TRANSPARENT;
+    const edge = !inside(x - 0.5, y + 0.5) || !inside(x + 1.5, y + 0.5) || !inside(x + 0.5, y - 0.5) || !inside(x + 0.5, y + 1.5);
+    if (edge) return shade(pixel, -45);
+    return (x + y) % 7 === 0 && random() < 0.3 ? [0xe0, 0xe4, 0xe8] : pixel;
+  }));
+}
+for (let shard = 0; shard < 4; shard++) {
+  textures[`particle/hull_shard_${shard}`] = () => hullShard();
+}
+
 const texturesRoot = resolve(MOD_ROOT, "src/main/resources/assets/atomicbombs/textures");
 const vanillaTexturesRoot = resolve(MOD_ROOT, "src/main/resources/assets/minecraft/textures");
 for (const [name, generate] of Object.entries(textures)) {

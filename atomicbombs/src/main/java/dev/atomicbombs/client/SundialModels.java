@@ -20,7 +20,10 @@ import net.minecraft.world.phys.AABB;
  * at x 64, z 64. The models are written shrunk to fit Minecraft's model bounds; these transforms undo that.
  */
 public final class SundialModels {
+    /** The frame, catwalks, console and countdown displays; the hull is drawn apart, since Gnomon bursts it first. */
     public static final ResourceLocation BOMB = model("sundial");
+    /** The sphere's hull and all bolted to it, gone the instant Gnomon goes off inside it. */
+    public static final ResourceLocation HULL = model("sundial_hull");
     /** The rings that turn when armed, the upper one and the lower one, each with the overlay of its lamps lit. */
     public static final List<Ring> RINGS = List.of(
         new Ring(model("sundial_ring_upper"), model("sundial_ring_upper_lit"), 104.0F, 1.0F),
@@ -32,7 +35,7 @@ public final class SundialModels {
     public static final List<List<ResourceLocation>> COUNTDOWN_DIGITS = List.of(digits("tens"), digits("ones"));
     /** Baked on their own, since no block state uses them. */
     public static final List<ResourceLocation> ALL = Stream.of(
-        List.of(BOMB, RINGS.get(0).model(), RINGS.get(0).litModel(), RINGS.get(1).model(), RINGS.get(1).litModel()),
+        List.of(BOMB, HULL, RINGS.get(0).model(), RINGS.get(0).litModel(), RINGS.get(1).model(), RINGS.get(1).litModel()),
         COUNTDOWN_DIGITS.get(0), COUNTDOWN_DIGITS.get(1)).flatMap(List::stream).toList();
     public static final int VIEW_DISTANCE = 256;
     /** Must match SUNDIAL_SHRINK and SUNDIAL_OFFSET in export_nuke_models.mjs. */
@@ -72,27 +75,35 @@ public final class SundialModels {
 
     /**
      * The animation state for a frame: which way the bomb faces, how far the rings have turned, whether their lamps
-     * are lit, and the seconds left that the countdown displays show. Safe, the rings stand still and dark and the
-     * displays are blank (secondsLeft is -1).
+     * are lit, the seconds left that the countdown displays show, and whether Gnomon is bursting it. Safe, the rings
+     * stand still and dark and the displays are blank (secondsLeft is -1). In the second after Gnomon has gone off
+     * inside it the hull is gone, its fireball (GnomonBurst) lighting up what still stands, until Sundial follows.
      */
-    public record Pose(Direction facing, float ringAngle, boolean lampsLit, int secondsLeft) {
+    public record Pose(Direction facing, float ringAngle, boolean lampsLit, int secondsLeft, boolean bursting) {
     }
 
     public static Pose pose(SundialBlockEntity entity, float time) {
         Direction facing = entity.getBlockState().getValue(SundialBlock.FACING);
+        if (entity.hasFired()) {
+            return new Pose(facing, 0.0F, true, 0, true);
+        }
         if (!entity.isArmed()) {
-            return new Pose(facing, 0.0F, false, -1);
+            return new Pose(facing, 0.0F, false, -1, false);
         }
         long ticksLeft = entity.remainingTicks((long) time);
         float remaining = Math.max(0.0F, ticksLeft - (time - (long) time));
         float countdown = entity.countdownTicks();
         float elapsed = countdown - remaining;
         float progress = elapsed / countdown;
-        // The speed climbs linearly over the countdown, so the angle is its integral.
-        float angle = RING_SPEED_START * elapsed + (RING_SPEED_END - RING_SPEED_START) * progress * elapsed / 2.0F;
         float blink = BLINK_START + (BLINK_END - BLINK_START) * progress;
         int secondsLeft = (int) Math.min(99, (ticksLeft + 19) / 20);
-        return new Pose(facing, angle % 360.0F, (elapsed % blink) < blink / 2.0F, secondsLeft);
+        return new Pose(facing, ringAngle(elapsed, progress), (elapsed % blink) < blink / 2.0F, secondsLeft, false);
+    }
+
+    /** How far the rings have turned after some ticks of the countdown, that far through it. */
+    private static float ringAngle(float elapsed, float progress) {
+        // The speed climbs linearly over the countdown, so the angle is its integral.
+        return (RING_SPEED_START * elapsed + (RING_SPEED_END - RING_SPEED_START) * progress * elapsed / 2.0F) % 360.0F;
     }
 
     /** The lit digits to draw over the countdown displays, placed like the bomb: the tens and the ones, or none. */

@@ -4,13 +4,17 @@ import dev.atomicbombs.detonation.BlastScale;
 import dev.atomicbombs.detonation.NukeSettings;
 import dev.atomicbombs.network.BlastEffectsPayload;
 import dev.atomicbombs.platform.Platform;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.phys.Vec3;
 
+/** What a blast does to the players near it: the flash, the shake, and being thrown. */
 public final class BlastEffects {
     private static final double FLASH_RADIUS = 260.0;
+    /** A throw at least this hard, in blocks per tick, knocks a flying player out of the air. */
+    private static final double KNOCK_OUT_OF_FLIGHT_SPEED = 0.5;
     /** Cosine of the half-angle inside which the fireball counts as "in view": about 70 degrees. */
     private static final double LOOK_THRESHOLD = 0.35;
     /** The flash still lights everything when the fireball itself is out of view or behind terrain. */
@@ -18,6 +22,19 @@ public final class BlastEffects {
     private static final float OCCLUDED_FLASH = 0.3F;
 
     private BlastEffects() {
+    }
+
+    /**
+     * Throws a player: added to how they are moving, and sent to them at once. Flying is no shelter: a hard enough throw
+     * knocks a creative player out of the air, and they are thrown like anyone else.
+     */
+    public static void fling(ServerPlayer player, Vec3 velocity) {
+        if (player.getAbilities().flying && velocity.length() > KNOCK_OUT_OF_FLIGHT_SPEED) {
+            player.getAbilities().flying = false;
+            player.onUpdateAbilities();
+        }
+        player.push(velocity.x, velocity.y, velocity.z);
+        player.connection.send(new ClientboundSetEntityMotionPacket(player));
     }
 
     public static void trigger(ServerLevel level, Vec3 center, NukeSettings settings) {

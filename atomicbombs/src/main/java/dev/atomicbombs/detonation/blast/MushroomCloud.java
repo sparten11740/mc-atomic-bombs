@@ -21,7 +21,6 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBundlePacket;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
-import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -602,13 +601,7 @@ public final class MushroomCloud {
                 // Bigger blasts throw harder, not just further: Sundial's slams players into whatever stands behind them.
                 double force = falloff * Math.pow(scale, PUSH_SCALING);
                 double push = 2.8 * force;
-                // Flying is no shelter: a creative player is knocked out of the air and thrown like anyone else.
-                if (player.getAbilities().flying && force > 0.2) {
-                    player.getAbilities().flying = false;
-                    player.onUpdateAbilities();
-                }
-                player.push(dx / horizontalDistance * push, 0.65 * force, dz / horizontalDistance * push);
-                player.connection.send(new ClientboundSetEntityMotionPacket(player));
+                BlastEffects.fling(player, new Vec3(dx / horizontalDistance * push, 0.65 * force, dz / horizontalDistance * push));
             }
         }
 

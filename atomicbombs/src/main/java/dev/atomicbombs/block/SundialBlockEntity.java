@@ -42,6 +42,11 @@ public final class SundialBlockEntity extends BlockEntity {
 
     /** Game time Sundial goes off at; 0 while it is safe. */
     private long detonatesAt;
+    /**
+     * Game time Gnomon went off at, while the bomb still stands, lit up by it, for the second before Sundial follows
+     * and takes it; 0 otherwise.
+     */
+    private long firedAt;
     /** How long the countdown runs once armed, however it is armed; only changed while safe. */
     private int countdownSeconds = MAX_COUNTDOWN_SECONDS;
     /** Whether any block of the bomb had a redstone signal when last told; only a signal arriving arms it. */
@@ -53,6 +58,11 @@ public final class SundialBlockEntity extends BlockEntity {
 
     public boolean isArmed() {
         return detonatesAt > 0;
+    }
+
+    /** Whether Gnomon has gone off and the bomb is standing out its last second. */
+    public boolean hasFired() {
+        return firedAt > 0;
     }
 
     /** Ticks left on the countdown at a game time; 0 while safe. */
@@ -71,7 +81,7 @@ public final class SundialBlockEntity extends BlockEntity {
 
     /** Sets how long the countdown will run; ignored while one is running. */
     public void setCountdownSeconds(int seconds) {
-        if (isArmed()) {
+        if (isArmed() || hasFired()) {
             return;
         }
         int clamped = Math.clamp(seconds, MIN_COUNTDOWN_SECONDS, MAX_COUNTDOWN_SECONDS);
@@ -82,7 +92,7 @@ public final class SundialBlockEntity extends BlockEntity {
     }
 
     public void arm(ServerLevel level) {
-        if (isArmed()) {
+        if (isArmed() || hasFired()) {
             return;
         }
         detonatesAt = level.getGameTime() + countdownTicks();
@@ -112,6 +122,13 @@ public final class SundialBlockEntity extends BlockEntity {
     }
 
     void serverTick(ServerLevel level) {
+        if (hasFired()) {
+            if (level.getGameTime() >= firedAt + SundialDetonation.SECONDARY_DELAY_TICKS) {
+                // Sundial follows Gnomon, and the bomb goes up with everything else; the blast is the rest of it.
+                level.setBlock(worldPosition, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
+            }
+            return;
+        }
         if (!isArmed()) {
             return;
         }
@@ -138,11 +155,11 @@ public final class SundialBlockEntity extends BlockEntity {
     }
 
     private void detonate(ServerLevel level) {
-        Vec3 center = center();
         detonatesAt = 0;
-        // The bomb goes up with everything else; the blast is the rest of it.
-        level.setBlock(worldPosition, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
-        SundialDetonation.detonate(level, center);
+        // Gnomon goes off inside it; the bomb stands, lit up, until Sundial follows (see serverTick).
+        firedAt = level.getGameTime();
+        sync();
+        SundialDetonation.detonate(level, center());
     }
 
     private Vec3 center() {
@@ -162,6 +179,7 @@ public final class SundialBlockEntity extends BlockEntity {
         super.saveAdditional(output);
         output.putLong("detonatesAt", detonatesAt);
         output.putInt("countdown", countdownSeconds);
+        output.putLong("firedAt", firedAt);
         output.putBoolean("powered", powered);
     }
 
@@ -170,6 +188,7 @@ public final class SundialBlockEntity extends BlockEntity {
         super.loadAdditional(input);
         detonatesAt = input.getLongOr("detonatesAt", 0L);
         countdownSeconds = Math.clamp(input.getIntOr("countdown", MAX_COUNTDOWN_SECONDS), MIN_COUNTDOWN_SECONDS, MAX_COUNTDOWN_SECONDS);
+        firedAt = input.getLongOr("firedAt", 0L);
         powered = input.getBooleanOr("powered", false);
     }
     *///?} else {
@@ -178,6 +197,7 @@ public final class SundialBlockEntity extends BlockEntity {
         super.saveAdditional(tag, registries);
         tag.putLong("detonatesAt", detonatesAt);
         tag.putInt("countdown", countdownSeconds);
+        tag.putLong("firedAt", firedAt);
         tag.putBoolean("powered", powered);
     }
 
@@ -187,6 +207,7 @@ public final class SundialBlockEntity extends BlockEntity {
         detonatesAt = tag.getLong("detonatesAt");
         countdownSeconds = tag.contains("countdown")
             ? Math.clamp(tag.getInt("countdown"), MIN_COUNTDOWN_SECONDS, MAX_COUNTDOWN_SECONDS) : MAX_COUNTDOWN_SECONDS;
+        firedAt = tag.getLong("firedAt");
         powered = tag.getBoolean("powered");
     }
     //?}

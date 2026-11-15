@@ -533,12 +533,16 @@ exportSeeker();
 //
 // Top-level groups: "ring_upper" and "ring_lower" are the rings that turn round the sphere when it is armed. Each
 // is written as a model of its own, centred on the model block (on the axis, at the ring's middle height), with a
-// "_lit" overlay of just its lamps, lit, drawn over it fullbright while they blink; everything else is the device.
+// "_lit" overlay of just its lamps, lit, drawn over it fullbright while they blink. The sphere, crown, hatch,
+// detonator and placards are the hull, written apart as sundial_hull since Gnomon bursts it first; everything else
+// is the device.
 const SUNDIAL_SOURCE = resolve(MOD_ROOT, "tools/sundial.bbmodel");
 const SUNDIAL_SHRINK = 0.25;
 const SUNDIAL_OFFSET = [0, 16, 0];
 const SUNDIAL_AXIS = [64, 64];
 const SUNDIAL_RINGS = ["ring_upper", "ring_lower"];
+// The groups that burst apart as Gnomon goes off: written as sundial_hull, which SundialRenderer stops drawing then.
+const SUNDIAL_HULL = ["sphere", "crown", "hatch", "detonator", "placards"];
 // Breaking and landing particles: the sphere's plating.
 const SUNDIAL_PARTICLE = "sundial_plate";
 // A countdown screen's face shows texture px u 1..15, v 2..14 of nuke_display, whose unlit "88" has its digits at
@@ -657,10 +661,11 @@ function exportSundial() {
   };
 
   const all = loadModel(SUNDIAL_SOURCE);
-  const bomb = all.filter(cube => !SUNDIAL_RINGS.includes(cube.group));
+  const bomb = all.filter(cube => !SUNDIAL_RINGS.includes(cube.group) && !SUNDIAL_HULL.includes(cube.group));
+  const hull = all.filter(cube => SUNDIAL_HULL.includes(cube.group));
   const shrink = cube => transform(cube, point =>
     point.map((value, axis) => (value - SUNDIAL_OFFSET[axis]) * SUNDIAL_SHRINK));
-  const count = write("sundial", bomb.map(shrink));
+  const count = write("sundial", bomb.map(shrink)) + write("sundial_hull", hull.map(shrink));
 
   // The countdown: for each digit place and digit, a model of that digit lit over every countdown_screen_* cube,
   // placed with the bomb and drawn fullbright by SundialRenderer while armed.
@@ -673,13 +678,14 @@ function exportSundial() {
     }
   }
 
-  // Each ring, centred on the model block: on the axis, at the middle of its height.
-  for (const group of SUNDIAL_RINGS) {
-    const ring = all.filter(cube => cube.group === group);
-    const middle = (Math.min(...ring.map(cube => cube.from[1])) + Math.max(...ring.map(cube => cube.to[1]))) / 2;
+  // Cubes centred on the model block: on the axis, at the middle of their height.
+  const centred = cubes => {
+    const middle = (Math.min(...cubes.map(cube => cube.from[1])) + Math.max(...cubes.map(cube => cube.to[1]))) / 2;
     const center = [SUNDIAL_AXIS[0], middle, SUNDIAL_AXIS[1]];
-    const pieces = ring.map(cube => transform(cube, point =>
-      point.map((value, axis) => 8 + (value - center[axis]) * SUNDIAL_SHRINK)));
+    return cubes.map(cube => transform(cube, point => point.map((value, axis) => 8 + (value - center[axis]) * SUNDIAL_SHRINK)));
+  };
+  for (const group of SUNDIAL_RINGS) {
+    const pieces = centred(all.filter(cube => cube.group === group));
     const name = `sundial_${group}`;
     write(name, pieces);
     // Its lamps on their own, lit and just enclosing the dark ones, to draw fullbright over the ring.
@@ -703,7 +709,8 @@ function exportSundial() {
     `${JSON.stringify({ textures: { particle: location(SUNDIAL_PARTICLE) } }, null, 2)}\n`);
   writeFileSync(resolve(blockstatesDir, "sundial.json"),
     `${JSON.stringify({ variants: { "": { model: "atomicbombs:block/sundial_particle" } } }, null, 2)}\n`);
-  console.log(`sundial: ${bomb.length} cubes as ${count} elements, ${SUNDIAL_RINGS.length} rings, inventory and particle models.`);
+  console.log(`sundial: ${bomb.length + hull.length} cubes as ${count} elements, the hull apart, ${SUNDIAL_RINGS.length} rings, `
+    + "inventory and particle models.");
 }
 
 exportSundial();

@@ -52,7 +52,9 @@ block is x 0..16, z 112..128, and the sphere stands on a vertical axis at x 64, 
 reach from -16 to 32 px, so the exporter writes everything shrunk to a quarter (`SUNDIAL_SHRINK`), and
 `SundialModels` scales it back up when drawing it at the anchor. It writes:
 
-- `sundial.json`: everything except the turning rings;
+- `sundial.json`: the frame, catwalks, console and countdown displays;
+- `sundial_hull.json`: the sphere and everything bolted to it, drawn apart since Gnomon bursts it in the second before
+  Sundial follows;
 - `sundial_ring_upper.json` and `sundial_ring_lower.json`, each centred on the axis at its height so the renderer can
   turn it, plus a `_lit` overlay of just its lamps, lit, drawn over it while they blink;
 - `sundial_countdown_tens_<n>.json` and `sundial_countdown_ones_<n>.json`: digit n lit over that place of every
@@ -60,20 +62,21 @@ reach from -16 to 32 px, so the exporter writes everything shrunk to a quarter (
 - `sundial_inventory.json` (the whole bomb at item size) and `sundial_particle.json` (the invisible block's breaking
   particles).
 
-Group names carry meaning: `ring_upper` and `ring_lower` are the rings that turn; everything else is static. Cube names
-starting `countdown_screen` mark the screens the countdown digits are laid over.
+Group names carry meaning: `ring_upper` and `ring_lower` are the rings that turn; `sphere`, `crown`, `hatch`,
+`detonator` and `placards` are the hull; everything else is the static device. Cube names starting `countdown_screen`
+mark the screens the countdown digits are laid over.
 
 ## Textures
 
 `generate_nuke_textures.mjs` writes the 16x16 block textures (casing, seams, steel, trefoil, hazard stripes, beacon
 lens, the ten countdown digit panels, the creative skin) and the GUI textures for the creative control panel. It also
 writes Sundial's plating, paint, hazard stripes, trefoil placards, rings, pipes and cables, its lit countdown digits,
-and the two glow sprites every blast's far-off cloud is drawn into the sky with
-(`textures/environment/celestial/sundial_*`), the tiling soot overcast and the dim sun of the sky after Sundial
-(`textures/environment/soot_*`; their `.mcmeta` files, which ask for smooth sampling, are written by hand), and the
-mod's replacement for the game's frost overlay (`assets/minecraft/textures/misc/powder_snow_outline.png`). The output is
-deterministic and seeded per texture, so regenerate freely; the textures are ordinary PNGs and can also just be painted
-by hand.
+the hull shards it bursts into (`textures/particle/hull_shard_*`), and the two glow sprites every blast's far-off cloud
+is drawn into the sky with (`textures/environment/celestial/sundial_*`), the tiling soot overcast and the dim sun of the
+sky after Sundial (`textures/environment/soot_*`; their `.mcmeta` files, which ask for smooth sampling, are written by
+hand), and the mod's replacement for the game's frost overlay
+(`assets/minecraft/textures/misc/powder_snow_outline.png`). The output is deterministic and seeded per texture, so
+regenerate freely; the textures are ordinary PNGs and can also just be painted by hand.
 
 ## Icon
 

@@ -29,7 +29,7 @@ public final class SundialDetonation {
     public static final NukeSettings BLAST =
         new NukeSettings(NukeSettings.SUNDIAL_YIELD, 1, true, true, NukeSettings.MAX_FALLOUT, true);
     /** Gnomon goes off first and sets off Sundial a second later. */
-    private static final int SECONDARY_DELAY_TICKS = 20;
+    public static final int SECONDARY_DELAY_TICKS = 20;
     /** Out to here the local blast's own flash reaches players, and the quake shakes them at full strength. */
     public static final double LOCAL_REACH = 2000.0;
     /** How fast the quake runs through the ground, in blocks per tick; SundialPanic throws what it passes at that pace. */
@@ -42,8 +42,8 @@ public final class SundialDetonation {
     private static final float FAR_FLASH = 0.35F;
     /** Gnomon's shake right under it, before Sundial's quake. */
     private static final float GNOMON_JOLT = 0.6F;
-    /** Gnomon's flash relative to Sundial's. */
-    private static final float GNOMON_FLASH = 0.6F;
+    /** Gnomon's flash relative to Sundial's: enough to light the sky, not so much that it washes out the burst. */
+    private static final float GNOMON_FLASH = 0.3F;
     private static final LevelTasks<Scheduled> SCHEDULED = LevelTasks.concurrent(Integer.MAX_VALUE);
 
     /** Something to do at a later game time. */
@@ -70,6 +70,7 @@ public final class SundialDetonation {
         stopSiren(level, center);
         // Gnomon: a crack and a flash that light the whole sky, and a jolt through the ground around it.
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y, center.z, 1, 0, 0, 0, 0);
+        GnomonBurst.start(level, center);
         for (ServerPlayer player : level.players()) {
             double distance = player.position().distanceTo(center);
             float jolt = distance < LOCAL_REACH ? GNOMON_JOLT * (float) (1.0 - distance / LOCAL_REACH) : 0.0F;

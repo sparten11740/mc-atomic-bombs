@@ -62,20 +62,28 @@ public final class SundialRenderer implements BlockEntityRenderer<SundialBlockEn
         SundialModels.faceAnchor(poseStack, state.pose);
         poseStack.pushPose();
         SundialModels.placeBomb(poseStack);
-        submitModel(poseStack, collector, SundialModels.BOMB, state.lightCoords);
+        boolean bursting = state.pose.bursting();
+        // While Gnomon bursts it the hull is gone, and its fireball lights up what is left.
+        submitModel(poseStack, collector, SundialModels.BOMB, bursting ? LightCoordsUtil.FULL_BRIGHT : state.lightCoords);
+        if (!bursting) {
+            submitModel(poseStack, collector, SundialModels.HULL, state.lightCoords);
+        }
         for (Identifier digit : SundialModels.countdownDigits(state.pose)) {
             submitModel(poseStack, collector, digit, LightCoordsUtil.FULL_BRIGHT);
         }
         poseStack.popPose();
-        boolean lit = state.pose.lampsLit();
-        for (SundialModels.Ring ring : SundialModels.RINGS) {
-            poseStack.pushPose();
-            SundialModels.placeRing(poseStack, ring, state.pose);
-            submitModel(poseStack, collector, ring.model(), state.lightCoords);
-            if (lit) {
-                submitModel(poseStack, collector, ring.litModel(), LightCoordsUtil.FULL_BRIGHT);
+        // The rings go with the hull.
+        if (!bursting) {
+            boolean lit = state.pose.lampsLit();
+            for (SundialModels.Ring ring : SundialModels.RINGS) {
+                poseStack.pushPose();
+                SundialModels.placeRing(poseStack, ring, state.pose);
+                submitModel(poseStack, collector, ring.model(), state.lightCoords);
+                if (lit) {
+                    submitModel(poseStack, collector, ring.litModel(), LightCoordsUtil.FULL_BRIGHT);
+                }
+                poseStack.popPose();
             }
-            poseStack.popPose();
         }
         poseStack.popPose();
     }

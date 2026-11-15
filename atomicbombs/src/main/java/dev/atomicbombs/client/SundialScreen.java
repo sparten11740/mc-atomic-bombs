@@ -115,9 +115,10 @@ public final class SundialScreen extends PanelScreen {
         return minecraft.level != null && minecraft.level.getBlockEntity(anchor) instanceof SundialBlockEntity entity ? entity : null;
     }
 
+    /** Counting down, or going off: Gnomon's last second counts as armed, at T-0. */
     private boolean armed() {
         SundialBlockEntity entity = entity();
-        return entity != null && entity.isArmed();
+        return entity != null && (entity.isArmed() || entity.hasFired());
     }
 
     private long remainingSeconds() {

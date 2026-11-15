@@ -23,5 +23,7 @@ public final class ClientParticles {
         providers.accept(ModParticles.NUKE_WILSON.get(), sprites -> new NukeCloudParticle.Provider(sprites, NukeCloudParticle.Kind.WILSON));
         providers.accept(ModParticles.NUKE_STEAM.get(), sprites -> new NukeCloudParticle.Provider(sprites, NukeCloudParticle.Kind.STEAM));
         providers.accept(ModParticles.NUKE_EMBER.get(), sprites -> new NukeCloudParticle.Provider(sprites, NukeCloudParticle.Kind.EMBER));
+        providers.accept(ModParticles.NUKE_FIREBALL.get(), sprites -> new NukeCloudParticle.Provider(sprites, NukeCloudParticle.Kind.FIREBALL));
+        providers.accept(ModParticles.HULL_SHARD.get(), ShrapnelParticle.Provider::new);
     }
 }

@@ -46,7 +46,12 @@ public final class NukeCloudParticle extends TextureSheetParticle {
         /** Steam and spray: the water around ground zero boiling off, the spray column of an underwater burst. */
         STEAM,
         /** Embers: small glowing motes drifting up from the molten crater floor for minutes afterwards. */
-        EMBER
+        EMBER,
+        /**
+         * A short, fierce burst of fire: Gnomon's fireball boiling out of Sundial in the second before Sundial follows.
+         * Thrown out fast, it brakes hard, swells and cools from white-hot within a couple of seconds.
+         */
+        FIREBALL
     }
 
     private record Look(
@@ -59,6 +64,9 @@ public final class NukeCloudParticle extends TextureSheetParticle {
                 case SMOKE -> new Look(420 + random.nextInt(340), 3.8F + random.nextFloat() * 3.0F, 0.9F, 0.86F,
                     0.025F, 0.55F, 0.985F, 0.989F, 0.30F + random.nextFloat() * 0.32F);
                 // The fire lives 13-18 s so the red afterglow lingers in the lower cloud long after the flash.
+                // Pops in at once and swells fast, so a fireball built of them boils within the second it has.
+                case FIREBALL -> new Look(24 + random.nextInt(20), 1.6F + random.nextFloat() * 2.2F, 1.6F, 1.0F,
+                    0.04F, 0.55F, 0.92F, 0.93F, 0.0F);
                 case FIRE -> new Look(260 + random.nextInt(100), 2.4F + random.nextFloat() * 2.0F, 0.9F, 0.95F,
                     0.06F, 0.60F, 0.985F, 0.996F, 0.0F);
                 case WAVE -> new Look(40 + random.nextInt(20), 3.5F + random.nextFloat() * 2.0F, 1.2F, 0.88F,
@@ -145,7 +153,7 @@ public final class NukeCloudParticle extends TextureSheetParticle {
         alpha = look.peakAlpha() * fadeIn * fadeOut;
 
         switch (kind) {
-            case FIRE -> {
+            case FIRE, FIREBALL -> {
                 // White-hot -> orange in the first 12% of life, then a long slide through deep red that only
                 // chokes into soot over the last 20%. The red stage is where the cloud looks most threatening.
                 if (t < 0.12F) {
@@ -204,13 +212,13 @@ public final class NukeCloudParticle extends TextureSheetParticle {
     @Override
     //? if >=26.1 {
     /*protected int getLightCoords(float partialTick) {
-        if ((kind == Kind.FIRE && age < lifetime * 0.8F) || (kind == Kind.EMBER && age < lifetime * 0.7F)) {
+        if (((kind == Kind.FIRE || kind == Kind.FIREBALL) && age < lifetime * 0.8F) || (kind == Kind.EMBER && age < lifetime * 0.7F)) {
             return LightCoordsUtil.FULL_BRIGHT;
         }
         int light = super.getLightCoords(partialTick);
     *///?} else {
     protected int getLightColor(float partialTick) {
-        if ((kind == Kind.FIRE && age < lifetime * 0.8F) || (kind == Kind.EMBER && age < lifetime * 0.7F)) {
+        if (((kind == Kind.FIRE || kind == Kind.FIREBALL) && age < lifetime * 0.8F) || (kind == Kind.EMBER && age < lifetime * 0.7F)) {
             return LightTexture.FULL_BRIGHT;
         }
         int light = super.getLightColor(partialTick);

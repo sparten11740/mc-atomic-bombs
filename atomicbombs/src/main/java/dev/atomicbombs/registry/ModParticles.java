@@ -67,6 +67,18 @@ public final class ModParticles {
         "nuke_ember",
         ModParticles::simple
     );
+    /** Gnomon's fireball boiling out of Sundial's hull. */
+    public static final Registered<ParticleType<?>, SimpleParticleType> NUKE_FIREBALL = Platform.register(
+        Registries.PARTICLE_TYPE,
+        "nuke_fireball",
+        ModParticles::simple
+    );
+    /** A shard of Sundial's hull, flung out glowing as Gnomon goes off inside it. */
+    public static final Registered<ParticleType<?>, SimpleParticleType> HULL_SHARD = Platform.register(
+        Registries.PARTICLE_TYPE,
+        "hull_shard",
+        ModParticles::simple
+    );
 
     private ModParticles() {
     }
