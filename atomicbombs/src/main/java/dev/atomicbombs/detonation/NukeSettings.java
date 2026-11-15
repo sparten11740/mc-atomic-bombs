@@ -27,10 +27,7 @@ public record NukeSettings(double yield, int fuseSeconds, boolean fires, boolean
     public static final int MIN_FUSE = 1;
     public static final int MAX_FUSE = 60;
     public static final int MAX_FALLOUT = 10;
-    /**
-     * The regular Fat Man. Its yield is as big as a bomb gets while its crater is still dug outward as a wave: a bowl
-     * of 78 blocks' radius, where CraterDestruction cuts one of 80 or more out of the ground at once.
-     */
+    /** The regular Fat Man: a crater bowl of 78 blocks' radius. */
     public static final NukeSettings DEFAULT = new NukeSettings(1.3, 10, true, true, 4, true);
 
     public static final StreamCodec<RegistryFriendlyByteBuf, NukeSettings> STREAM_CODEC = StreamCodec.composite(

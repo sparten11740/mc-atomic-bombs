@@ -45,9 +45,10 @@ import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 
 /**
- * Digs the crater over several ticks as an expanding wave from ground zero, raises a rim of displaced terrain
- * around it and fuses sand into glass: the bowl's surface, the rim and a fading ring beyond it, the way desert
- * tests left trinitite behind.
+ * Tears the crater's bowl out of the ground in a moment, then raises a rim of displaced terrain around it as a wave
+ * running outward and fuses sand into glass: the bowl's surface, the rim and a fading ring beyond it, the way desert
+ * tests left trinitite behind. The bowl is cut straight out of the chunk sections, a few chunks per tick nearest
+ * first: digging it block by block along the wave took several seconds even for a Fat Man.
  */
 public final class CraterDestruction {
     // Sizes for yield 1.0; everything scales with NukeSettings.yield.
@@ -62,27 +63,21 @@ public final class CraterDestruction {
     private static final int SCORCH_WIDTH = 28;
     private static final int DEPTH = BlastScale.CRATER_DEPTH;
     private static final int UPWARD_HEIGHT = 36;
-    private static final int BLOCK_CHECKS_PER_TICK = 8192;
-    private static final int BLOCK_REMOVALS_PER_TICK = 4096;
+    /** Columns looked at and blocks changed per tick at most by the wave of rim, glass and scorch. */
+    private static final int BLOCK_CHECKS_PER_TICK = 32_768;
+    private static final int BLOCK_CHANGES_PER_TICK = 16_384;
+    /** Ticks the wave takes to run out to the edge of the scorch. */
     private static final int WAVE_TICKS = 20;
     /** How long a crater waits for its ground to load, and how often it looks. */
     private static final int MAX_FOOTPRINT_WAIT_TICKS = 20 * 30;
     private static final int FOOTPRINT_CHECK_TICKS = 10;
-    /**
-     * Craters at least this wide are not dug block by block along the wave; the bowl is cut out of the chunk
-     * sections directly, a few chunks per tick nearest first (a yield-3 crater is ten million blocks, which the
-     * animated path would take minutes over). The rim and glass still follow as a wave, with a bigger block budget.
-     * The regular Fat Man (NukeSettings.DEFAULT) is sized to stay just short of it.
-     */
-    private static final int INSTANT_RADIUS = 80;
-    private static final int INSTANT_BUDGET_MULTIPLIER = 4;
-    /** Chunks cut per tick at most; the time budget usually stops it sooner. */
-    private static final int INSTANT_CHUNKS_PER_TICK = 24;
+    /** Bowl chunks cut per tick at most; the time budget usually stops it sooner. */
+    private static final int BOWL_CHUNKS_PER_TICK = 24;
     /**
      * A cut chunk is resent this many ticks later, once the light engine has caught up on it, so players get it
      * with settled light in one packet instead of a dark chunk followed by a stream of light updates.
      */
-    private static final int INSTANT_RESEND_DELAY_TICKS = 4;
+    private static final int RESEND_DELAY_TICKS = 4;
     // Ground zero is molten: magma covers most of the floor at the centre and thins out toward half the radius,
     // with a few lava pools in the deepest part. Shares are per thousand floor blocks.
     private static final double MAGMA_EXTENT = 0.5;
@@ -92,12 +87,6 @@ public final class CraterDestruction {
     /** Wall time per tick, whatever the crater size: larger craters get more blocks per tick, never more time. */
     private static final long WORK_BUDGET_NANOS = 15_000_000L;
     private static final int UPDATE_FLAGS = Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS;
-    /**
-     * Inside the bowl a removed block's neighbours are removed too, a tick or two later, so telling them about it
-     * is wasted work. Only the bowl's outer wall and each column's top block notify their neighbours, so the
-     * terrain around the crater (water, sand, torches on the edge) still reacts.
-     */
-    private static final int INTERIOR_FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
     private static final Logger LOGGER = LogUtils.getLogger();
     /**
      * Columns around ground zero, nearest first, each packed as two signed 16-bit offsets. One table serves every
@@ -224,17 +213,15 @@ public final class CraterDestruction {
         private final double waveBlocksPerTick;
         private final int[] columns;
         private final int columnCount;
-        private final boolean instant;
-        /** Instant craters: the chunks the bowl spans, nearest first, and how many have been cut so far. */
+        /** The chunks the bowl spans, nearest first, and how many have been cut so far. */
         private final long[] bowlChunks;
         private int bowlChunkIndex;
         private final ArrayDeque<PendingResend> pendingResends = new ArrayDeque<>();
         private final Vec3 fireball;
+        /** The first column of the wave, the rim's innermost, and how far it has got. */
+        private final int firstWaveColumn;
         private int columnIndex;
         private int waveTicks;
-        private int y = Integer.MAX_VALUE;
-        /** The y the current column started at; its first block is the top of the cut and updates neighbours. */
-        private int columnTop;
         private final Stats stats = new Stats();
         private int footprintTicks;
         private boolean footprintLoaded;
@@ -252,18 +239,18 @@ public final class CraterDestruction {
             tag.putInt("bowlChunk", bowlChunkIndex);
             tag.putInt("column", columnIndex);
             tag.putInt("waveTicks", waveTicks);
-            tag.putInt("y", y);
-            tag.putInt("columnTop", columnTop);
             return tag;
         }
 
+        /**
+         * A crater saved while its bowl was still being dug block by block (before 0.3.0-alpha.90) has its bowl cut
+         * afresh, and its wave resumes at the rim at the earliest.
+         */
         private static Crater load(CompoundTag tag) {
             Crater crater = new Crater(BlockPos.of(Nbt.getLong(tag, "center")), NukeSettings.load(Nbt.getCompound(tag, "settings")));
             crater.bowlChunkIndex = Mth.clamp(Nbt.getInt(tag, "bowlChunk"), 0, crater.bowlChunks.length);
-            crater.columnIndex = Mth.clamp(Nbt.getInt(tag, "column"), 0, crater.columnCount);
+            crater.columnIndex = Mth.clamp(Nbt.getInt(tag, "column"), crater.firstWaveColumn, crater.columnCount);
             crater.waveTicks = Nbt.getInt(tag, "waveTicks");
-            crater.y = Nbt.getInt(tag, "y");
-            crater.columnTop = Nbt.getInt(tag, "columnTop");
             return crater;
         }
 
@@ -279,10 +266,9 @@ public final class CraterDestruction {
             this.waveBlocksPerTick = scorchRadius / (double) WAVE_TICKS;
             this.columns = columnOrder(scorchRadius);
             this.columnCount = countWithin(columns, scorchRadius);
-            this.instant = radius >= INSTANT_RADIUS;
-            this.bowlChunks = instant ? chunksNearestFirst(center, radius) : new long[0];
-            // An instant crater's bowl is cut chunk by chunk; the sweep starts at the first column past it.
-            this.columnIndex = instant ? countWithin(columns, radius) : 0;
+            this.bowlChunks = chunksNearestFirst(center, radius);
+            this.firstWaveColumn = countWithin(columns, radius);
+            this.columnIndex = firstWaveColumn;
             // The fireball is taken to hang about one crater radius up, which keeps the burn shadows compact.
             this.fireball = Vec3.atCenterOf(center).add(0, Math.max(20.0, radius), 0);
         }
@@ -367,17 +353,14 @@ public final class CraterDestruction {
         private boolean advance(ServerLevel level) {
             long deadline = System.nanoTime() + WORK_BUDGET_NANOS;
             if (bowlChunkIndex < bowlChunks.length) {
-                digInstant(level, deadline);
+                cutBowl(level, deadline);
             }
             resendCutChunks(level);
-            int multiplier = instant ? INSTANT_BUDGET_MULTIPLIER : 1;
-            // The sweep has to reach the scorch ring, the outermost columns in the list, or the task never ends.
+            // The wave has to reach the scorch ring, the outermost columns in the list, or the task never ends.
             double waveRadius = Math.min(scorchRadius, ++waveTicks * waveBlocksPerTick);
             int checked = 0;
             int changed = 0;
-            while (columnIndex < columnCount
-                && checked < BLOCK_CHECKS_PER_TICK * multiplier
-                && changed < BLOCK_REMOVALS_PER_TICK * multiplier) {
+            while (columnIndex < columnCount && checked < BLOCK_CHECKS_PER_TICK && changed < BLOCK_CHANGES_PER_TICK) {
                 if ((checked & 63) == 0 && System.nanoTime() >= deadline) {
                     break;
                 }
@@ -385,80 +368,26 @@ public final class CraterDestruction {
                 if (column.distanceSquared() > waveRadius * waveRadius) {
                     break;
                 }
-                // Columns are nearest first, so the bands come in order: bowl, then rim, then glass and scorch.
+                // Columns are nearest first, from just past the bowl: the rim, then the glass and scorch.
                 if (column.distanceSquared() > rimRadius * rimRadius) {
                     changed += glazeOrScorch(level, column);
-                    columnIndex++;
                     checked += 8;
-                } else if (column.distanceSquared() > radius * radius) {
-                    if (changed + 6 > BLOCK_REMOVALS_PER_TICK * multiplier) {
+                } else {
+                    if (changed + 6 > BLOCK_CHANGES_PER_TICK) {
                         break;
                     }
                     int raised = raiseRim(level, column);
                     changed += raised;
                     stats.rimBlocks += raised;
-                    columnIndex++;
-                    checked++;
-                } else {
-                    changed += digStep(level, column);
                     checked++;
                 }
+                columnIndex++;
             }
             if (waveTicks % 200 == 0 && columnIndex < columnCount) {
                 LOGGER.debug("Nuke crater at {} progress: {} / {} columns, {} blocks removed",
                     center, columnIndex, columnCount, stats.removedBlocks);
             }
             return columnIndex == columnCount && bowlChunkIndex == bowlChunks.length && pendingResends.isEmpty();
-        }
-
-        /**
-         * One step down the bowl column being dug: removes the block at the cursor, or once the column is through
-         * to the bottom, dresses the new floor and moves on to the next column. Returns the blocks changed.
-         */
-        private int digStep(ServerLevel level, Column column) {
-            int columnX = center.getX() + column.dx();
-            int columnZ = center.getZ() + column.dz();
-            if (y == Integer.MAX_VALUE) {
-                y = cutTop(column.distanceSquared());
-                columnTop = y;
-            }
-            int bottom = cutBottom(column.distanceSquared());
-            if (y < bottom) {
-                wakeEdgeFluids(level, columnX, columnZ, columnTop, bottom);
-                // The block now forming the bowl's surface turns molten near ground zero or fuses if it is sand.
-                int dressed = dressFloor(level, new BlockPos(columnX, y, columnZ), column.distanceSquared());
-                columnIndex++;
-                y = Integer.MAX_VALUE;
-                return dressed;
-            }
-            int cleared = clearBlock(level, new BlockPos(columnX, y, columnZ), column);
-            y--;
-            return cleared;
-        }
-
-        /** Digs one block out of the bowl; returns 1 if it changed. */
-        private int clearBlock(ServerLevel level, BlockPos pos, Column column) {
-            if (!WorldBounds.contains(level, pos)) {
-                return 0;
-            }
-            if (!level.isLoaded(pos)) {
-                stats.unloadedPositions++;
-                return 0;
-            }
-            BlockState state = level.getBlockState(pos);
-            if (state.isAir()) {
-                return 0;
-            }
-            if (state.getDestroySpeed(level, pos) < 0) {
-                stats.unbreakableBlocks++;
-                return 0;
-            }
-            boolean wall = pos.getY() == columnTop || column.distanceSquared() > (radius - 2) * (radius - 2);
-            if (!level.setBlock(pos, Blocks.AIR.defaultBlockState(), wall ? UPDATE_FLAGS : INTERIOR_FLAGS)) {
-                return 0;
-            }
-            stats.removedBlocks++;
-            return 1;
         }
 
         private record PendingResend(LevelChunk chunk, int dueTick) {
@@ -483,8 +412,8 @@ public final class CraterDestruction {
          * (sky light then floods down the air on its own), and the chunk is queued to be resent whole, which is far
          * smaller than millions of single block updates.
          */
-        private void digInstant(ServerLevel level, long deadline) {
-            for (int cut = 0; cut < INSTANT_CHUNKS_PER_TICK && bowlChunkIndex < bowlChunks.length; cut++) {
+        private void cutBowl(ServerLevel level, long deadline) {
+            for (int cut = 0; cut < BOWL_CHUNKS_PER_TICK && bowlChunkIndex < bowlChunks.length; cut++) {
                 if (cut > 0 && System.nanoTime() >= deadline) {
                     break;
                 }
@@ -514,7 +443,7 @@ public final class CraterDestruction {
             if (!changed) {
                 return;
             }
-            pendingResends.add(new PendingResend(chunk, waveTicks + INSTANT_RESEND_DELAY_TICKS));
+            pendingResends.add(new PendingResend(chunk, waveTicks + RESEND_DELAY_TICKS));
             chunk.setUnsaved(true);
             refresh(level, chunk, lightChecks);
         }
@@ -827,19 +756,10 @@ public final class CraterDestruction {
             return 0;
         }
 
-        /** Applies {@link #floorDressing} to a finished column's floor block through the normal block API. */
-        private int dressFloor(ServerLevel level, BlockPos pos, int distanceSquared) {
-            if (!WorldBounds.containsLoaded(level, pos)) {
-                return 0;
-            }
-            BlockState dressed = floorDressing(level.getBlockState(pos), pos, distanceSquared, level);
-            return dressed != null && level.setBlock(pos, dressed, UPDATE_FLAGS) ? 1 : 0;
-        }
-
         /**
          * What the bowl's surface block becomes: lava in a few places at the very bottom, magma over much of the
-         * centre thinning outward, glass where it was sand, otherwise unchanged (null). Deterministic per position
-         * so the instant and animated paths agree.
+         * centre thinning outward, glass where it was sand, otherwise unchanged (null). Deterministic per position,
+         * so a chunk cut again after a reload comes out the same.
          */
         private BlockState floorDressing(BlockState floor, BlockPos pos, int distanceSquared, ServerLevel level) {
             if (floor.isAir() || !floor.getFluidState().isEmpty() || floor.getDestroySpeed(level, pos) < 0 || floor.hasBlockEntity()) {

@@ -24,9 +24,9 @@ A flash, a blast wave that throws dust across the landscape, a fireball that cli
 lightning in the stem. Caught inside the fireball, the world drowns in fire as the flash clears, white-hot, then
 orange and deep red, tongues of flame streaming past, before the dust closes in. The countdown is only the beginning:
 
-- **Crater:** a bowl over 150 blocks across is torn out of the ground, outward from ground zero, with a raised rim,
-  sand fused to glass and magma and lava at its heart. Water in the way boils off like land; lakes and the sea then
-  pour back in over the crater's sides.
+- **Crater:** a bowl over 150 blocks across is torn out of the ground, with a raised rim, sand fused to glass and
+  magma and lava at its heart. Water in the way boils off like land; lakes and the sea then pour back in over the
+  crater's sides.
 - **Fires:** the thermal pulse sets forests and grass alight out to 117 blocks and leaves burn shadows behind.
 - **Black rain:** the sky darkens under the cloud and a storm of black rain follows.
 - **Fallout:** a Geiger counter keeps ticking for minutes afterwards, and lingering means radiation sickness.
