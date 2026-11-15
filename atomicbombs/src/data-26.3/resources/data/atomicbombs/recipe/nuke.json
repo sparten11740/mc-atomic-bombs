@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "C": "atomicbombs:plutonium_core",
+    "I": "minecraft:iron_block",
+    "T": "minecraft:tnt"
+  },
+  "pattern": [
+    "ITI",
+    "TCT",
+    "ITI"
+  ],
+  "result": {
+    "count": 1,
+    "id": "atomicbombs:nuke"
+  }
+}

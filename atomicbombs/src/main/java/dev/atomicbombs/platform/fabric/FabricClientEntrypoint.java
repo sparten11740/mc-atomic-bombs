@@ -17,7 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.model.loading.v1.ExtraModelKey;
 import net.fabricmc.fabric.api.client.model.loading.v1.SimpleUnbakedExtraModel;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.renderer.block.model.BlockStateModel;
 *///?} else {
 import net.minecraft.client.resources.model.BakedModel;
 //?}

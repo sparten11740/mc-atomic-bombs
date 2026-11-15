@@ -8,6 +8,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+//? if >=1.21.2
+/*import java.util.Set;*/
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
@@ -20,6 +23,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.level.ItemLike;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModList;
@@ -101,5 +107,14 @@ final class NeoForgePlatform implements Platform.Services {
     @Override
     public boolean isFlammable(BlockState state, ServerLevel level, BlockPos pos, Direction face) {
         return state.isFlammable(level, pos, face);
+    }
+
+    @Override
+    public <T extends BlockEntity> BlockEntityType<T> blockEntityType(BiFunction<BlockPos, BlockState, T> factory, Block block) {
+        //? if >=1.21.2 {
+        /*return new BlockEntityType<>(factory::apply, Set.of(block));
+        *///?} else {
+        return BlockEntityType.Builder.of(factory::apply, block).build(null);
+        //?}
     }
 }

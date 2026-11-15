@@ -161,15 +161,20 @@ Big cannon instead? See the [Create Big Cannons add-on](../atomicbombs-cbc/READM
 ## Requirements
 
 - Minecraft 1.21.1 with NeoForge 21.1.248+, or with Fabric Loader 0.16.14+ and Fabric API. Supplementaries is optional.
-- Minecraft 26.2 with NeoForge 26.2.0.93+, or with Fabric Loader 0.18.4+ and Fabric API. Supplementaries has no 26.2
-  release yet, so the cannon support is left out of these builds.
+- Minecraft 1.21.11 with NeoForge 21.11.48+, or with Fabric Loader 0.17.3+ and Fabric API.
+- Minecraft 26.1.2 with NeoForge 26.1.2.124+, or with Fabric Loader 0.18.4+ and Fabric API.
+- Minecraft 26.2 with NeoForge 26.2.0.93+, or with Fabric Loader 0.18.4+ and Fabric API.
+- Minecraft 26.3 with NeoForge 26.3.0.101+, or with Fabric Loader 0.19.3+ and Fabric API.
+
+Supplementaries has no release for 1.21.11 or 26.x yet, so the cannon support is left out of those builds.
 
 ## Development
 
+Each Minecraft version and loader runs from its own build, `<minecraft>-<loader>` (1.21.1, 1.21.11, 26.1.2, 26.2 or
+26.3, with neoforge or fabric):
+
 ```sh
 ./gradlew :atomicbombs:1.21.1-neoforge:runClient
-./gradlew :atomicbombs:1.21.1-fabric:runClient
-./gradlew :atomicbombs:26.2-neoforge:runClient
 ./gradlew :atomicbombs:26.2-fabric:runClient
 ```
 

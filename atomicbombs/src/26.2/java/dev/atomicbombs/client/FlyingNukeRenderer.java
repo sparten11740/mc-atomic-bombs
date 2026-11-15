@@ -6,12 +6,15 @@ import dev.atomicbombs.AtomicBombs;
 import dev.atomicbombs.compat.supplementaries.FlyingNuke;
 import dev.atomicbombs.platform.ClientPlatform;
 import dev.atomicbombs.registry.ModBlocks;
+//? if >=26.1
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+//? if >=26.1
 import net.minecraft.client.renderer.block.BlockModelRenderState;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+//? if >=26.1
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -20,6 +23,7 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+//? if >=26.1
 import net.minecraft.util.RandomSource;
 
 /**
@@ -34,9 +38,11 @@ public final class FlyingNukeRenderer extends EntityRenderer<FlyingNuke, FlyingN
     public static final List<Identifier> MODELS = List.of(REGULAR, CREATIVE);
     private static final float ROLL_DEGREES_PER_TICK = 3.0F;
 
+    //? if >=26.1 {
     /** The model has a single variant; this only satisfies the call that picks one. */
     private final RandomSource random = RandomSource.create();
     private final List<BlockStateModelPart> parts = new ArrayList<>();
+    //?}
 
     public FlyingNukeRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -80,10 +86,15 @@ public final class FlyingNukeRenderer extends EntityRenderer<FlyingNuke, FlyingN
             // put that middle on the entity.
             poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
             poseStack.translate(-0.5, -0.5, -0.5);
+            //? if >=26.1 {
             parts.clear();
             model.collectParts(random, parts);
             collector.submitBlockModel(poseStack, Sheets.cutoutBlockItemSheet(), List.copyOf(parts), BlockModelRenderState.EMPTY_TINTS,
                 state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
+            //?} else {
+            /*collector.submitBlockModel(poseStack, Sheets.cutoutBlockSheet(), model, 1.0F, 1.0F, 1.0F, state.lightCoords, OverlayTexture.NO_OVERLAY,
+                state.outlineColor);
+            *///?}
             poseStack.popPose();
         }
         super.submit(state, poseStack, collector, camera);

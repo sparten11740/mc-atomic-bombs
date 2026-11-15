@@ -41,16 +41,16 @@ java {
 sourceSets.main {
     // The other loader's half of the mod (its entry points, event wiring and mixins) is left out of this build.
     java.exclude("dev/atomicbombs/platform/fabric/**")
-    // What differs too much between Minecraft versions for inline conditions (mixins, renderers): one copy per range.
-    java.srcDir(treeDir.resolve("src/${prop("version_sources")}/java"))
-    resources.srcDir(treeDir.resolve("src/${prop("version_sources")}/resources"))
-    // Data in a format that changed between versions (recipes): one copy per format, which a range of versions reads.
+    // Data in a format that changed between versions (recipes and the advancements that unlock them): one copy per
+    // format, which a range of versions reads.
     resources.srcDir(treeDir.resolve("src/data-${prop("data_sources")}/resources"))
     if (!withSupplementaries) {
         java.exclude("dev/atomicbombs/compat/supplementaries/SupplementariesCompat.java")
         java.exclude("dev/atomicbombs/platform/neoforge/SupplementariesHook.java")
     }
 }
+// What differs too much between Minecraft versions to share across all of them (mixins, renderers): one tree per range.
+apply(from = treeDir.resolve("version-sources.gradle.kts"))
 
 repositories {
     maven("https://api.modrinth.com/maven") {

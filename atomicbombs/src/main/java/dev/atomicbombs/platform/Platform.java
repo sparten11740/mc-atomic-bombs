@@ -1,6 +1,7 @@
 package dev.atomicbombs.platform;
 
 import java.nio.file.Path;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
@@ -12,6 +13,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.level.ItemLike;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -34,6 +38,8 @@ public final class Platform {
         void sendToPlayer(ServerPlayer player, CustomPacketPayload payload);
 
         boolean isFlammable(BlockState state, ServerLevel level, BlockPos pos, Direction face);
+
+        <T extends BlockEntity> BlockEntityType<T> blockEntityType(BiFunction<BlockPos, BlockState, T> factory, Block block);
     }
 
     private static Services services;
@@ -87,5 +93,13 @@ public final class Platform {
     /** Whether fire can burn the block from that side. NeoForge lets blocks answer per side; Fabric does not. */
     public static boolean isFlammable(BlockState state, ServerLevel level, BlockPos pos, Direction face) {
         return services().isFlammable(state, level, pos, face);
+    }
+
+    /**
+     * A block entity type for one block. From 1.21.2 the game makes one with a constructor it keeps private until
+     * 26.2: NeoForge opens it up, and on Fabric, Fabric API builds the type instead.
+     */
+    public static <T extends BlockEntity> BlockEntityType<T> blockEntityType(BiFunction<BlockPos, BlockState, T> factory, Block block) {
+        return services().blockEntityType(factory, block);
     }
 }

@@ -4,7 +4,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 //? if >=1.21.5 {
 /*import javax.annotation.Nullable;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.renderer.block.model.BlockStateModel;
 *///?} else {
 import net.minecraft.client.resources.model.BakedModel;
 //?}

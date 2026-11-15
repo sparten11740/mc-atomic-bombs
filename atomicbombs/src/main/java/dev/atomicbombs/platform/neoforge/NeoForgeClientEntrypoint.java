@@ -24,7 +24,7 @@ import org.joml.Vector3f;
 //? if >=1.21.5 {
 /*import java.util.HashMap;
 import java.util.Map;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.renderer.block.model.BlockStateModel;
 import net.neoforged.neoforge.client.model.standalone.SimpleUnbakedStandaloneModel;
 import net.neoforged.neoforge.client.model.standalone.StandaloneModelKey;
 *///?} else {

@@ -1,5 +1,6 @@
 package dev.atomicbombs.block;
 
+//? if <26.3
 import com.mojang.serialization.MapCodec;
 import dev.atomicbombs.detonation.BlastChunks;
 import dev.atomicbombs.detonation.NukeDetonation;
@@ -61,6 +62,8 @@ import net.minecraft.world.level.redstone.Orientation;
 *///?}
 
 public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWaterloggedBlock {
+    // 26.3 does away with block codecs.
+    //? if <26.3
     public static final MapCodec<NukeBlock> CODEC = simpleCodec(NukeBlock::new);
     public static final IntegerProperty SEGMENT = IntegerProperty.create("segment", 0, 3);
     public static final BooleanProperty RIGHT = BooleanProperty.create("right");
@@ -104,10 +107,12 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
             .setValue(WATERLOGGED, false));
     }
 
+    //? if <26.3 {
     @Override
     protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
         return CODEC;
     }
+    //?}
 
     @Nullable
     @Override
@@ -266,7 +271,13 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
     // NeoForge's hook for something setting the block alight; Fabric has none.
     //? if neoforge {
     @Override
-    //? if >=26.2 {
+    //? if >=26.3 {
+    /*public boolean onCaughtFire(BlockState state, Level level, BlockPos pos, @Nullable Direction face, @Nullable LivingEntity igniter,
+        ItemStack igniterItem) {
+        ignite(level, pos, state);
+        return true;
+    }
+    *///?} else if >=1.21.11 {
     /*public boolean onCaughtFire(BlockState state, Level level, BlockPos pos, @Nullable Direction face, @Nullable LivingEntity igniter) {
         ignite(level, pos, state);
         return true;

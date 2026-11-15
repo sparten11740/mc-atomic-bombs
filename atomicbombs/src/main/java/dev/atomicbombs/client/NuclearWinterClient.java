@@ -17,8 +17,8 @@ import org.joml.Vector3f;
 /**
  * What the nuclear winter looks and sounds like (see {@link NuclearWinter}): ash drifting down with the snow, a grey
  * haze that closes in on every side, an endless wind, and with each day that passes a count of the days without the
- * sun. The sky itself is {@link SootSkyClient}'s. On 26.x the fog, clouds and light follow the winter through the
- * environment attributes; on 1.21.1, which has none, the lightmap and fog colour hooks darken the world instead.
+ * sun. The sky itself is {@link SootSkyClient}'s. From 1.21.11 the fog, clouds and light follow the winter through
+ * the environment attributes; on 1.21.1, which has none, the lightmap and fog colour hooks darken the world instead.
  */
 public final class NuclearWinterClient {
     /** How close the haze closes in, in blocks, at full strength. */
@@ -28,8 +28,8 @@ public final class NuclearWinterClient {
     private static final int DAY_TICKS = 24000;
     /** How long the day count stays on screen. */
     private static final int DAY_TEXT_TICKS = 100;
-    //? if <26.1 {
-    /** How far the winter dims sky-lit pixels on 1.21.1; 26.x dims them through the sky light attributes. */
+    //? if <1.21.11 {
+    /** How far the winter dims sky-lit pixels on 1.21.1; later versions dim them through the sky light attributes. */
     private static final float GLOOM = 0.75F;
     //?}
 
@@ -135,18 +135,21 @@ public final class NuclearWinterClient {
         return t * t * (3.0F - 2.0F * t);
     }
 
-    /** How much the winter dims sky-lit pixels, for the lightmap hook; 0 on 26.x, where the attributes do it. */
+    /** How much the winter dims sky-lit pixels, for the lightmap hook; 0 from 1.21.11, where the attributes do it. */
     public static float gloom() {
-        //? if <26.1 {
+        //? if <1.21.11 {
         return GLOOM * strength();
         //?} else {
         /*return 0.0F;
         *///?}
     }
 
-    /** On 1.21.1 pulls the fog colour (red, green and blue in x, y and z) toward a dead grey; 26.x does it itself. */
+    /**
+     * On 1.21.1 pulls the fog colour (red, green and blue in x, y and z) toward a dead grey; from 1.21.11 the
+     * environment attributes do it.
+     */
     public static void onFogColor(Camera camera, Vector3f color) {
-        //? if <26.1 {
+        //? if <1.21.11 {
         float strength = strength();
         if (camera.getFluidInCamera() != FogType.NONE || strength <= 0) {
             return;

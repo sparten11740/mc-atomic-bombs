@@ -1,8 +1,9 @@
 # <img src="docs/icon.png" alt="" width="48" height="48" align="absmiddle"> Atomic Bombs
 
-Minecraft mods for NeoForge and Fabric, on 1.21.1 and 26.2, for spectacular explosions: a Fat Man nuke with a mushroom cloud, a 60-block crater, burning
-forests, black rain and fallout, a small seeker version that hunts players or mobs, and Sundial, a 10-gigaton bomb
-that ruins the land for 10,000 blocks and plunges the world into a permanent nuclear winter.
+Minecraft mods for NeoForge and Fabric, on 1.21.1, 1.21.11, 26.1.2, 26.2 and 26.3, for spectacular explosions: a Fat
+Man nuke with a mushroom cloud, a crater over 150 blocks across, burning forests, black rain and fallout, a small
+seeker version that hunts players or mobs, and Sundial, a 10-gigaton bomb that ruins the land for 10,000 blocks and
+plunges the world into a permanent nuclear winter.
 
 ![A mushroom cloud rising over burning woods](docs/screenshots/mushroom-cloud.jpg)
 
@@ -25,8 +26,8 @@ Gradle monorepo, one subproject per mod:
 
 With [Blockpilot](https://github.com/sparten11740/mc-blockpilot) installed, agents and scripts also get `atomicbombs:*`
 commands to set off, arm and list bombs and to wait on a blast, e.g. `atomicbombs:detonate ~0,0,80 yield=2; wait
-atomicbombs:status until active==0`. Without it nothing changes: Blockpilot is optional. It has no 26.2 build yet, so
-this works on 1.21.1 for now.
+atomicbombs:status until active==0`. Without it nothing changes: Blockpilot is optional. It has builds for every
+Minecraft version and loader these mods are built for.
 
 ## License
 

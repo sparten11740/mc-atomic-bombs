@@ -6,24 +6,14 @@ import dev.atomicbombs.platform.Platform;
 import dev.atomicbombs.platform.Registered;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-//? if >=1.21.2
-/*import java.util.Set;*/
 
 public final class ModBlockEntities {
     public static final Registered<BlockEntityType<?>, BlockEntityType<CreativeNukeBlockEntity>> CREATIVE_NUKE =
         Platform.register(Registries.BLOCK_ENTITY_TYPE, "creative_nuke",
-            //? if >=1.21.2 {
-            /*() -> new BlockEntityType<>(CreativeNukeBlockEntity::new, Set.of(ModBlocks.CREATIVE_NUKE.get())));
-            *///?} else {
-            () -> BlockEntityType.Builder.of(CreativeNukeBlockEntity::new, ModBlocks.CREATIVE_NUKE.get()).build(null));
-            //?}
+            () -> Platform.blockEntityType(CreativeNukeBlockEntity::new, ModBlocks.CREATIVE_NUKE.get()));
     public static final Registered<BlockEntityType<?>, BlockEntityType<SundialBlockEntity>> SUNDIAL =
         Platform.register(Registries.BLOCK_ENTITY_TYPE, "sundial",
-            //? if >=1.21.2 {
-            /*() -> new BlockEntityType<>(SundialBlockEntity::new, Set.of(ModBlocks.SUNDIAL.get())));
-            *///?} else {
-            () -> BlockEntityType.Builder.of(SundialBlockEntity::new, ModBlocks.SUNDIAL.get()).build(null));
-            //?}
+            () -> Platform.blockEntityType(SundialBlockEntity::new, ModBlocks.SUNDIAL.get()));
 
     private ModBlockEntities() {
     }

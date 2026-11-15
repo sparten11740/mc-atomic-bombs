@@ -7,10 +7,12 @@ import dev.atomicbombs.util.Nbt;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
-//? if >=1.21.5 {
+//? if >=26.1 {
 /*import dev.atomicbombs.AtomicBombs;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.saveddata.SavedDataType;
+*///?}
+//? if >=1.21.5 {
+/*import net.minecraft.world.level.saveddata.SavedDataType;
 *///?} else {
 import net.minecraft.core.HolderLookup;
 //?}
@@ -23,8 +25,12 @@ import net.minecraft.core.HolderLookup;
  * over within a minute or two and would make no sense replayed.
  */
 public final class BlastSavedData extends SavedData {
-    //? if <1.21.5
+    // What the work is saved as: a file in the level's data folder, named by an id from 26.1 on.
+    //? if >=26.1 {
+    /*private static final ResourceLocation NAME = ResourceLocation.fromNamespaceAndPath(AtomicBombs.MOD_ID, "blasts");
+    *///?} else {
     private static final String NAME = "atomicbombs_blasts";
+    //?}
     private final ServerLevel level;
 
     private BlastSavedData(ServerLevel level) {
@@ -36,7 +42,7 @@ public final class BlastSavedData extends SavedData {
         //? if >=1.21.5 {
         /*// The data belongs to this level, so it gets a type of its own whose codec loads into the level.
         level.getDataStorage().computeIfAbsent(new SavedDataType<>(
-            ResourceLocation.fromNamespaceAndPath(AtomicBombs.MOD_ID, "blasts"),
+            NAME,
             () -> new BlastSavedData(level),
             CompoundTag.CODEC.xmap(tag -> new BlastSavedData(level).restore(tag), data -> data.write(new CompoundTag())),
             null

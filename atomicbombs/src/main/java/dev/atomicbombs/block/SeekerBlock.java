@@ -1,5 +1,6 @@
 package dev.atomicbombs.block;
 
+//? if <26.3
 import com.mojang.serialization.MapCodec;
 import dev.atomicbombs.entity.SeekerBomb;
 import dev.atomicbombs.util.Interactions;
@@ -32,6 +33,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * {@link SeekerBomb}.
  */
 public final class SeekerBlock extends HorizontalDirectionalBlock {
+    // 26.3 does away with block codecs.
+    //? if <26.3
     public static final MapCodec<SeekerBlock> CODEC = simpleCodec(SeekerBlock::new);
     /** What it hunts, as a SeekerTarget mask: 1 players, 2 mobs. */
     public static final IntegerProperty TARGET = IntegerProperty.create("targets", 0, 3);
@@ -60,10 +63,12 @@ public final class SeekerBlock extends HorizontalDirectionalBlock {
             .setValue(MODE, SeekerMode.BOUNCER).setValue(CRADLE, true).setValue(SELF_DESTRUCT, true));
     }
 
+    //? if <26.3 {
     @Override
     protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
         return CODEC;
     }
+    //?}
 
     @Nullable
     @Override

@@ -1,5 +1,6 @@
 package dev.atomicbombs.block;
 
+//? if <26.3
 import com.mojang.serialization.MapCodec;
 import dev.atomicbombs.detonation.NukeSettings;
 import dev.atomicbombs.util.Interactions;
@@ -31,6 +32,8 @@ import net.minecraft.world.phys.BlockHitResult;
  * (redstone, fire, flint and steel, TNT) still arms it like the regular bomb.
  */
 public final class CreativeNukeBlock extends NukeBlock implements EntityBlock {
+    // 26.3 does away with block codecs.
+    //? if <26.3
     public static final MapCodec<CreativeNukeBlock> CREATIVE_CODEC = simpleCodec(CreativeNukeBlock::new);
 
     /** What the control panel asks the server to do with the settings it sends. */
@@ -53,10 +56,12 @@ public final class CreativeNukeBlock extends NukeBlock implements EntityBlock {
         panelOpener = opener;
     }
 
+    //? if <26.3 {
     @Override
     protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
         return CREATIVE_CODEC;
     }
+    //?}
 
 
     @Nullable

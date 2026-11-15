@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": "minecraft:blaze_powder",
+    "D": "minecraft:diamond",
+    "G": "minecraft:glowstone_dust"
+  },
+  "pattern": [
+    "GBG",
+    "BDB",
+    "GBG"
+  ],
+  "result": {
+    "count": 1,
+    "id": "atomicbombs:plutonium_core"
+  }
+}

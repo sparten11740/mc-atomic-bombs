@@ -2,7 +2,8 @@ plugins {
     id("dev.kikugie.stonecutter")
 }
 
-// The node the IDE shows and runs; switch with the "Set active project to ..." tasks.
+// The node the IDE shows and runs; switch with the "Set active project to ..." tasks. Only 1.21.1 and 26.2 nodes
+// work here: src/26.2 is written for 26.2 and not rewritten for the active node (version-sources.gradle.kts).
 stonecutter active "1.21.1-neoforge"
 
 stonecutter parameters {
@@ -12,9 +13,10 @@ stonecutter parameters {
     // scripts make the same check to pick its dependencies and leave out its hooks.
     constants["supplementaries"] = project.hasProperty("supplementaries_version") || project.hasProperty("supplementaries_modrinth_id")
 
-    // Plain renames, swapped in for the versions that have them; the sources keep the names of the version they are
-    // checked in for (vcsVersion in settings.gradle.kts). Switching the active version swaps them back, so each new
-    // text must not appear in code both versions share. Changes beyond a rename go in `//? if` blocks instead.
+    // Plain renames, swapped in for the versions that have them; src/main and src/1.21.1 keep the names of the version
+    // they are checked in for (vcsVersion in settings.gradle.kts), src/26.2 those of 26.2. Rules run over all of them
+    // and switching the active version swaps them back, so each new text must not appear in code both versions share.
+    // Changes beyond a rename go in `//? if` blocks instead.
     fun rename(since: String, from: String, to: String) =
         replacements.string(current.parsed >= since) { replace(from, to) }
     rename("1.21.2", ".setUnsaved(true)", ".markUnsaved()")
@@ -27,10 +29,22 @@ stonecutter parameters {
     rename("1.21.11", "world.entity.vehicle.MinecartTNT", "world.entity.vehicle.minecart.MinecartTNT")
     rename("1.21.11", "projectile.ThrowableItemProjectile", "projectile.throwableitemprojectile.ThrowableItemProjectile")
     rename("1.21.11", "world.entity.monster.Skeleton;", "world.entity.monster.skeleton.Skeleton;")
+    rename("26.1", "renderer.block.model.BlockStateModel;", "renderer.block.dispatch.BlockStateModel;")
+    // 26.1 moved the level's render states into a package of their own.
+    rename("26.1", "renderer.state.CameraRenderState;", "renderer.state.level.CameraRenderState;")
+    rename("26.1", "renderer.state.WeatherRenderState;", "renderer.state.level.WeatherRenderState;")
+    // Full brightness moved from LightTexture to a utility class of its own in 26.1.
+    rename("26.1", "client.renderer.LightTexture;", "util.LightCoordsUtil;")
+    rename("26.1", "LightTexture.FULL_BRIGHT", "LightCoordsUtil.FULL_BRIGHT")
     rename("26.1", "new ChunkPos(center)", "ChunkPos.containing(center)")
     rename("26.1", "ChunkPos::toLong", "ChunkPos::pack")
-    rename("26.1", "camera.getPosition()", "camera.position()")
-    rename("26.1", "camera.getLookVector()", "camera.forwardVector()")
+    rename("1.21.11", "camera.getPosition()", "camera.position()")
+    rename("1.21.11", "camera.getLookVector()", "camera.forwardVector()")
+    // Camera's getters lost their "get" in 1.21.11, GameRenderer's in 26.2. Two rules over the same text would have
+    // only one applied, so these split the chained call between them, at "getMain|Camera()".
+    rename("1.21.11", "Camera().getPosition()", "Camera().position()")
+    rename("26.2", "gameRenderer.getMain", "gameRenderer.main")
+    rename("26.2", "gameRenderer.getGameRenderState()", "gameRenderer.gameRenderState()")
     rename("26.1", "client.gui.GuiGraphics;", "client.gui.GuiGraphicsExtractor;")
     rename("26.1", "GuiGraphics graphics", "GuiGraphicsExtractor graphics")
     rename("26.1", "graphics.drawString(", "graphics.text(")
@@ -44,5 +58,18 @@ stonecutter parameters {
     rename("26.1", "ParticleFactoryRegistry", "ParticleProviderRegistry")
     rename("26.1", "itemgroup.v1.ItemGroupEvents", "creativetab.v1.CreativeModeTabEvents")
     rename("26.1", "ItemGroupEvents.modifyEntriesEvent(tab).register(entries -> entries.accept(", "CreativeModeTabEvents.modifyOutputEvent(tab).register(output -> output.accept(")
-    rename("26.2", "gameRenderer.getMainCamera().getPosition()", "gameRenderer.mainCamera().position()")
+    rename("26.3", "PushReaction.BLOCK", "PushReaction.IMMOVEABLE")
+    rename("26.3", ".hurtMarked", ".syncVelocity")
+    rename("26.3", "packet.getX(), packet.getY(), packet.getZ()", "packet.x(), packet.y(), packet.z()")
+    rename("26.3", ".mulPose(Axis.", ".rotate(Axis.")
+    // 26.3 moves the GPU classes to their own library.
+    rename("26.3", "com.mojang.blaze3d.buffers.", "com.mojang.renderpearl.api.buffers.")
+    rename("26.3", "com.mojang.blaze3d.systems.GpuDevice;", "com.mojang.renderpearl.api.device.GpuDevice;")
+    rename("26.3", "com.mojang.blaze3d.systems.RenderPass;", "com.mojang.renderpearl.api.commands.RenderPass;")
+    rename("26.3", "com.mojang.blaze3d.PrimitiveTopology;", "com.mojang.renderpearl.api.pipeline.PrimitiveTopology;")
+    rename("26.3", "com.mojang.blaze3d.platform.BlendFactor;", "com.mojang.renderpearl.api.pipeline.BlendFactor;")
+    rename("26.3", "com.mojang.blaze3d.pipeline.BlendFunction;", "com.mojang.renderpearl.api.pipeline.BlendFunction;")
+    rename("26.3", "com.mojang.blaze3d.pipeline.ColorTargetState;", "com.mojang.renderpearl.api.pipeline.ColorTargetState;")
+    rename("26.3", "com.mojang.blaze3d.pipeline.RenderPipeline;", "com.mojang.renderpearl.api.pipeline.RenderPipeline;")
+    rename("26.3", "com.mojang.blaze3d.vertex.VertexFormat;", "com.mojang.renderpearl.api.vertex.VertexFormat;")
 }

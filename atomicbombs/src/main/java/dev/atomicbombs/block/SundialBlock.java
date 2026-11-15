@@ -1,5 +1,6 @@
 package dev.atomicbombs.block;
 
+//? if <26.3
 import com.mojang.serialization.MapCodec;
 import dev.atomicbombs.registry.ModBlockEntities;
 import dev.atomicbombs.util.Interactions;
@@ -41,6 +42,8 @@ import net.minecraft.world.phys.Vec3;
  * <p>Segments count forward along the facing, columns to the right of it, layers up.
  */
 public final class SundialBlock extends HorizontalDirectionalBlock implements EntityBlock {
+    // 26.3 does away with block codecs.
+    //? if <26.3
     public static final MapCodec<SundialBlock> CODEC = simpleCodec(SundialBlock::new);
     public static final int SEGMENTS = 8;
     public static final int COLUMNS = 8;
@@ -75,10 +78,12 @@ public final class SundialBlock extends HorizontalDirectionalBlock implements En
         clientTicker = ticker;
     }
 
+    //? if <26.3 {
     @Override
     protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
         return CODEC;
     }
+    //?}
 
     @Override
     protected RenderShape getRenderShape(BlockState state) {

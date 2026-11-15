@@ -14,11 +14,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.TextureSheetParticle;
 //?}
-//? if >=26.1 {
-/*import net.minecraft.util.LightCoordsUtil;
-*///?} else {
 import net.minecraft.client.renderer.LightTexture;
-//?}
 
 /**
  * A torn shard of Sundial's hull, flung out as Gnomon goes off inside it: it tumbles out glowing white-hot, cools
@@ -92,7 +88,7 @@ public final class ShrapnelParticle extends TextureSheetParticle {
     @Override
     //? if >=26.1 {
     /*protected int getLightCoords(float partialTick) {
-        return heat() > 0.15F ? LightCoordsUtil.FULL_BRIGHT : super.getLightCoords(partialTick);
+        return heat() > 0.15F ? LightTexture.FULL_BRIGHT : super.getLightCoords(partialTick);
     }
     *///?} else {
     protected int getLightColor(float partialTick) {

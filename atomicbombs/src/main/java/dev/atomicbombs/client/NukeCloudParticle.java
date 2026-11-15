@@ -19,11 +19,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.TextureSheetParticle;
 //?}
-//? if >=26.1 {
-/*import net.minecraft.util.LightCoordsUtil;
-*///?} else {
 import net.minecraft.client.renderer.LightTexture;
-//?}
 
 /**
  * A single huge, slow, long-lived puff. The mushroom cloud is built from a few thousand of these rather than
@@ -278,7 +274,7 @@ public final class NukeCloudParticle extends TextureSheetParticle {
     //? if >=26.1 {
     /*protected int getLightCoords(float partialTick) {
         if (glowing()) {
-            return LightCoordsUtil.FULL_BRIGHT;
+            return LightTexture.FULL_BRIGHT;
         }
         int light = super.getLightCoords(partialTick);
     *///?} else {

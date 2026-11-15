@@ -234,6 +234,8 @@ public final class PanelArt {
         @Override
         //? if >=26.1 {
         /*protected void extractContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        *///?} else if >=1.21.11 {
+        /*protected void renderContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         *///?} else {
         protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         //?}

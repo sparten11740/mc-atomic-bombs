@@ -51,6 +51,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.material.FogType;
 import org.joml.Vector3f;
+//? if >=1.21.6 && <26.1
+/*import org.joml.Vector4f;*/
 import org.slf4j.Logger;
 
 /**
@@ -64,6 +66,11 @@ public final class AtomicBombsClient {
     }
 
     private static final Logger LOGGER = LogUtils.getLogger();
+    //? if >=1.21.6 && <26.1 {
+    /*// This frame's fog colour once adjusted, which the sky meets at the horizon: the game keeps none to read back
+    // until 26.1 puts it in the frame's render state.
+    private static final Vector4f FOG_COLOR = new Vector4f(0.0F, 0.0F, 0.0F, 1.0F);
+    *///?}
 
     private AtomicBombsClient() {
     }
@@ -192,7 +199,15 @@ public final class AtomicBombsClient {
         NuclearWinterClient.onFogColor(camera, color);
         SkyPlumeClient.onFogColor(camera, color);
         FireballClient.onFogColor(camera, color);
+        //? if >=1.21.6 && <26.1
+        /*FOG_COLOR.set(color.x(), color.y(), color.z(), 1.0F);*/
     }
+
+    //? if >=1.21.6 && <26.1 {
+    /*public static Vector4f fogColor() {
+        return FOG_COLOR;
+    }
+    *///?}
 
     public static void onScreenOpening(Screen screen) {
         DevAutoJoin.onScreenOpening(screen);

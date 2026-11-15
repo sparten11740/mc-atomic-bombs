@@ -15,7 +15,7 @@ import net.minecraft.util.Mth;
  * charcoal overhead by day and near black by night, with the glow of the burning land smouldering under it round the
  * horizon (fiercer while the firestorm rages, in the first minutes) and, by day, the sun no more than a dim smudge
  * through the murk. The game's own clouds fade out beneath it (LevelRendererSkyMixin on 1.21.1, the cloud colour
- * attribute on 26.x): this is the cloud now.
+ * attribute from 1.21.11): this is the cloud now.
  *
  * <p>It closes over the sky as the soot spreads ({@link NuclearWinter#skyCover}), laid over the game's sky until it
  * hides it completely; from then on the version's sky mixin leaves the game's sky out and draws only this. The far-off

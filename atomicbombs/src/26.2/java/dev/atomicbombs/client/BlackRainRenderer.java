@@ -1,12 +1,12 @@
 package dev.atomicbombs.client;
 
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.WeatherEffectRenderer;
 import net.minecraft.client.renderer.state.level.WeatherRenderState;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
@@ -22,6 +22,7 @@ public final class BlackRainRenderer {
     private static final int GREEN = 41;
     private static final int BLUE = 38;
     private static final int PASSES = 2;
+    private static final int FULL_BRIGHT = LightCoordsUtil.FULL_BRIGHT;
     /** Reseeded per column, like vanilla's weather random; render thread only. */
     private static final RandomSource RANDOM = RandomSource.create();
     /** Whether this frame's weather is the black rain; set when it is worked out, read as it is drawn. */
@@ -31,7 +32,7 @@ public final class BlackRainRenderer {
     }
 
     /** Replaces the frame's rain and snow with the black rain while the player stands in the gloom. */
-    public static void extract(ClientLevel level, float partialTick, Vec3 camera, WeatherRenderState state) {
+    public static void extract(Level level, float partialTick, Vec3 camera, WeatherRenderState state) {
         active = BlastGloomClient.hideVanillaRain();
         if (!active) {
             return;
@@ -61,7 +62,7 @@ public final class BlackRainRenderer {
                     float speed = 3.0F + RANDOM.nextFloat();
                     float scroll = (-(ticks + phase + partialTick) / 32.0F * speed) % 32.0F;
                     state.rainColumns.add(new WeatherEffectRenderer.ColumnInstance(
-                        x, z, bottom, top, pass * 0.5F, scroll, LightCoordsUtil.FULL_BRIGHT));
+                        x, z, bottom, top, pass * 0.5F, scroll, FULL_BRIGHT));
                 }
             }
         }

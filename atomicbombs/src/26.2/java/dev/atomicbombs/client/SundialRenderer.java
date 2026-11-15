@@ -3,12 +3,16 @@ package dev.atomicbombs.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.atomicbombs.block.SundialBlockEntity;
 import dev.atomicbombs.platform.ClientPlatform;
+//? if >=26.1 {
 import java.util.ArrayList;
 import java.util.List;
+//?}
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+//? if >=26.1
 import net.minecraft.client.renderer.block.BlockModelRenderState;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+//? if >=26.1
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -18,6 +22,7 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
+//? if >=26.1
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -29,8 +34,11 @@ import org.jspecify.annotations.Nullable;
  * lamps blinking quicker as the countdown runs out. See {@link SundialModels} for how the models are laid out.
  */
 public final class SundialRenderer implements BlockEntityRenderer<SundialBlockEntity, SundialRenderer.State> {
+    private static final int FULL_BRIGHT = LightCoordsUtil.FULL_BRIGHT;
+    //? if >=26.1 {
     /** The models have a single variant; this only satisfies the call that picks one. */
     private final RandomSource random = RandomSource.create();
+    //?}
 
     public SundialRenderer(BlockEntityRendererProvider.Context context) {
     }
@@ -64,12 +72,12 @@ public final class SundialRenderer implements BlockEntityRenderer<SundialBlockEn
         SundialModels.placeBomb(poseStack);
         boolean bursting = state.pose.bursting();
         // While Gnomon bursts it the hull is gone, and its fireball lights up what is left.
-        submitModel(poseStack, collector, SundialModels.BOMB, bursting ? LightCoordsUtil.FULL_BRIGHT : state.lightCoords);
+        submitModel(poseStack, collector, SundialModels.BOMB, bursting ? FULL_BRIGHT : state.lightCoords);
         if (!bursting) {
             submitModel(poseStack, collector, SundialModels.HULL, state.lightCoords);
         }
         for (Identifier digit : SundialModels.countdownDigits(state.pose)) {
-            submitModel(poseStack, collector, digit, LightCoordsUtil.FULL_BRIGHT);
+            submitModel(poseStack, collector, digit, FULL_BRIGHT);
         }
         poseStack.popPose();
         // The rings go with the hull.
@@ -80,7 +88,7 @@ public final class SundialRenderer implements BlockEntityRenderer<SundialBlockEn
                 SundialModels.placeRing(poseStack, ring, state.pose);
                 submitModel(poseStack, collector, ring.model(), state.lightCoords);
                 if (lit) {
-                    submitModel(poseStack, collector, ring.litModel(), LightCoordsUtil.FULL_BRIGHT);
+                    submitModel(poseStack, collector, ring.litModel(), FULL_BRIGHT);
                 }
                 poseStack.popPose();
             }
@@ -93,10 +101,14 @@ public final class SundialRenderer implements BlockEntityRenderer<SundialBlockEn
         if (model == null) {
             return;
         }
+        //? if >=26.1 {
         List<BlockStateModelPart> parts = new ArrayList<>();
         model.collectParts(random, parts);
         collector.submitBlockModel(poseStack, Sheets.cutoutBlockItemSheet(), parts, BlockModelRenderState.EMPTY_TINTS,
             light, OverlayTexture.NO_OVERLAY, 0);
+        //?} else {
+        /*collector.submitBlockModel(poseStack, Sheets.cutoutBlockSheet(), model, 1.0F, 1.0F, 1.0F, light, OverlayTexture.NO_OVERLAY, 0);
+        *///?}
     }
 
     /** The bomb reaches eight blocks from its anchor, so the game must not drop it when the anchor leaves the view. */

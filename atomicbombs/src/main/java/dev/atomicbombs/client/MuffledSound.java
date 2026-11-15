@@ -39,9 +39,21 @@ final class MuffledSound implements SoundInstance {
 
     @Nullable
     @Override
+    //? if >=26.3 {
+    /*public WeighedSoundEvents getOrResolve(SoundManager manager) {
+        return original.getOrResolve(manager);
+    }
+
+    @Nullable
+    @Override
+    public WeighedSoundEvents getSoundEvent() {
+        return original.getSoundEvent();
+    }
+    *///?} else {
     public WeighedSoundEvents resolve(SoundManager manager) {
         return original.resolve(manager);
     }
+    //?}
 
     @Nullable
     @Override

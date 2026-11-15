@@ -8,7 +8,7 @@
     "EnvironmentAttributeSystemMixin"
   ],
   "client": [
-    "LightmapRenderStateExtractorMixin",
+    "LightmapMixin",
     "QuadParticleGroupMixin",
     "SkyRendererMixin",
     "WeatherEffectRendererMixin"

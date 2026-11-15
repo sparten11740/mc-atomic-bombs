@@ -14,9 +14,10 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
-//? if >=26.1 {
-/*import net.minecraft.world.entity.ConversionParams;
-import net.minecraft.world.entity.EntityTypes;
+//? if >=1.21.2
+/*import net.minecraft.world.entity.ConversionParams;*/
+//? if >=26.2 {
+/*import net.minecraft.world.entity.EntityTypes;
 *///?} else {
 import net.minecraft.world.entity.EntityType;
 //?}
@@ -36,15 +37,15 @@ import net.minecraft.world.phys.AABB;
  * black, and from then on it never stops snowing, in every biome that has weather at all, the snow piling deeper day by
  * day; open water freezes, crops die in the fields, and anything left out under the sky slowly freezes to death unless
  * it wears leather or stands by a fire: players go hungry in the cold, and skeletons freeze into strays. No bed skips
- * the night (on 1.21.1 ServerPlayerMixin sees to that, on 26.x the bed rule attribute). It lasts until someone runs
+ * the night (on 1.21.1 ServerPlayerMixin sees to that, later the bed rule attribute). It lasts until someone runs
  * {@code /weather clear}, the one thing that lifts it; then the sky clears over half a minute.
  *
  * <p>The winter belongs to the level Sundial went off in, and is kept in its {@link BlastSavedData}. The server
  * sends its start and end to every player in the level every few seconds, so players who join or come back from
- * another dimension pick it up; each side works out the same strength from those two game times. On both versions
- * an overcast of soot closes over the sky in place of the game's own (SootSkyClient). On 26.x the fog, clouds and
- * light follow the winter through the environment attributes (NuclearWinterAttributes); on 1.21.1 the lightmap and
- * fog hooks show it (NuclearWinterClient).
+ * another dimension pick it up; each side works out the same strength from those two game times. On every version
+ * an overcast of soot closes over the sky in place of the game's own (SootSkyClient). From 1.21.11 the fog, clouds
+ * and light follow the winter through the environment attributes (NuclearWinterAttributes); on 1.21.1 the lightmap
+ * and fog hooks show it (NuclearWinterClient).
  */
 public final class NuclearWinter {
     /** How long the soot takes to cover the sky. */
@@ -367,8 +368,10 @@ public final class NuclearWinter {
                 player.causeFoodExhaustion(COLD_EXHAUSTION);
             }
             if (entity instanceof Skeleton skeleton && skeleton.isFullyFrozen()) {
-                //? if >=26.1 {
+                //? if >=26.2 {
                 /*skeleton.convertTo(EntityTypes.STRAY, ConversionParams.single(skeleton, true, true), stray -> {});
+                *///?} else if >=1.21.2 {
+                /*skeleton.convertTo(EntityType.STRAY, ConversionParams.single(skeleton, true, true), stray -> {});
                 *///?} else {
                 skeleton.convertTo(EntityType.STRAY, true);
                 //?}

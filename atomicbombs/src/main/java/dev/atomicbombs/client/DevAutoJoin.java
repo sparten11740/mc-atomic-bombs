@@ -58,7 +58,12 @@ public final class DevAutoJoin {
             minecraft.options.pauseOnLostFocus = false;
             LOGGER.info("Dev config: game keeps running when unfocused");
         }
+        // 26.3's window keeps whether it is fullscreen to itself; the option says what it was last asked to be.
+        //? if >=26.3 {
+        /*if (fullscreen != null && minecraft.options.fullscreen().get() != fullscreen) {
+        *///?} else {
         if (fullscreen != null && minecraft.getWindow().isFullscreen() != fullscreen) {
+        //?}
             // Setting the option is what flips the window: its change callback toggles fullscreen and the window
             // applies the new mode on the next frame. Saving persists it, so the next launch starts that way.
             minecraft.options.fullscreen().set(fullscreen);
