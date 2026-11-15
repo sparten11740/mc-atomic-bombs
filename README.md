@@ -51,3 +51,5 @@ most mixins) have a copy per version in `atomicbombs/src/<version>/`, which the 
 ## License
 
 All Rights Reserved. Audio licences are listed in [`atomicbombs/AUDIO_CREDITS.md`](atomicbombs/AUDIO_CREDITS.md).
+
+Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
