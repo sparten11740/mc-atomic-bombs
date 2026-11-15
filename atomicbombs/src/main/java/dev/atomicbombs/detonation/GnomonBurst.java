@@ -72,13 +72,12 @@ public final class GnomonBurst {
     private static final double RING_START = 6.0;
     private static final double RING_SPEED = 1.6;
     /**
-     * Everyone this close is driven clear, creative players and fliers too: shoved outward by SHOVE every tick of the
-     * burst until they are out past it, and lifted off their feet by LIFT if they stand on the ground. One throw
-     * cannot do it: the game sends a player no faster than 3.9 blocks a tick, and the ground brakes them at once.
+     * Everyone this close is hurled away the instant Gnomon goes off, creative players and fliers too: thrown outward
+     * as fast as the game will send a player (3.9 blocks a tick), and lifted off their feet.
      */
     private static final double THROW_REACH = 50.0;
-    private static final double SHOVE = 1.2;
-    private static final double LIFT = 0.6;
+    private static final double THROW_SPEED = 3.9;
+    private static final double THROW_LIFT = 0.9;
     /** Players further than this see nothing of the burst: the game draws no particle beyond it. */
     private static final double SEND_DISTANCE = 512.0;
     private static final LevelTasks<Fireball> FIREBALLS = LevelTasks.concurrent(Integer.MAX_VALUE);
@@ -97,6 +96,7 @@ public final class GnomonBurst {
         packets.add(Particles.farPacket(ParticleTypes.LAVA, center.x, center.y, center.z, 2.0F, 2.0F, 2.0F, 1.0F, HULL_DROPS));
         send(level, center, packets);
         FIREBALLS.add(level, new Fireball(center, level.getGameTime()));
+        throwClear(level, center);
     }
 
     /**
@@ -133,8 +133,8 @@ public final class GnomonBurst {
         }
     }
 
-    /** Shoves everyone still near the bomb outward, however close they stood, until they are out past THROW_REACH. */
-    private static void driveClear(ServerLevel level, Vec3 center) {
+    /** Hurls everyone near the bomb outward, however close they stood. */
+    private static void throwClear(ServerLevel level, Vec3 center) {
         for (ServerPlayer player : level.players()) {
             Vec3 away = player.position().subtract(center).multiply(1.0, 0.0, 1.0);
             double distance = away.length();
@@ -142,9 +142,7 @@ public final class GnomonBurst {
                 continue;
             }
             Vec3 direction = distance < 0.01 ? new Vec3(1.0, 0.0, 0.0) : away.scale(1.0 / distance);
-            // Lifted once, not again while the server still has them standing where they were.
-            boolean standing = player.onGround() && player.getDeltaMovement().y <= 0.0;
-            BlastEffects.fling(player, direction.scale(SHOVE).add(0.0, standing ? LIFT : 0.0, 0.0));
+            BlastEffects.fling(player, direction.scale(THROW_SPEED).add(0.0, THROW_LIFT, 0.0));
         }
     }
 
@@ -181,7 +179,6 @@ public final class GnomonBurst {
                 shockRing(packets, level, center, random);
             }
             send(level, center, packets);
-            driveClear(level, center);
             return false;
         }
     }
