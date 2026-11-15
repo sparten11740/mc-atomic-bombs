@@ -244,6 +244,21 @@ function countdown(seconds) {
   return drawText(pixels, String(seconds).padStart(2, "0"), 3, LED, 2);
 }
 
+/**
+ * One lit digit on its own, for Sundial's countdown: drawn where the first digit of nuke_display's "88" is (u 1..7,
+ * v 3..13), the rest clear. The exporter lays it over either digit of the screens, so the screen shows through.
+ */
+function litDigit(digit) {
+  const pixels = Array.from({ length: SIZE }, () => Array(SIZE).fill(TRANSPARENT));
+  glyphs[digit].forEach((rowBits, row) => [...rowBits].forEach((bit, col) => {
+    if (bit !== "1") return;
+    for (let dy = 0; dy < 2; dy++) {
+      for (let dx = 0; dx < 2; dx++) pixels[3 + row * 2 + dy][1 + col * 2 + dx] = LED;
+    }
+  }));
+  return pixels;
+}
+
 /** Diagonal hazard stripes for the cradle. */
 function hazard(light = YELLOW, dark = BLACK) {
   return Array.from({ length: SIZE }, (_, y) => Array.from({ length: SIZE }, (_, x) =>
@@ -513,6 +528,9 @@ function frost(size) {
 textures["minecraft:misc/powder_snow_outline"] = () => frost(256);
 for (let seconds = 1; seconds <= 10; seconds++) {
   textures[`nuke_display_${seconds}`] = () => countdown(seconds);
+}
+for (let digit = 0; digit <= 9; digit++) {
+  textures[`sundial_digit_${digit}`] = () => litDigit(digit);
 }
 
 const texturesRoot = resolve(MOD_ROOT, "src/main/resources/assets/atomicbombs/textures");

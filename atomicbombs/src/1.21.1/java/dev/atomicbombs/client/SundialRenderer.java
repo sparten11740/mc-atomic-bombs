@@ -11,12 +11,13 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.AABB;
 
 /**
- * Draws Sundial from its anchor: the bomb as one model (every block of the multiblock is invisible), and the rings
- * that turn round the sphere once it is armed, faster and faster, their lamps blinking quicker as the countdown runs
- * out. See {@link SundialModels} for how the models are laid out.
+ * Draws Sundial from its anchor: the bomb as one model (every block of the multiblock is invisible), the seconds left
+ * lit on its countdown displays, and the rings that turn round the sphere once it is armed, faster and faster, their
+ * lamps blinking quicker as the countdown runs out. See {@link SundialModels} for how the models are laid out.
  */
 public final class SundialRenderer implements BlockEntityRenderer<SundialBlockEntity> {
     private final BlockRenderDispatcher blocks;
@@ -36,6 +37,9 @@ public final class SundialRenderer implements BlockEntityRenderer<SundialBlockEn
         poseStack.pushPose();
         SundialModels.placeBomb(poseStack);
         renderModel(poseStack, buffers, ClientPlatform.standaloneModel(SundialModels.BOMB), light);
+        for (ResourceLocation digit : SundialModels.countdownDigits(pose)) {
+            renderModel(poseStack, buffers, ClientPlatform.standaloneModel(digit), LightTexture.FULL_BRIGHT);
+        }
         poseStack.popPose();
         for (SundialModels.Ring ring : SundialModels.RINGS) {
             poseStack.pushPose();

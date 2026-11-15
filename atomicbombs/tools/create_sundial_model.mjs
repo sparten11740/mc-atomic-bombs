@@ -13,8 +13,9 @@ const MOD_ROOT = fileURLToPath(new URL("..", import.meta.url));
 // the upper one, and short legs take the sphere's weight. Two bands hug the sphere above and below the catwalks:
 // those are the rings that turn when it is armed, the upper one carrying the red eye. Cable sockets crowd its crown
 // round a hatch with a handwheel and a lamp, a detonator housing hangs under it, and stencilled trefoil placards are
-// bolted all round it. The frame, legs and railings are in worn safety yellow, the catwalk edges striped, and two
-// yellow bands are painted round the sphere.
+// bolted all round it. A countdown display is strapped to the outside of the front and back columns at eye height.
+// The frame, legs and railings are in worn safety yellow, the catwalk edges striped, and two yellow bands are painted
+// round the sphere.
 //
 // Every round part is built from 16-sided slices: eight slabs, two at each of 0, 22.5, 45 and -22.5 deg about the
 // vertical axis, which is all the rotation Minecraft models allow. The sphere is such slices 4 px tall round its
@@ -39,7 +40,7 @@ const SPHERE_RADIUS = 48;
 const SPHERE_Y = 76;
 const TEXTURES = ["sundial_plate", "sundial_plate_seam", "sundial_band", "sundial_hazard", "sundial_yellow",
   "sundial_placard_trefoil", "sundial_ring", "sundial_pipe", "sundial_cable", "nuke_panel", "nuke_metal",
-  "nuke_metal_dark", "nuke_lamp"];
+  "nuke_metal_dark", "nuke_lamp", "nuke_display"];
 
 // --- textures, embedded as Blockbench saves them -------------------------------------------------------------------
 const textures = TEXTURES.map((name, index) => ({
@@ -249,6 +250,32 @@ const detonator = [
   ...slice("detonator_nozzle", 3.5, 19, 23, "sundial_pipe", { bottom: "nuke_metal_dark" }),
 ];
 
+// --- the countdown: a display strapped to the outside of the front and back columns, at eye height ----------------
+/**
+ * One display, built on the front (north) column and mirrored onto the back one: a housing under a yellow hood with
+ * two lamps, a hazard stripe, and the screen, which shows the unlit "88" of nuke_display. While armed, SundialRenderer
+ * lays the lit digits over every cube named countdown_screen_* (see export_nuke_models.mjs), so a screen may be moved
+ * but must keep its name and its face's UV of 1..15 x 2..14.
+ */
+function countdownPanel(side) {
+  const front = AZ - COLUMN_RADIUS - 3; // the front column's outer face
+  const mirror = ([x0, y0, z0], [x1, y1, z1]) => side === "north"
+    ? [[x0, y0, z0], [x1, y1, z1]] : [[x0, y0, 2 * AZ - z1], [x1, y1, 2 * AZ - z0]];
+  const part = (name, from, to, texture, options) => box(`${name}_${side}`, ...mirror(from, to), texture, options);
+  const [screenFrom, screenTo] = mirror([AX - 10.5, 41, front - 4.25], [AX + 10.5, 59, front - 4]);
+  return [
+    part("countdown_housing", [AX - 12, 38, front - 4], [AX + 12, 60, front], "nuke_metal_dark"),
+    part("countdown_hood", [AX - 13, 60, front - 5], [AX + 13, 61.5, front], "sundial_yellow"),
+    part("countdown_lamp_left", [AX - 11.5, 61.5, front - 3.5], [AX - 9, 63.5, front - 1], "nuke_lamp"),
+    part("countdown_lamp_right", [AX + 9, 61.5, front - 3.5], [AX + 11.5, 63.5, front - 1], "nuke_lamp"),
+    part("countdown_strap_low", [AX - 3.5, 43, front], [AX + 3.5, 45, front + 6.5], "sundial_band"),
+    part("countdown_strap_high", [AX - 3.5, 53, front], [AX + 3.5, 55, front + 6.5], "sundial_band"),
+    part("countdown_stripe", [AX - 12, 38, front - 4.25], [AX + 12, 40.5, front - 4], "sundial_hazard", { only: [side] }),
+    cube(`countdown_screen_${side}`, screenFrom, screenTo,
+      { [side]: { uv: [1, 2, 15, 14], texture: tex("nuke_display") } }),
+  ];
+}
+const countdown = [...countdownPanel("north"), ...countdownPanel("south")];
 
 // --- the firing console on the middle catwalk, and the placards round the sphere ----------------------------------
 // A low desk backed against the sphere at the front, under the railing's top bar and the placard above, so nothing
@@ -291,7 +318,7 @@ const groups = [];
 const outliner = [];
 const groupTemplate = template.groups?.[0] ?? {};
 const parts = {
-  sphere, catwalks, frame, crown, hatch, detonator, console: console_, placards,
+  sphere, catwalks, frame, crown, hatch, detonator, console: console_, placards, countdown,
   ring_upper: ringUpper, ring_lower: ringLower,
 };
 for (const [name, members] of Object.entries(parts)) {

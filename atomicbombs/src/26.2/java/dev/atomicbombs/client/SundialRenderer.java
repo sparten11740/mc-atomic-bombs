@@ -24,9 +24,9 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Draws Sundial from its anchor: the bomb as one model (every block of the multiblock is invisible), and the rings
- * that turn round the sphere once it is armed, faster and faster, their lamps blinking quicker as the countdown runs
- * out. See {@link SundialModels} for how the models are laid out.
+ * Draws Sundial from its anchor: the bomb as one model (every block of the multiblock is invisible), the seconds left
+ * lit on its countdown displays, and the rings that turn round the sphere once it is armed, faster and faster, their
+ * lamps blinking quicker as the countdown runs out. See {@link SundialModels} for how the models are laid out.
  */
 public final class SundialRenderer implements BlockEntityRenderer<SundialBlockEntity, SundialRenderer.State> {
     /** The models have a single variant; this only satisfies the call that picks one. */
@@ -63,6 +63,9 @@ public final class SundialRenderer implements BlockEntityRenderer<SundialBlockEn
         poseStack.pushPose();
         SundialModels.placeBomb(poseStack);
         submitModel(poseStack, collector, SundialModels.BOMB, state.lightCoords);
+        for (Identifier digit : SundialModels.countdownDigits(state.pose)) {
+            submitModel(poseStack, collector, digit, LightCoordsUtil.FULL_BRIGHT);
+        }
         poseStack.popPose();
         boolean lit = state.pose.lampsLit();
         for (SundialModels.Ring ring : SundialModels.RINGS) {

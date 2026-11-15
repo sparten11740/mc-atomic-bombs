@@ -90,9 +90,9 @@ crater of about 15 blocks) and never brings a storm. Sneak-use it above ground t
 Edward Teller's proposed 10-gigaton bomb, with its 1-gigaton primary, Gnomon: a steel sphere standing in a yellow frame
 with catwalks, an 8×8×9 multiblock. Creative only. Click any part of it to open its panel and arm it, or give any part
 of it a redstone signal: the rings round the sphere start turning and the red eye and lamps blink, both faster and
-faster over a one-minute countdown, while the Fat Man's siren, pitched lower, carries for a kilometre. Every animal and
-villager that hears it runs from it, crying out as it goes, until the siren stops. Arm it, and it keeps its chunk loaded
-until it goes off or is disarmed.
+faster over a one-minute countdown, its seconds lit on displays strapped to the front and back, while the Fat Man's
+siren, pitched lower, carries for a kilometre. Every animal and villager that hears it runs from it, crying out as it
+goes, until the siren stops. Arm it, and it keeps its chunk loaded until it goes off or is disarmed.
 
 For the last five seconds a heartbeat quickens; two seconds before the end, every sound in the world stops. Then
 Gnomon flashes, and Sundial follows a second later:

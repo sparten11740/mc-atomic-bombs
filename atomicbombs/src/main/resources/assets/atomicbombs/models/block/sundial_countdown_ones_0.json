@@ -1,0 +1,58 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "atomicbombs:block/sundial_plate",
+    "sundial_digit_0": "atomicbombs:block/sundial_digit_0"
+  },
+  "elements": [
+    {
+      "from": [
+        13.75,
+        6.625,
+        0.125
+      ],
+      "to": [
+        16,
+        10.375,
+        0.125
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            1,
+            3,
+            7,
+            13
+          ],
+          "texture": "#sundial_digit_0"
+        }
+      }
+    },
+    {
+      "from": [
+        16,
+        6.625,
+        31.875
+      ],
+      "to": [
+        18.25,
+        10.375,
+        31.875
+      ],
+      "shade": false,
+      "faces": {
+        "south": {
+          "uv": [
+            1,
+            3,
+            7,
+            13
+          ],
+          "texture": "#sundial_digit_0"
+        }
+      }
+    }
+  ]
+}

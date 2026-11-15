@@ -6,16 +6,18 @@ import dev.atomicbombs.AtomicBombs;
 import dev.atomicbombs.block.SundialBlock;
 import dev.atomicbombs.block.SundialBlockEntity;
 import java.util.List;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.AABB;
 
 /**
- * How Sundial is drawn, shared by each version's SundialRenderer: which models, where they sit and how the rings
- * turn. The models come from tools/sundial.bbmodel (see export_nuke_models.mjs), whose model space is true size:
- * the anchor block is x 0..16, z 112..128 px, and the sphere stands on a vertical axis at x 64, z 64. The models are
- * written shrunk to fit Minecraft's model bounds; these transforms undo that.
+ * How Sundial is drawn, shared by each version's SundialRenderer: which models, where they sit, how the rings turn
+ * and what the countdown displays show. The models come from tools/sundial.bbmodel (see export_nuke_models.mjs),
+ * whose model space is true size: the anchor block is x 0..16, z 112..128 px, and the sphere stands on a vertical axis
+ * at x 64, z 64. The models are written shrunk to fit Minecraft's model bounds; these transforms undo that.
  */
 public final class SundialModels {
     public static final ResourceLocation BOMB = model("sundial");
@@ -23,9 +25,15 @@ public final class SundialModels {
     public static final List<Ring> RINGS = List.of(
         new Ring(model("sundial_ring_upper"), model("sundial_ring_upper_lit"), 104.0F, 1.0F),
         new Ring(model("sundial_ring_lower"), model("sundial_ring_lower_lit"), 47.0F, -1.3F));
+    /**
+     * The countdown's lit digits by place, the tens and then the ones, each indexed by digit: one lays its digit over
+     * the screens on both of the bomb's countdown displays.
+     */
+    public static final List<List<ResourceLocation>> COUNTDOWN_DIGITS = List.of(digits("tens"), digits("ones"));
     /** Baked on their own, since no block state uses them. */
-    public static final List<ResourceLocation> ALL = List.of(BOMB,
-        RINGS.get(0).model(), RINGS.get(0).litModel(), RINGS.get(1).model(), RINGS.get(1).litModel());
+    public static final List<ResourceLocation> ALL = Stream.of(
+        List.of(BOMB, RINGS.get(0).model(), RINGS.get(0).litModel(), RINGS.get(1).model(), RINGS.get(1).litModel()),
+        COUNTDOWN_DIGITS.get(0), COUNTDOWN_DIGITS.get(1)).flatMap(List::stream).toList();
     public static final int VIEW_DISTANCE = 256;
     /** Must match SUNDIAL_SHRINK and SUNDIAL_OFFSET in export_nuke_models.mjs. */
     private static final float SHRINK = 0.25F;
@@ -55,25 +63,41 @@ public final class SundialModels {
         return ResourceLocation.fromNamespaceAndPath(AtomicBombs.MOD_ID, "block/" + name);
     }
 
+    private static List<ResourceLocation> digits(String place) {
+        return IntStream.rangeClosed(0, 9).mapToObj(digit -> model("sundial_countdown_" + place + "_" + digit)).toList();
+    }
+
     /**
-     * The animation state for a frame: which way the bomb faces, how far the rings have turned and whether their
-     * lamps are lit. Safe, the rings stand still and dark.
+     * The animation state for a frame: which way the bomb faces, how far the rings have turned, whether their lamps
+     * are lit, and the seconds left that the countdown displays show. Safe, the rings stand still and dark and the
+     * displays are blank (secondsLeft is -1).
      */
-    public record Pose(Direction facing, float ringAngle, boolean lampsLit) {
+    public record Pose(Direction facing, float ringAngle, boolean lampsLit, int secondsLeft) {
     }
 
     public static Pose pose(SundialBlockEntity entity, float time) {
         Direction facing = entity.getBlockState().getValue(SundialBlock.FACING);
         if (!entity.isArmed()) {
-            return new Pose(facing, 0.0F, false);
+            return new Pose(facing, 0.0F, false, -1);
         }
-        float remaining = Math.max(0.0F, entity.remainingTicks((long) time) - (time - (long) time));
+        long ticksLeft = entity.remainingTicks((long) time);
+        float remaining = Math.max(0.0F, ticksLeft - (time - (long) time));
         float elapsed = SundialBlockEntity.COUNTDOWN_TICKS - remaining;
         float progress = elapsed / SundialBlockEntity.COUNTDOWN_TICKS;
         // The speed climbs linearly over the countdown, so the angle is its integral.
         float angle = RING_SPEED_START * elapsed + (RING_SPEED_END - RING_SPEED_START) * progress * elapsed / 2.0F;
         float blink = BLINK_START + (BLINK_END - BLINK_START) * progress;
-        return new Pose(facing, angle % 360.0F, (elapsed % blink) < blink / 2.0F);
+        int secondsLeft = (int) Math.min(99, (ticksLeft + 19) / 20);
+        return new Pose(facing, angle % 360.0F, (elapsed % blink) < blink / 2.0F, secondsLeft);
+    }
+
+    /** The lit digits to draw over the countdown displays, placed like the bomb: the tens and the ones, or none. */
+    public static List<ResourceLocation> countdownDigits(Pose pose) {
+        int seconds = pose.secondsLeft();
+        if (seconds < 0) {
+            return List.of();
+        }
+        return List.of(COUNTDOWN_DIGITS.get(0).get(seconds / 10 % 10), COUNTDOWN_DIGITS.get(1).get(seconds % 10));
     }
 
     /** Turns the pose stack from the anchor block's corner to the bomb's own frame (as if facing north). */

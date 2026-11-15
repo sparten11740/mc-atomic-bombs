@@ -541,6 +541,55 @@ const SUNDIAL_AXIS = [64, 64];
 const SUNDIAL_RINGS = ["ring_upper", "ring_lower"];
 // Breaking and landing particles: the sphere's plating.
 const SUNDIAL_PARTICLE = "sundial_plate";
+// A countdown screen's face shows texture px u 1..15, v 2..14 of nuke_display, whose unlit "88" has its digits at
+// these u and v (generate_nuke_textures.mjs); each sundial_digit_<n> texture draws its digit at the first one's.
+const SUNDIAL_SCREEN_UV = [1, 2, 15, 14];
+const SUNDIAL_DIGIT_CELLS = { tens: [1, 7], ones: [8, 14] };
+const SUNDIAL_DIGIT_V = [3, 13];
+// Where each sundial_digit_<n> texture draws its digit: the first place's cell.
+const SUNDIAL_DIGIT_UV = [SUNDIAL_DIGIT_CELLS.tens[0], SUNDIAL_DIGIT_V[0], SUNDIAL_DIGIT_CELLS.tens[1], SUNDIAL_DIGIT_V[1]];
+// How far a lit digit stands off its screen, in true px: Sundial is seen from far further away than a Fat Man.
+const SUNDIAL_DIGIT_OFFSET = 0.25;
+
+/**
+ * A flat piece lit with one digit, over the given digit place of a screen and just proud of it: the screen's one face
+ * says which way it looks, and UV_AXES which way its u and v run across the model.
+ */
+function digitOver(screen, [u0, u1], texture) {
+  const [direction] = Object.keys(screen.faces);
+  const { u: [uAxis, uSign], v: [vAxis, vSign] } = UV_AXES[direction];
+  const normal = NORMALS[direction];
+  const from = [...screen.from];
+  const to = [...screen.to];
+  // Where texture coordinate t of the screen's [t0, t1] lands along an axis, the axis running the given way.
+  const along = (axis, sign, t, t0, t1) => {
+    const index = AXIS_INDEX[axis];
+    const share = (t - t0) / (t1 - t0);
+    return sign > 0 ? screen.from[index] + share * (screen.to[index] - screen.from[index])
+      : screen.to[index] - share * (screen.to[index] - screen.from[index]);
+  };
+  const [su0, sv0, su1, sv1] = SUNDIAL_SCREEN_UV;
+  const us = [along(uAxis, uSign, u0, su0, su1), along(uAxis, uSign, u1, su0, su1)];
+  const vs = [along(vAxis, vSign, SUNDIAL_DIGIT_V[0], sv0, sv1), along(vAxis, vSign, SUNDIAL_DIGIT_V[1], sv0, sv1)];
+  from[AXIS_INDEX[uAxis]] = Math.min(...us);
+  to[AXIS_INDEX[uAxis]] = Math.max(...us);
+  from[AXIS_INDEX[vAxis]] = Math.min(...vs);
+  to[AXIS_INDEX[vAxis]] = Math.max(...vs);
+  // Flat, on the face's plane, moved off it so the digit never shares a plane with the screen.
+  const normalIndex = normal.findIndex(value => value !== 0);
+  const face = normal[normalIndex] > 0 ? screen.to : screen.from;
+  const plane = face[normalIndex] + normal[normalIndex] * SUNDIAL_DIGIT_OFFSET;
+  from[normalIndex] = plane;
+  to[normalIndex] = plane;
+  return {
+    name: `${screen.name}_digit`,
+    from,
+    to,
+    rot: null,
+    shade: false,
+    faces: { [direction]: { uv: SUNDIAL_DIGIT_UV, texture, rotation: 0 } },
+  };
+}
 
 /** The cubes of a Blockbench model, each with its top-level group and its faces' texture keys. */
 function loadModel(path) {
@@ -609,8 +658,20 @@ function exportSundial() {
 
   const all = loadModel(SUNDIAL_SOURCE);
   const bomb = all.filter(cube => !SUNDIAL_RINGS.includes(cube.group));
-  const count = write("sundial", bomb.map(cube => transform(cube, point =>
-    point.map((value, axis) => (value - SUNDIAL_OFFSET[axis]) * SUNDIAL_SHRINK))));
+  const shrink = cube => transform(cube, point =>
+    point.map((value, axis) => (value - SUNDIAL_OFFSET[axis]) * SUNDIAL_SHRINK));
+  const count = write("sundial", bomb.map(shrink));
+
+  // The countdown: for each digit place and digit, a model of that digit lit over every countdown_screen_* cube,
+  // placed with the bomb and drawn fullbright by SundialRenderer while armed.
+  const screens = bomb.filter(cube => cube.name.startsWith("countdown_screen"));
+  if (screens.length === 0) warnings.push("sundial has no countdown_screen cubes");
+  for (const [place, cell] of Object.entries(SUNDIAL_DIGIT_CELLS)) {
+    for (let digit = 0; digit <= 9; digit++) {
+      const pieces = screens.map(screen => shrink(digitOver(screen, cell, `sundial_digit_${digit}`)));
+      write(`sundial_countdown_${place}_${digit}`, pieces);
+    }
+  }
 
   // Each ring, centred on the model block: on the axis, at the middle of its height.
   for (const group of SUNDIAL_RINGS) {
