@@ -51,6 +51,7 @@
   "screen.atomicbombs.sundial.yield": "YIELD  10 GT  (GNOMON 1 GT)",
   "screen.atomicbombs.sundial.warning": "Ruins 10,000 blocks. Permanent nuclear winter.",
   "screen.atomicbombs.sundial.warning_clear": "Only /weather clear lifts it.",
+  "screen.atomicbombs.sundial.countdown": "COUNTDOWN  %s s",
   "screen.atomicbombs.sundial.safe": "STATUS: SAFE",
   "screen.atomicbombs.sundial.armed": "ARMED  T-%s s",
   "screen.atomicbombs.sundial.hint": "Creative mode only. Press again to abort."

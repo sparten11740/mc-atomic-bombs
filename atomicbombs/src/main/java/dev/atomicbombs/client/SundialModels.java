@@ -82,8 +82,9 @@ public final class SundialModels {
         }
         long ticksLeft = entity.remainingTicks((long) time);
         float remaining = Math.max(0.0F, ticksLeft - (time - (long) time));
-        float elapsed = SundialBlockEntity.COUNTDOWN_TICKS - remaining;
-        float progress = elapsed / SundialBlockEntity.COUNTDOWN_TICKS;
+        float countdown = entity.countdownTicks();
+        float elapsed = countdown - remaining;
+        float progress = elapsed / countdown;
         // The speed climbs linearly over the countdown, so the angle is its integral.
         float angle = RING_SPEED_START * elapsed + (RING_SPEED_END - RING_SPEED_START) * progress * elapsed / 2.0F;
         float blink = BLINK_START + (BLINK_END - BLINK_START) * progress;

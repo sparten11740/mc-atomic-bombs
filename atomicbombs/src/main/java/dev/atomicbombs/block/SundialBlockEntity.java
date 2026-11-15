@@ -24,12 +24,17 @@ import net.minecraft.world.level.storage.ValueOutput;
 *///?}
 
 /**
- * Sundial's countdown, in its anchor block. Armed, it holds the game time it goes off at, which the client reads to
- * spin the rings faster and faster; the siren sounds over the whole countdown.
+ * Sundial's countdown, in its anchor block: how long it runs, set from the panel, and once armed the game time it goes
+ * off at, which the client reads to spin the rings faster and faster and show the seconds left; the siren sounds over
+ * the whole countdown.
  */
 public final class SundialBlockEntity extends BlockEntity {
-    /** A minute: long enough to watch it wind up, and to think better of it. */
-    public static final int COUNTDOWN_TICKS = 20 * 60;
+    /**
+     * How long the countdown can be set to run, in seconds, from the panel. A minute unless asked for less: long enough
+     * to watch it wind up, and to think better of it.
+     */
+    public static final int MIN_COUNTDOWN_SECONDS = 10;
+    public static final int MAX_COUNTDOWN_SECONDS = 60;
     /** The Fat Man's ten-second siren at Sundial's lower pitch; it starts again each time it ends. */
     private static final int SIREN_PERIOD_TICKS = 235;
     /** Heard at full strength well beyond a Fat Man's siren: the volume stretches how slowly it fades with distance. */
@@ -37,6 +42,8 @@ public final class SundialBlockEntity extends BlockEntity {
 
     /** Game time Sundial goes off at; 0 while it is safe. */
     private long detonatesAt;
+    /** How long the countdown runs once armed, however it is armed; only changed while safe. */
+    private int countdownSeconds = MAX_COUNTDOWN_SECONDS;
     /** Whether any block of the bomb had a redstone signal when last told; only a signal arriving arms it. */
     private boolean powered;
 
@@ -53,11 +60,32 @@ public final class SundialBlockEntity extends BlockEntity {
         return isArmed() ? Math.max(0, detonatesAt - gameTime) : 0;
     }
 
+    public int countdownSeconds() {
+        return countdownSeconds;
+    }
+
+    /** How long the countdown runs, or ran from its start if armed. */
+    public int countdownTicks() {
+        return countdownSeconds * 20;
+    }
+
+    /** Sets how long the countdown will run; ignored while one is running. */
+    public void setCountdownSeconds(int seconds) {
+        if (isArmed()) {
+            return;
+        }
+        int clamped = Math.clamp(seconds, MIN_COUNTDOWN_SECONDS, MAX_COUNTDOWN_SECONDS);
+        if (clamped != countdownSeconds) {
+            countdownSeconds = clamped;
+            sync();
+        }
+    }
+
     public void arm(ServerLevel level) {
         if (isArmed()) {
             return;
         }
-        detonatesAt = level.getGameTime() + COUNTDOWN_TICKS;
+        detonatesAt = level.getGameTime() + countdownTicks();
         BlastChunks.holdFuse(level, worldPosition, SundialDetonation.BLAST);
         soundSiren(level);
         sync();
@@ -95,7 +123,7 @@ public final class SundialBlockEntity extends BlockEntity {
         if (remaining % BlastChunks.RENEW_TICKS == 0) {
             BlastChunks.keepFootprintLoaded(level, worldPosition, SundialDetonation.BLAST);
         }
-        if ((COUNTDOWN_TICKS - remaining) % SIREN_PERIOD_TICKS == 0) {
+        if ((countdownTicks() - remaining) % SIREN_PERIOD_TICKS == 0) {
             soundSiren(level);
         }
         if (remaining % SundialPanic.FLEE_PERIOD_TICKS == 0) {
@@ -133,6 +161,7 @@ public final class SundialBlockEntity extends BlockEntity {
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
         output.putLong("detonatesAt", detonatesAt);
+        output.putInt("countdown", countdownSeconds);
         output.putBoolean("powered", powered);
     }
 
@@ -140,6 +169,7 @@ public final class SundialBlockEntity extends BlockEntity {
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
         detonatesAt = input.getLongOr("detonatesAt", 0L);
+        countdownSeconds = Math.clamp(input.getIntOr("countdown", MAX_COUNTDOWN_SECONDS), MIN_COUNTDOWN_SECONDS, MAX_COUNTDOWN_SECONDS);
         powered = input.getBooleanOr("powered", false);
     }
     *///?} else {
@@ -147,6 +177,7 @@ public final class SundialBlockEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putLong("detonatesAt", detonatesAt);
+        tag.putInt("countdown", countdownSeconds);
         tag.putBoolean("powered", powered);
     }
 
@@ -154,6 +185,8 @@ public final class SundialBlockEntity extends BlockEntity {
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         detonatesAt = tag.getLong("detonatesAt");
+        countdownSeconds = tag.contains("countdown")
+            ? Math.clamp(tag.getInt("countdown"), MIN_COUNTDOWN_SECONDS, MAX_COUNTDOWN_SECONDS) : MAX_COUNTDOWN_SECONDS;
         powered = tag.getBoolean("powered");
     }
     //?}

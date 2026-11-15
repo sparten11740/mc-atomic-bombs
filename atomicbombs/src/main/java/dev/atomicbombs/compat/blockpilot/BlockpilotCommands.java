@@ -90,6 +90,8 @@ public final class BlockpilotCommands {
             .onServer().group(GROUP).arg("pos", ArgType.POSITION)
             .option("target", "a seeker's prey, by default what its panel is set to", List.of("players", "mobs", "both"))
             .option("mode", "how a seeker travels, by default what its panel is set to", List.of("bouncer", "burrower"))
+            .option("countdown", "Sundial's countdown in seconds, " + SundialBlockEntity.MIN_COUNTDOWN_SECONDS + " to "
+                + SundialBlockEntity.MAX_COUNTDOWN_SECONDS + ", by default what its panel is set to", ArgType.INT)
             .help("starts the countdown of the bomb at a position, any block of it, as its lever or panel does; a "
                 + "seeker leaves its block and starts hunting")
             .field("bomb", "the bomb's block id").field("fuse", "seconds left; absent for a seeker")
@@ -158,6 +160,7 @@ public final class BlockpilotCommands {
         }
         if (block instanceof SundialBlock) {
             SundialBlockEntity sundial = sundial(level, SundialBlock.anchorPos(pos, state));
+            sundial.setCountdownSeconds(args.intOption("countdown", sundial.countdownSeconds()));
             sundial.arm(level);
             return done(fields.put("fuse", seconds(sundial.remainingTicks(level.getGameTime()))));
         }

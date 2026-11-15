@@ -30,6 +30,7 @@ public final class PanelArt {
     private static final int COLOR_GREEN = 0xFF7CFF3A;
     private static final int COLOR_GREEN_DARK = 0xFF2E6B19;
     private static final int COLOR_TEXT = 0xFFD2DDCB;
+    private static final int COLOR_DIM = 0xFF6F7D74;
 
     private PanelArt() {
     }
@@ -248,7 +249,6 @@ public final class PanelArt {
     /** The small "x" in a panel's title bar. */
     public static final class CloseButton extends PanelButton {
         private static final int COLOR_RED_DARK = 0xFF7A1611;
-        private static final int COLOR_DIM = 0xFF6F7D74;
         private final Runnable onClose;
 
         public CloseButton(int x, int y, Runnable onClose) {
@@ -269,7 +269,7 @@ public final class PanelArt {
         }
     }
 
-    /** A slider drawn as a dark channel with a toxic green fill and a steel knob. */
+    /** A slider drawn as a dark channel with a toxic green fill and a steel knob, all greyed out while inactive. */
     public abstract static class Slider extends AbstractSliderButton {
         protected Slider(int x, int y, int width, double value) {
             super(x, y, width, 20, Component.empty(), Mth.clamp(value, 0.0, 1.0));
@@ -293,17 +293,21 @@ public final class PanelArt {
             int y0 = getY();
             int x1 = x0 + width;
             int y1 = y0 + height;
-            boolean hot = isHoveredOrFocused();
+            boolean hot = active && isHoveredOrFocused();
             graphics.fill(x0, y0, x1, y1, 0xFF05080A);
             graphics.fill(x0, y0, x1, y0 + 1, COLOR_EDGE);
             graphics.fill(x0, y1 - 1, x1, y1, COLOR_EDGE);
             int fill = x0 + 1 + (int) Math.round((width - 2) * value);
-            graphics.fillGradient(x0 + 1, y0 + 1, fill, y1 - 1, hot ? 0xFF3E8B1F : 0xFF2E6B19, hot ? 0xFF7CFF3A : 0xFF5BC42A);
+            if (active) {
+                graphics.fillGradient(x0 + 1, y0 + 1, fill, y1 - 1, hot ? 0xFF3E8B1F : 0xFF2E6B19, hot ? 0xFF7CFF3A : 0xFF5BC42A);
+            } else {
+                graphics.fill(x0 + 1, y0 + 1, fill, y1 - 1, 0xFF2A322D);
+            }
             int knob = x0 + (int) Math.round((width - 6) * value);
-            graphics.fill(knob, y0 - 1, knob + 6, y1 + 1, hot ? 0xFFE6ECE8 : 0xFFB8C2BC);
+            graphics.fill(knob, y0 - 1, knob + 6, y1 + 1, hot ? 0xFFE6ECE8 : active ? 0xFFB8C2BC : 0xFF5E6762);
             graphics.fill(knob + 2, y0 + 2, knob + 4, y1 - 2, 0xFF3A4347);
             Minecraft minecraft = Minecraft.getInstance();
-            graphics.drawString(minecraft.font, getMessage(), x0 + 6, y0 + (height - 8) / 2, COLOR_TEXT, true);
+            graphics.drawString(minecraft.font, getMessage(), x0 + 6, y0 + (height - 8) / 2, active ? COLOR_TEXT : COLOR_DIM, true);
         }
     }
 }
