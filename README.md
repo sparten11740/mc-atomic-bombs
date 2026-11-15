@@ -28,29 +28,6 @@ commands to set off, arm and list bombs and to wait on a blast, e.g. `atomicbomb
 atomicbombs:status until active==0`. Without it nothing changes: Blockpilot is optional. It has no 26.2 build yet, so
 this works on 1.21.1 for now.
 
-## Building
-
-Gradle runs on JDK 25 and fetches it, and the JDK each build compiles with, by itself.
-
-```sh
-./gradlew build
-```
-
-Every mod's jar is written to `build/libs/`, tagged with the Minecraft version and loader it is for, e.g.
-`atomic-bombs-0.3.0-alpha.56+26.2-fabric.jar`.
-
-The core mod is one source tree built once per Minecraft version and loader with
-[Stonecutter](https://stonecutter.kikugie.dev/): each build is a subproject named `<minecraft>-<loader>` under
-`atomicbombs/versions/`, with its own `gradle.properties`. Loader-specific code lives in
-`dev.atomicbombs.platform.neoforge` and `.fabric`, and only goes into that loader's jar; the rest of the mod reaches
-the loader through `Platform` and `ClientPlatform`. Code that differs between builds inside a shared file is marked
-with Stonecutter comments such as `//? if neoforge {` or `//? if >=26.1 {`, and plain renames between versions are listed in
-`atomicbombs/stonecutter.gradle.kts`. Files that differ too much between versions for that (the entity renderers,
-most mixins) have a copy per version in `atomicbombs/src/<version>/`, which the builds for that version add (their
-`version_sources`). Data files whose format changed between versions (the recipes) have a copy per format instead, in
-`atomicbombs/src/data-<version>/`, named for the first version that reads it; each build adds the one its
-`data_sources` names, so a new Minecraft version only needs that property set.
-
 ## License
 
 All Rights Reserved. Audio licences are listed in [`atomicbombs/AUDIO_CREDITS.md`](atomicbombs/AUDIO_CREDITS.md).
