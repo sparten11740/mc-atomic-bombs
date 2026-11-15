@@ -4,7 +4,6 @@
   "textures": {
     "particle": "atomicbombs:block/sundial_plate",
     "lamp": "atomicbombs:block/nuke_lamp",
-    "metal_dark": "atomicbombs:block/nuke_metal_dark",
     "sundial_band": "atomicbombs:block/sundial_band",
     "sundial_ring": "atomicbombs:block/sundial_ring"
   },
@@ -465,134 +464,306 @@
     },
     {
       "from": [
-        6.5,
-        6.75,
-        -3
+        18.5,
+        7.625,
+        7.625
       ],
       "to": [
-        9.5,
-        9.25,
-        -2.25
+        18.875,
+        8.375,
+        8.375
       ],
+      "rotation": {
+        "origin": [
+          8,
+          -18,
+          8
+        ],
+        "axis": "y",
+        "angle": 45
+      },
       "faces": {
         "north": {
           "uv": [
-            2,
-            6,
-            14,
+            7.25,
+            13,
+            8.75,
             16
           ],
-          "texture": "#metal_dark"
+          "texture": "#lamp"
         },
         "east": {
           "uv": [
             6.5,
-            6,
+            13,
             9.5,
             16
           ],
-          "texture": "#metal_dark"
+          "texture": "#lamp"
         },
         "south": {
           "uv": [
-            2,
-            6,
-            14,
+            7.25,
+            13,
+            8.75,
             16
           ],
-          "texture": "#metal_dark"
+          "texture": "#lamp"
         },
         "west": {
           "uv": [
             6.5,
-            6,
+            13,
             9.5,
             16
           ],
-          "texture": "#metal_dark"
+          "texture": "#lamp"
         },
         "up": {
           "uv": [
-            2,
+            7.25,
             13,
-            14,
+            8.75,
             16
           ],
-          "texture": "#metal_dark"
+          "texture": "#lamp"
         },
         "down": {
           "uv": [
-            2,
+            7.25,
             13,
-            14,
+            8.75,
             16
           ],
-          "texture": "#metal_dark"
+          "texture": "#lamp"
         }
       }
     },
     {
       "from": [
-        7,
-        7.25,
-        -3.5
+        -2.875,
+        7.625,
+        7.625
       ],
       "to": [
-        9,
-        8.75,
-        -3
+        -2.5,
+        8.375,
+        8.375
       ],
+      "rotation": {
+        "origin": [
+          8,
+          -18,
+          8
+        ],
+        "axis": "y",
+        "angle": 45
+      },
       "faces": {
         "north": {
           "uv": [
-            4,
-            10,
-            12,
+            7.25,
+            13,
+            8.75,
             16
           ],
           "texture": "#lamp"
         },
         "east": {
           "uv": [
-            7,
-            10,
-            9,
+            6.5,
+            13,
+            9.5,
             16
           ],
           "texture": "#lamp"
         },
         "south": {
           "uv": [
-            4,
-            10,
-            12,
+            7.25,
+            13,
+            8.75,
             16
           ],
           "texture": "#lamp"
         },
         "west": {
           "uv": [
-            7,
-            10,
-            9,
+            6.5,
+            13,
+            9.5,
             16
           ],
           "texture": "#lamp"
         },
         "up": {
           "uv": [
-            4,
-            14,
-            12,
+            7.25,
+            13,
+            8.75,
             16
           ],
           "texture": "#lamp"
         },
         "down": {
           "uv": [
-            4,
-            14,
-            12,
+            7.25,
+            13,
+            8.75,
+            16
+          ],
+          "texture": "#lamp"
+        }
+      }
+    },
+    {
+      "from": [
+        7.625,
+        7.625,
+        18.5
+      ],
+      "to": [
+        8.375,
+        8.375,
+        18.875
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          -18,
+          8
+        ],
+        "axis": "y",
+        "angle": 45
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            6.5,
+            13,
+            9.5,
+            16
+          ],
+          "texture": "#lamp"
+        },
+        "east": {
+          "uv": [
+            7.25,
+            13,
+            8.75,
+            16
+          ],
+          "texture": "#lamp"
+        },
+        "south": {
+          "uv": [
+            6.5,
+            13,
+            9.5,
+            16
+          ],
+          "texture": "#lamp"
+        },
+        "west": {
+          "uv": [
+            7.25,
+            13,
+            8.75,
+            16
+          ],
+          "texture": "#lamp"
+        },
+        "up": {
+          "uv": [
+            6.5,
+            14.5,
+            9.5,
+            16
+          ],
+          "texture": "#lamp"
+        },
+        "down": {
+          "uv": [
+            6.5,
+            14.5,
+            9.5,
+            16
+          ],
+          "texture": "#lamp"
+        }
+      }
+    },
+    {
+      "from": [
+        7.625,
+        7.625,
+        -2.875
+      ],
+      "to": [
+        8.375,
+        8.375,
+        -2.5
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          -18,
+          8
+        ],
+        "axis": "y",
+        "angle": 45
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            6.5,
+            13,
+            9.5,
+            16
+          ],
+          "texture": "#lamp"
+        },
+        "east": {
+          "uv": [
+            7.25,
+            13,
+            8.75,
+            16
+          ],
+          "texture": "#lamp"
+        },
+        "south": {
+          "uv": [
+            6.5,
+            13,
+            9.5,
+            16
+          ],
+          "texture": "#lamp"
+        },
+        "west": {
+          "uv": [
+            7.25,
+            13,
+            8.75,
+            16
+          ],
+          "texture": "#lamp"
+        },
+        "up": {
+          "uv": [
+            6.5,
+            14.5,
+            9.5,
+            16
+          ],
+          "texture": "#lamp"
+        },
+        "down": {
+          "uv": [
+            6.5,
+            14.5,
+            9.5,
             16
           ],
           "texture": "#lamp"

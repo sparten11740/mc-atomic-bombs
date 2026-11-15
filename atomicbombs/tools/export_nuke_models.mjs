@@ -532,8 +532,8 @@ exportSeeker();
 // both in step with SundialModels.
 //
 // Top-level groups: "ring_upper" and "ring_lower" are the rings that turn round the sphere when it is armed. Each
-// is written as a model of its own, centred on the model block (on the axis, at the ring's middle height), in a
-// plain and a lit copy (lamps and the eye lit); everything else is the device.
+// is written as a model of its own, centred on the model block (on the axis, at the ring's middle height), with a
+// "_lit" overlay of just its lamps, lit, drawn over it fullbright while they blink; everything else is the device.
 const SUNDIAL_SOURCE = resolve(MOD_ROOT, "tools/sundial.bbmodel");
 const SUNDIAL_SHRINK = 0.25;
 const SUNDIAL_OFFSET = [0, 16, 0];
@@ -682,7 +682,9 @@ function exportSundial() {
       point.map((value, axis) => 8 + (value - center[axis]) * SUNDIAL_SHRINK)));
     const name = `sundial_${group}`;
     write(name, pieces);
-    write(`${name}_lit`, pieces.map(piece => retexture(retexture(piece, "sundial_ring", "sundial_ring_lit"), "lamp", "lamp_on")));
+    // Its lamps on their own, lit and just enclosing the dark ones, to draw fullbright over the ring.
+    const lamps = pieces.filter(piece => Object.values(piece.faces).some(face => face.texture === "lamp"));
+    write(`${name}_lit`, lamps.map(piece => inflate(retexture(piece, "lamp", "lamp_on"))));
   }
 
   // The item: the whole device shrunk to stand in one block.

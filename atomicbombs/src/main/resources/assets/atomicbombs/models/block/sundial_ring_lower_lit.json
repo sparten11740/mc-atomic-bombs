@@ -3,461 +3,278 @@
   "ambientocclusion": false,
   "textures": {
     "particle": "atomicbombs:block/sundial_plate",
-    "sundial_band": "atomicbombs:block/sundial_band",
-    "sundial_ring_lit": "atomicbombs:block/sundial_ring_lit"
+    "lamp_on": "atomicbombs:block/nuke_lamp_on"
   },
   "elements": [
     {
       "from": [
-        -2.5,
-        7.25,
-        5.9114
+        18.45,
+        7.575,
+        7.575
       ],
       "to": [
-        18.5,
-        8.75,
-        10.0886
-      ],
-      "faces": {
-        "east": {
-          "uv": [
-            0,
-            0,
-            16,
-            4
-          ],
-          "texture": "#sundial_ring_lit"
-        },
-        "west": {
-          "uv": [
-            0,
-            0,
-            16,
-            4
-          ],
-          "texture": "#sundial_ring_lit"
-        },
-        "up": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#sundial_band"
-        },
-        "down": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#sundial_band"
-        }
-      }
-    },
-    {
-      "from": [
-        5.9114,
-        7.2495,
-        -2.5
-      ],
-      "to": [
-        10.0886,
-        8.7505,
-        18.5
+        18.925,
+        8.425,
+        8.425
       ],
       "faces": {
         "north": {
           "uv": [
-            0,
-            0,
-            16,
-            4
+            7.25,
+            13,
+            8.75,
+            16
           ],
-          "texture": "#sundial_ring_lit"
+          "texture": "#lamp_on"
+        },
+        "east": {
+          "uv": [
+            6.5,
+            13,
+            9.5,
+            16
+          ],
+          "texture": "#lamp_on"
         },
         "south": {
           "uv": [
-            0,
-            0,
-            16,
-            4
-          ],
-          "texture": "#sundial_ring_lit"
-        },
-        "up": {
-          "uv": [
-            0,
-            0,
-            16,
+            7.25,
+            13,
+            8.75,
             16
           ],
-          "texture": "#sundial_band"
-        },
-        "down": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#sundial_band"
-        }
-      }
-    },
-    {
-      "from": [
-        -2.5,
-        7.249,
-        5.9114
-      ],
-      "to": [
-        18.5,
-        8.751,
-        10.0886
-      ],
-      "rotation": {
-        "origin": [
-          8,
-          -3.75,
-          8
-        ],
-        "axis": "y",
-        "angle": 22.5
-      },
-      "faces": {
-        "east": {
-          "uv": [
-            0,
-            0,
-            16,
-            4
-          ],
-          "texture": "#sundial_ring_lit"
+          "texture": "#lamp_on"
         },
         "west": {
           "uv": [
-            0,
-            0,
-            16,
-            4
+            6.5,
+            13,
+            9.5,
+            16
           ],
-          "texture": "#sundial_ring_lit"
+          "texture": "#lamp_on"
         },
         "up": {
           "uv": [
-            0,
-            0,
-            16,
+            7.25,
+            13,
+            8.75,
             16
           ],
-          "texture": "#sundial_band"
+          "texture": "#lamp_on"
         },
         "down": {
           "uv": [
-            0,
-            0,
-            16,
+            7.25,
+            13,
+            8.75,
             16
           ],
-          "texture": "#sundial_band"
+          "texture": "#lamp_on"
         }
       }
     },
     {
       "from": [
-        5.9114,
-        7.2485,
-        -2.5
+        -2.925,
+        7.575,
+        7.575
       ],
       "to": [
-        10.0886,
-        8.7515,
-        18.5
+        -2.45,
+        8.425,
+        8.425
       ],
-      "rotation": {
-        "origin": [
-          8,
-          -3.75,
-          8
-        ],
-        "axis": "y",
-        "angle": 22.5
-      },
       "faces": {
         "north": {
           "uv": [
-            0,
-            0,
-            16,
-            4
+            7.25,
+            13,
+            8.75,
+            16
           ],
-          "texture": "#sundial_ring_lit"
+          "texture": "#lamp_on"
+        },
+        "east": {
+          "uv": [
+            6.5,
+            13,
+            9.5,
+            16
+          ],
+          "texture": "#lamp_on"
         },
         "south": {
           "uv": [
-            0,
-            0,
-            16,
-            4
-          ],
-          "texture": "#sundial_ring_lit"
-        },
-        "up": {
-          "uv": [
-            0,
-            0,
-            16,
+            7.25,
+            13,
+            8.75,
             16
           ],
-          "texture": "#sundial_band"
-        },
-        "down": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#sundial_band"
-        }
-      }
-    },
-    {
-      "from": [
-        -2.5,
-        7.248,
-        5.9114
-      ],
-      "to": [
-        18.5,
-        8.752,
-        10.0886
-      ],
-      "rotation": {
-        "origin": [
-          8,
-          -3.75,
-          8
-        ],
-        "axis": "y",
-        "angle": 45
-      },
-      "faces": {
-        "east": {
-          "uv": [
-            0,
-            0,
-            16,
-            4
-          ],
-          "texture": "#sundial_ring_lit"
+          "texture": "#lamp_on"
         },
         "west": {
           "uv": [
-            0,
-            0,
-            16,
-            4
+            6.5,
+            13,
+            9.5,
+            16
           ],
-          "texture": "#sundial_ring_lit"
+          "texture": "#lamp_on"
         },
         "up": {
           "uv": [
-            0,
-            0,
-            16,
+            7.25,
+            13,
+            8.75,
             16
           ],
-          "texture": "#sundial_band"
+          "texture": "#lamp_on"
         },
         "down": {
           "uv": [
-            0,
-            0,
-            16,
+            7.25,
+            13,
+            8.75,
             16
           ],
-          "texture": "#sundial_band"
+          "texture": "#lamp_on"
         }
       }
     },
     {
       "from": [
-        5.9114,
-        7.2475,
-        -2.5
+        7.575,
+        7.575,
+        18.45
       ],
       "to": [
-        10.0886,
-        8.7525,
-        18.5
+        8.425,
+        8.425,
+        18.925
       ],
-      "rotation": {
-        "origin": [
-          8,
-          -3.75,
-          8
-        ],
-        "axis": "y",
-        "angle": 45
-      },
       "faces": {
         "north": {
           "uv": [
-            0,
-            0,
-            16,
-            4
+            6.5,
+            13,
+            9.5,
+            16
           ],
-          "texture": "#sundial_ring_lit"
+          "texture": "#lamp_on"
+        },
+        "east": {
+          "uv": [
+            7.25,
+            13,
+            8.75,
+            16
+          ],
+          "texture": "#lamp_on"
         },
         "south": {
           "uv": [
-            0,
-            0,
-            16,
-            4
-          ],
-          "texture": "#sundial_ring_lit"
-        },
-        "up": {
-          "uv": [
-            0,
-            0,
-            16,
+            6.5,
+            13,
+            9.5,
             16
           ],
-          "texture": "#sundial_band"
-        },
-        "down": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#sundial_band"
-        }
-      }
-    },
-    {
-      "from": [
-        -2.5,
-        7.247,
-        5.9114
-      ],
-      "to": [
-        18.5,
-        8.753,
-        10.0886
-      ],
-      "rotation": {
-        "origin": [
-          8,
-          -3.75,
-          8
-        ],
-        "axis": "y",
-        "angle": -22.5
-      },
-      "faces": {
-        "east": {
-          "uv": [
-            0,
-            0,
-            16,
-            4
-          ],
-          "texture": "#sundial_ring_lit"
+          "texture": "#lamp_on"
         },
         "west": {
           "uv": [
-            0,
-            0,
-            16,
-            4
+            7.25,
+            13,
+            8.75,
+            16
           ],
-          "texture": "#sundial_ring_lit"
+          "texture": "#lamp_on"
         },
         "up": {
           "uv": [
-            0,
-            0,
-            16,
+            6.5,
+            14.5,
+            9.5,
             16
           ],
-          "texture": "#sundial_band"
+          "texture": "#lamp_on"
         },
         "down": {
           "uv": [
-            0,
-            0,
-            16,
+            6.5,
+            14.5,
+            9.5,
             16
           ],
-          "texture": "#sundial_band"
+          "texture": "#lamp_on"
         }
       }
     },
     {
       "from": [
-        5.9114,
-        7.2465,
-        -2.5
+        7.575,
+        7.575,
+        -2.925
       ],
       "to": [
-        10.0886,
-        8.7535,
-        18.5
+        8.425,
+        8.425,
+        -2.45
       ],
-      "rotation": {
-        "origin": [
-          8,
-          -3.75,
-          8
-        ],
-        "axis": "y",
-        "angle": -22.5
-      },
       "faces": {
         "north": {
           "uv": [
-            0,
-            0,
-            16,
-            4
+            6.5,
+            13,
+            9.5,
+            16
           ],
-          "texture": "#sundial_ring_lit"
+          "texture": "#lamp_on"
+        },
+        "east": {
+          "uv": [
+            7.25,
+            13,
+            8.75,
+            16
+          ],
+          "texture": "#lamp_on"
         },
         "south": {
           "uv": [
-            0,
-            0,
-            16,
-            4
+            6.5,
+            13,
+            9.5,
+            16
           ],
-          "texture": "#sundial_ring_lit"
+          "texture": "#lamp_on"
+        },
+        "west": {
+          "uv": [
+            7.25,
+            13,
+            8.75,
+            16
+          ],
+          "texture": "#lamp_on"
         },
         "up": {
           "uv": [
-            0,
-            0,
-            16,
+            6.5,
+            14.5,
+            9.5,
             16
           ],
-          "texture": "#sundial_band"
+          "texture": "#lamp_on"
         },
         "down": {
           "uv": [
-            0,
-            0,
-            16,
+            6.5,
+            14.5,
+            9.5,
             16
           ],
-          "texture": "#sundial_band"
+          "texture": "#lamp_on"
         }
       }
     }

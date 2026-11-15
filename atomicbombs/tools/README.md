@@ -54,7 +54,7 @@ reach from -16 to 32 px, so the exporter writes everything shrunk to a quarter (
 
 - `sundial.json`: everything except the turning rings;
 - `sundial_ring_upper.json` and `sundial_ring_lower.json`, each centred on the axis at its height so the renderer can
-  turn it, plus `_lit` versions with the lamps and eye lit for the armed countdown;
+  turn it, plus a `_lit` overlay of just its lamps, lit, drawn over it while they blink;
 - `sundial_countdown_tens_<n>.json` and `sundial_countdown_ones_<n>.json`: digit n lit over that place of every
   cube named `countdown_screen_*`, whose face must keep showing u 1..15, v 2..14 of `nuke_display`;
 - `sundial_inventory.json` (the whole bomb at item size) and `sundial_particle.json` (the invisible block's breaking

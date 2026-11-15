@@ -21,7 +21,7 @@ import net.minecraft.world.phys.AABB;
  */
 public final class SundialModels {
     public static final ResourceLocation BOMB = model("sundial");
-    /** The rings that turn when armed: the upper one, with the red eye, and the lower one, each plain and lit. */
+    /** The rings that turn when armed, the upper one and the lower one, each with the overlay of its lamps lit. */
     public static final List<Ring> RINGS = List.of(
         new Ring(model("sundial_ring_upper"), model("sundial_ring_upper_lit"), 104.0F, 1.0F),
         new Ring(model("sundial_ring_lower"), model("sundial_ring_lower_lit"), 47.0F, -1.3F));
@@ -42,16 +42,19 @@ public final class SundialModels {
     private static final float ANCHOR_Z = 112.0F;
     private static final float AXIS_X = 64.0F;
     private static final float AXIS_Z = 64.0F;
-    /** Ring speed in degrees per tick at the start of the countdown and at its end. */
+    /**
+     * Ring speed in degrees per tick at the start of the countdown and at its end. Much faster and a frame turns the
+     * ring so far that it seems to judder or run backwards rather than spin.
+     */
     private static final float RING_SPEED_START = 1.5F;
-    private static final float RING_SPEED_END = 18.0F;
-    /** Lamp blink period in ticks at the start of the countdown and at its end. */
-    private static final float BLINK_START = 20.0F;
-    private static final float BLINK_END = 2.0F;
+    private static final float RING_SPEED_END = 9.0F;
+    /** Lamp blink period in ticks at the start of the countdown and at its end: a slow warning beat, never a strobe. */
+    private static final float BLINK_START = 40.0F;
+    private static final float BLINK_END = 14.0F;
 
     /**
-     * A turning ring: its models, its middle height in model px, and how fast and which way it turns relative to
-     * the others.
+     * A turning ring: the ring itself, the overlay of its lamps lit, its middle height in model px, and how fast and
+     * which way it turns relative to the others.
      */
     public record Ring(ResourceLocation model, ResourceLocation litModel, float height, float spin) {
     }

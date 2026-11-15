@@ -71,8 +71,10 @@ public final class SundialRenderer implements BlockEntityRenderer<SundialBlockEn
         for (SundialModels.Ring ring : SundialModels.RINGS) {
             poseStack.pushPose();
             SundialModels.placeRing(poseStack, ring, state.pose);
-            submitModel(poseStack, collector, lit ? ring.litModel() : ring.model(),
-                lit ? LightCoordsUtil.FULL_BRIGHT : state.lightCoords);
+            submitModel(poseStack, collector, ring.model(), state.lightCoords);
+            if (lit) {
+                submitModel(poseStack, collector, ring.litModel(), LightCoordsUtil.FULL_BRIGHT);
+            }
             poseStack.popPose();
         }
         poseStack.popPose();

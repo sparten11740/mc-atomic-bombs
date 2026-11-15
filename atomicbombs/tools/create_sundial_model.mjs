@@ -11,7 +11,7 @@ const MOD_ROOT = fileURLToPath(new URL("..", import.meta.url));
 // Writes tools/sundial.bbmodel, the Blockbench source of the Sundial: a great steel sphere held in a frame, after
 // the "final bomb" of popular illustration. Two catwalks with railings ring it, four columns with knee braces carry
 // the upper one, and short legs take the sphere's weight. Two bands hug the sphere above and below the catwalks:
-// those are the rings that turn when it is armed, the upper one carrying the red eye. Cable sockets crowd its crown
+// those are the rings that turn when it is armed, each with four warning lamps. Cable sockets crowd its crown
 // round a hatch with a handwheel and a lamp, a detonator housing hangs under it, and stencilled trefoil placards are
 // bolted all round it. A countdown display is strapped to the outside of the front and back columns at eye height.
 // The frame, legs and railings are in worn safety yellow, the catwalk edges striped, and two yellow bands are painted
@@ -173,14 +173,32 @@ for (let y = SPHERE_Y - SPHERE_RADIUS; y < SPHERE_Y + SPHERE_RADIUS; y += sliceH
   }));
 }
 
-// --- the rings that turn when armed, and the eye ----------------------------------------------------------------
+// --- the rings that turn when armed, with their lamps ------------------------------------------------------------
 const RING_RADIUS = 42;
+/**
+ * Four warning lamps on a ring's face, a quarter turn apart, half way up it: at the four cardinal points, or turned
+ * 45 deg onto the diagonals, so the two rings' lamps stagger. Only the lamps light up while the countdown runs, and
+ * few enough of them that the eye can follow the ring turning.
+ */
+function ringLamps(name, y0, y1, diagonal) {
+  const middle = (y0 + y1) / 2;
+  const rotation = diagonal ? { rotation: [0, 45, 0], origin: [AX, 0, AZ] } : { origin: [AX, 0, AZ] };
+  return [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dz], index) => {
+    const out = [AX + dx * RING_RADIUS, AZ + dz * RING_RADIUS];
+    const reach = [AX + dx * (RING_RADIUS + 1.5), AZ + dz * (RING_RADIUS + 1.5)];
+    const from = [Math.min(out[0], reach[0]) - (dz ? 1.5 : 0), middle - 1.5, Math.min(out[1], reach[1]) - (dx ? 1.5 : 0)];
+    const to = [Math.max(out[0], reach[0]) + (dz ? 1.5 : 0), middle + 1.5, Math.max(out[1], reach[1]) + (dx ? 1.5 : 0)];
+    return box(`${name}_lamp_${index}`, from, to, "nuke_lamp", rotation);
+  });
+}
 const ringUpper = [
   ...slice("ring_upper", RING_RADIUS, 100, 108, "sundial_ring", { top: "sundial_band", bottom: "sundial_band" }),
-  box("eye_housing", [AX - 6, 99, AZ - RING_RADIUS - 2], [AX + 6, 109, AZ - RING_RADIUS + 1], "nuke_metal_dark"),
-  box("eye", [AX - 4, 101, AZ - RING_RADIUS - 4], [AX + 4, 107, AZ - RING_RADIUS - 2], "nuke_lamp"),
+  ...ringLamps("ring_upper", 100, 108, true),
 ];
-const ringLower = slice("ring_lower", RING_RADIUS, 44, 50, "sundial_ring", { top: "sundial_band", bottom: "sundial_band" });
+const ringLower = [
+  ...slice("ring_lower", RING_RADIUS, 44, 50, "sundial_ring", { top: "sundial_band", bottom: "sundial_band" }),
+  ...ringLamps("ring_lower", 44, 50, false),
+];
 
 // --- catwalks with railings ------------------------------------------------------------------------------------
 function catwalk(name, radius, deckY, railHeight) {

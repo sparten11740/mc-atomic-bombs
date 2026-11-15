@@ -370,7 +370,6 @@ const GRIME = [0x2b, 0x2a, 0x27];
 const RIVET = [0x6a, 0x6e, 0x70];
 const BAND = [0x2c, 0x2f, 0x32];
 const WORN_YELLOW = [0xb2, 0x8f, 0x2e];
-const AMBER = [0xff, 0x9a, 0x1e];
 
 /** Steel plate with grime streaking down it and a column of rivets near each edge. */
 function plate() {
@@ -424,13 +423,10 @@ function placard(symbol, paint, background) {
 const TREFOIL_STENCIL = trefoil(SIZE, Array.from({ length: SIZE }, () => Array(SIZE).fill([0, 0, 0])), [255, 255, 255])
   .map((row, y) => row.map((pixel, x) => pixel[0] > 128 && Math.hypot(x - 7.5, y - 7.5) < 7.2));
 
-/** The rings that turn round the casing when armed: dark steel bands with two amber lamp ports, lit or dark. */
-function ring(lit) {
-  const lampColor = lit ? AMBER : [0x4a, 0x2c, 0x10];
-  return Array.from({ length: SIZE }, (_, y) => Array.from({ length: SIZE }, (_, x) => {
+/** The rings that turn round the casing when armed: dark steel bands with a groove along each edge. */
+function ring() {
+  return Array.from({ length: SIZE }, (_, y) => Array.from({ length: SIZE }, () => {
     if (y === 0 || y === SIZE - 1) return shade(PLATE_DARK, -14);
-    const inLamp = y >= 6 && y <= 9 && x % 8 >= 3 && x % 8 <= 4;
-    if (inLamp) return lit && y >= 7 && y <= 8 ? [0xff, 0xe0, 0x9a] : shade(lampColor, (random() - 0.5) * 8);
     const groove = y === 3 || y === SIZE - 4;
     return shade(groove ? shade(BAND, -10) : BAND, (random() - 0.5) * 8);
   }));
@@ -455,8 +451,7 @@ const textures = {
   sundial_hazard: () => wornHazard(),
   sundial_yellow: () => yellowPaint(),
   sundial_placard_trefoil: () => placard(TREFOIL_STENCIL, WORN_YELLOW, [0x1e, 0x1e, 0x1d]),
-  sundial_ring: () => ring(false),
-  sundial_ring_lit: () => ring(true),
+  sundial_ring: () => ring(),
   sundial_pipe: () => pipe(),
   sundial_cable: () => cable(),
   seeker_drill: () => drill(),

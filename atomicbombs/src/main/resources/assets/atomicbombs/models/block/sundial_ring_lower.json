@@ -3,6 +3,7 @@
   "ambientocclusion": false,
   "textures": {
     "particle": "atomicbombs:block/sundial_plate",
+    "lamp": "atomicbombs:block/nuke_lamp",
     "sundial_band": "atomicbombs:block/sundial_band",
     "sundial_ring": "atomicbombs:block/sundial_ring"
   },
@@ -458,6 +459,278 @@
             16
           ],
           "texture": "#sundial_band"
+        }
+      }
+    },
+    {
+      "from": [
+        18.5,
+        7.625,
+        7.625
+      ],
+      "to": [
+        18.875,
+        8.375,
+        8.375
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            7.25,
+            13,
+            8.75,
+            16
+          ],
+          "texture": "#lamp"
+        },
+        "east": {
+          "uv": [
+            6.5,
+            13,
+            9.5,
+            16
+          ],
+          "texture": "#lamp"
+        },
+        "south": {
+          "uv": [
+            7.25,
+            13,
+            8.75,
+            16
+          ],
+          "texture": "#lamp"
+        },
+        "west": {
+          "uv": [
+            6.5,
+            13,
+            9.5,
+            16
+          ],
+          "texture": "#lamp"
+        },
+        "up": {
+          "uv": [
+            7.25,
+            13,
+            8.75,
+            16
+          ],
+          "texture": "#lamp"
+        },
+        "down": {
+          "uv": [
+            7.25,
+            13,
+            8.75,
+            16
+          ],
+          "texture": "#lamp"
+        }
+      }
+    },
+    {
+      "from": [
+        -2.875,
+        7.625,
+        7.625
+      ],
+      "to": [
+        -2.5,
+        8.375,
+        8.375
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            7.25,
+            13,
+            8.75,
+            16
+          ],
+          "texture": "#lamp"
+        },
+        "east": {
+          "uv": [
+            6.5,
+            13,
+            9.5,
+            16
+          ],
+          "texture": "#lamp"
+        },
+        "south": {
+          "uv": [
+            7.25,
+            13,
+            8.75,
+            16
+          ],
+          "texture": "#lamp"
+        },
+        "west": {
+          "uv": [
+            6.5,
+            13,
+            9.5,
+            16
+          ],
+          "texture": "#lamp"
+        },
+        "up": {
+          "uv": [
+            7.25,
+            13,
+            8.75,
+            16
+          ],
+          "texture": "#lamp"
+        },
+        "down": {
+          "uv": [
+            7.25,
+            13,
+            8.75,
+            16
+          ],
+          "texture": "#lamp"
+        }
+      }
+    },
+    {
+      "from": [
+        7.625,
+        7.625,
+        18.5
+      ],
+      "to": [
+        8.375,
+        8.375,
+        18.875
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            6.5,
+            13,
+            9.5,
+            16
+          ],
+          "texture": "#lamp"
+        },
+        "east": {
+          "uv": [
+            7.25,
+            13,
+            8.75,
+            16
+          ],
+          "texture": "#lamp"
+        },
+        "south": {
+          "uv": [
+            6.5,
+            13,
+            9.5,
+            16
+          ],
+          "texture": "#lamp"
+        },
+        "west": {
+          "uv": [
+            7.25,
+            13,
+            8.75,
+            16
+          ],
+          "texture": "#lamp"
+        },
+        "up": {
+          "uv": [
+            6.5,
+            14.5,
+            9.5,
+            16
+          ],
+          "texture": "#lamp"
+        },
+        "down": {
+          "uv": [
+            6.5,
+            14.5,
+            9.5,
+            16
+          ],
+          "texture": "#lamp"
+        }
+      }
+    },
+    {
+      "from": [
+        7.625,
+        7.625,
+        -2.875
+      ],
+      "to": [
+        8.375,
+        8.375,
+        -2.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            6.5,
+            13,
+            9.5,
+            16
+          ],
+          "texture": "#lamp"
+        },
+        "east": {
+          "uv": [
+            7.25,
+            13,
+            8.75,
+            16
+          ],
+          "texture": "#lamp"
+        },
+        "south": {
+          "uv": [
+            6.5,
+            13,
+            9.5,
+            16
+          ],
+          "texture": "#lamp"
+        },
+        "west": {
+          "uv": [
+            7.25,
+            13,
+            8.75,
+            16
+          ],
+          "texture": "#lamp"
+        },
+        "up": {
+          "uv": [
+            6.5,
+            14.5,
+            9.5,
+            16
+          ],
+          "texture": "#lamp"
+        },
+        "down": {
+          "uv": [
+            6.5,
+            14.5,
+            9.5,
+            16
+          ],
+          "texture": "#lamp"
         }
       }
     }
