@@ -90,6 +90,8 @@ public final class BlockpilotCommands {
             .onServer().group(GROUP).arg("pos", ArgType.POSITION)
             .option("target", "a seeker's prey, by default what its panel is set to", List.of("players", "mobs", "both"))
             .option("mode", "how a seeker travels, by default what its panel is set to", List.of("bouncer", "burrower"))
+            .option("self_destruct", "whether a seeker blows a minute after arming or hunts until it finds a target, by default "
+                + "what its panel is set to", List.of("on", "off"))
             .option("countdown", "Sundial's countdown in seconds, " + SundialBlockEntity.MIN_COUNTDOWN_SECONDS + " to "
                 + SundialBlockEntity.MAX_COUNTDOWN_SECONDS + ", by default what its panel is set to", ArgType.INT)
             .help("starts the countdown of the bomb at a position, any block of it, as its lever or panel does; a "
@@ -169,7 +171,8 @@ public final class BlockpilotCommands {
             if (target.isNone()) {
                 throw new CommandException("no_target", "set target=players|mobs|both");
             }
-            seeker.applyPanelRequest(level, pos, state, target, mode(args, state.getValue(SeekerBlock.MODE)), true);
+            seeker.applyPanelRequest(level, pos, state, target, mode(args, state.getValue(SeekerBlock.MODE)),
+                switchOption(args, "self_destruct", state.getValue(SeekerBlock.SELF_DESTRUCT)), true);
             return done(fields);
         }
         throw new CommandException("no_bomb", pos.toShortString());

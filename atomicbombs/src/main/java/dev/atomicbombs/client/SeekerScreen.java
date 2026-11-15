@@ -51,6 +51,7 @@ public final class SeekerScreen extends PanelScreen {
     private final List<Drip> drips = new ArrayList<>();
     private SeekerTarget target = SeekerTarget.NONE;
     private SeekerMode mode = SeekerMode.BOUNCER;
+    private boolean selfDestruct = true;
     private GeigerLoopSound geiger;
     private int ticks;
     private int panelX;
@@ -69,17 +70,20 @@ public final class SeekerScreen extends PanelScreen {
         if (state != null) {
             target = new SeekerTarget(state.getValue(SeekerBlock.TARGET));
             mode = state.getValue(SeekerBlock.MODE);
+            selfDestruct = state.getValue(SeekerBlock.SELF_DESTRUCT);
         }
         int left = panelX + 18;
         int right = left + COLUMN_W + 8;
         addRenderableWidget(new LampButton(left, panelY + 54, Items.PLAYER_HEAD, () -> target.has(SeekerTarget.PLAYERS),
-            "screen.atomicbombs.seeker.player", () -> update(target.toggled(SeekerTarget.PLAYERS), mode)));
+            "screen.atomicbombs.seeker.player", () -> update(target.toggled(SeekerTarget.PLAYERS), mode, selfDestruct)));
         addRenderableWidget(new LampButton(right, panelY + 54, Items.ZOMBIE_HEAD, () -> target.has(SeekerTarget.MOBS),
-            "screen.atomicbombs.seeker.mob", () -> update(target.toggled(SeekerTarget.MOBS), mode)));
+            "screen.atomicbombs.seeker.mob", () -> update(target.toggled(SeekerTarget.MOBS), mode, selfDestruct)));
         addRenderableWidget(new LampButton(left, panelY + 98, Items.SLIME_BALL, () -> mode == SeekerMode.BOUNCER,
-            "screen.atomicbombs.seeker.bouncer", () -> update(target, SeekerMode.BOUNCER)));
+            "screen.atomicbombs.seeker.bouncer", () -> update(target, SeekerMode.BOUNCER, selfDestruct)));
         addRenderableWidget(new LampButton(right, panelY + 98, Items.IRON_SHOVEL, () -> mode == SeekerMode.BURROWER,
-            "screen.atomicbombs.seeker.burrower", () -> update(target, SeekerMode.BURROWER)));
+            "screen.atomicbombs.seeker.burrower", () -> update(target, SeekerMode.BURROWER, selfDestruct)));
+        addRenderableWidget(new LampButton(left, panelY + 126, COLUMN_W * 2 + 8, Items.CLOCK, () -> selfDestruct,
+            "screen.atomicbombs.seeker.self_destruct", () -> update(target, mode, !selfDestruct)));
         addRenderableWidget(new ArmButton(panelX + PANEL_W - 18 - 76, panelY + 54, 76, 112));
         addRenderableWidget(new CloseButton(panelX + PANEL_W - BORDER - 16, panelY + BORDER + 2, this::onClose));
         if (drips.isEmpty()) {
@@ -125,17 +129,18 @@ public final class SeekerScreen extends PanelScreen {
         return state.getBlock() instanceof SeekerBlock ? state : null;
     }
 
-    private void update(SeekerTarget newTarget, SeekerMode newMode) {
+    private void update(SeekerTarget newTarget, SeekerMode newMode, boolean newSelfDestruct) {
         target = newTarget;
         mode = newMode;
-        ClientPlatform.sendToServer(new SeekerPanelPayload(pos, target, mode, false));
+        selfDestruct = newSelfDestruct;
+        ClientPlatform.sendToServer(new SeekerPanelPayload(pos, target, mode, selfDestruct, false));
     }
 
     private void arm() {
         if (target.isNone()) {
             return;
         }
-        ClientPlatform.sendToServer(new SeekerPanelPayload(pos, target, mode, true));
+        ClientPlatform.sendToServer(new SeekerPanelPayload(pos, target, mode, selfDestruct, true));
         onClose();
     }
 
@@ -164,8 +169,8 @@ public final class SeekerScreen extends PanelScreen {
         Component status = ready
             ? Component.translatable("screen.atomicbombs.seeker.ready", targetNames())
             : Component.translatable("screen.atomicbombs.seeker.no_target");
-        graphics.drawString(font, status, panelX + 18, panelY + 136, ready ? COLOR_RED : COLOR_DIM, true);
-        graphics.drawString(font, Component.translatable("screen.atomicbombs.seeker.hint"),
+        graphics.drawString(font, status, panelX + 18, panelY + 158, ready ? COLOR_RED : COLOR_DIM, true);
+        graphics.drawString(font, Component.translatable(selfDestruct ? "screen.atomicbombs.seeker.hint" : "screen.atomicbombs.seeker.hint_forever"),
             panelX + 18, panelY + PANEL_H - BORDER - 13, 0xFF3F4A44, false);
     }
 
@@ -192,7 +197,11 @@ public final class SeekerScreen extends PanelScreen {
         private final Runnable onPress;
 
         LampButton(int x, int y, Item icon, BooleanSupplier on, String key, Runnable onPress) {
-            super(x, y, COLUMN_W, 20, Component.empty());
+            this(x, y, COLUMN_W, icon, on, key, onPress);
+        }
+
+        LampButton(int x, int y, int width, Item icon, BooleanSupplier on, String key, Runnable onPress) {
+            super(x, y, width, 20, Component.empty());
             this.icon = new ItemStack(icon);
             this.on = on;
             this.key = key;

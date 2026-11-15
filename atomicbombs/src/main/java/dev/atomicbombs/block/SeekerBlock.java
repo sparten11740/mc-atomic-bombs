@@ -28,7 +28,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * The Fat Man Seeker as a block: the bomb at a quarter size on its cradle, idle; in burrower mode it carries a drill
  * on its nose. Clicking it opens a control panel (like the creative Fat Man's) for its targets (players, mobs or
- * both) and its mode; the red button arms it, which turns the block into a {@link SeekerBomb}.
+ * both), its mode and whether it self-destructs after a minute; the red button arms it, which turns the block into a
+ * {@link SeekerBomb}.
  */
 public final class SeekerBlock extends HorizontalDirectionalBlock {
     public static final MapCodec<SeekerBlock> CODEC = simpleCodec(SeekerBlock::new);
@@ -40,6 +41,8 @@ public final class SeekerBlock extends HorizontalDirectionalBlock {
      * cradle-less state, since a bouncing or burrowing bomb leaves its cradle behind.
      */
     public static final BooleanProperty CRADLE = BooleanProperty.create("cradle");
+    /** Whether it blows wherever it is a minute after arming, or hunts until it finds a target. */
+    public static final BooleanProperty SELF_DESTRUCT = BooleanProperty.create("self_destruct");
 
     private static final VoxelShape NORTH_SOUTH = Block.box(4, 0, 0, 12, 8, 16);
     private static final VoxelShape EAST_WEST = Block.box(0, 0, 4, 16, 8, 12);
@@ -54,7 +57,7 @@ public final class SeekerBlock extends HorizontalDirectionalBlock {
     public SeekerBlock(BlockBehaviour.Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(TARGET, 0)
-            .setValue(MODE, SeekerMode.BOUNCER).setValue(CRADLE, true));
+            .setValue(MODE, SeekerMode.BOUNCER).setValue(CRADLE, true).setValue(SELF_DESTRUCT, true));
     }
 
     @Override
@@ -78,13 +81,15 @@ public final class SeekerBlock extends HorizontalDirectionalBlock {
     }
 
     /** Applies a request from the control panel; called on the server after validation. */
-    public void applyPanelRequest(ServerLevel level, BlockPos pos, BlockState state, SeekerTarget target, SeekerMode mode, boolean arm) {
-        BlockState updated = state.setValue(TARGET, target.mask()).setValue(MODE, mode);
+    public void applyPanelRequest(
+        ServerLevel level, BlockPos pos, BlockState state, SeekerTarget target, SeekerMode mode, boolean selfDestruct, boolean arm
+    ) {
+        BlockState updated = state.setValue(TARGET, target.mask()).setValue(MODE, mode).setValue(SELF_DESTRUCT, selfDestruct);
         if (updated != state) {
             level.setBlock(pos, updated, Block.UPDATE_ALL);
         }
         if (arm && !target.isNone()) {
-            SeekerBomb.activate(level, pos, updated.getValue(FACING), target, mode);
+            SeekerBomb.activate(level, pos, updated.getValue(FACING), target, mode, selfDestruct);
         }
     }
 
@@ -95,6 +100,6 @@ public final class SeekerBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, TARGET, MODE, CRADLE);
+        builder.add(FACING, TARGET, MODE, CRADLE, SELF_DESTRUCT);
     }
 }

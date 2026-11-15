@@ -8,7 +8,7 @@ public final class ModNetwork {
      * Bump whenever a payload's wire format changes, so mismatched client and server refuse to connect. Only NeoForge
      * checks it; Fabric API's networking has no protocol version.
      */
-    public static final String PROTOCOL = "5";
+    public static final String PROTOCOL = "6";
 
     /**
      * What the client does with the blast packets the server sends. The client entry point installs the real one;

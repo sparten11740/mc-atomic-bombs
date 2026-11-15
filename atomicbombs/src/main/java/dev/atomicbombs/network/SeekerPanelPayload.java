@@ -19,13 +19,15 @@ import net.minecraft.world.phys.Vec3;
  * Sent by the seeker's control panel: its targets and mode as set, and whether to arm it now. The server ignores
  * requests for blocks that are not a seeker within reach of the player.
  */
-public record SeekerPanelPayload(BlockPos pos, SeekerTarget target, SeekerMode mode, boolean arm) implements CustomPacketPayload {
+public record SeekerPanelPayload(BlockPos pos, SeekerTarget target, SeekerMode mode, boolean selfDestruct, boolean arm)
+    implements CustomPacketPayload {
     public static final Type<SeekerPanelPayload> TYPE =
         new Type<>(ResourceLocation.fromNamespaceAndPath(AtomicBombs.MOD_ID, "seeker_panel"));
     public static final StreamCodec<RegistryFriendlyByteBuf, SeekerPanelPayload> STREAM_CODEC = StreamCodec.composite(
         BlockPos.STREAM_CODEC, SeekerPanelPayload::pos,
         ByteBufCodecs.VAR_INT.map(SeekerTarget::new, SeekerTarget::mask), SeekerPanelPayload::target,
         ByteBufCodecs.VAR_INT.map(SeekerMode::byOrdinal, SeekerMode::ordinal), SeekerPanelPayload::mode,
+        ByteBufCodecs.BOOL, SeekerPanelPayload::selfDestruct,
         ByteBufCodecs.BOOL, SeekerPanelPayload::arm,
         SeekerPanelPayload::new
     );
@@ -46,7 +48,7 @@ public record SeekerPanelPayload(BlockPos pos, SeekerTarget target, SeekerMode m
         }
         BlockState state = level.getBlockState(pos);
         if (state.getBlock() instanceof SeekerBlock block) {
-            block.applyPanelRequest(level, pos, state, payload.target(), payload.mode(), payload.arm());
+            block.applyPanelRequest(level, pos, state, payload.target(), payload.mode(), payload.selfDestruct(), payload.arm());
         }
     }
 }

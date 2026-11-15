@@ -34,6 +34,8 @@
   "screen.atomicbombs.seeker.no_target": "NO TARGET SELECTED",
   "screen.atomicbombs.seeker.ready": "READY: %s",
   "screen.atomicbombs.seeker.hint": "Arms in 5 s, blows after 60. Sneak-use to defuse.",
+  "screen.atomicbombs.seeker.hint_forever": "Arms in 5 s, then hunts for ever. Sneak-use to defuse.",
+  "screen.atomicbombs.seeker.self_destruct": "SELF-DESTRUCT AFTER 60 S",
   "entity.atomicbombs.flying_nuke": "Fat Man",
   "entity.atomicbombs.nuke_seeker": "Fat Man Seeker",
   "screen.atomicbombs.seeker.section_mode": "MODE",

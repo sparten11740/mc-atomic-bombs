@@ -49,7 +49,8 @@ import net.minecraft.world.level.storage.ValueOutput;
  * (the one who armed it included) is within {@link #VICINITY} blocks it finishes any hop or fall, stops dead on the ground and counts down for
  * {@link #COUNTDOWN_TICKS}; it goes off if a target is still that close at the end, and otherwise gives up the
  * countdown the moment none is, sits still for {@link #RECOVER_TICKS}, and then takes up the chase again. It
- * self-destructs {@link #LIFETIME_TICKS} after arming wherever it is. Sneak-using it while it is above ground defuses it. Its
+ * self-destructs {@link #LIFETIME_TICKS} after arming wherever it is, unless that was switched off on its panel, when
+ * it hunts until it finds a target. Sneak-using it while it is above ground defuses it. Its
  * blast is the smallest Fat Man's and never brings the storm the full-size bomb does.
  */
 public class SeekerBomb extends Entity {
@@ -77,6 +78,8 @@ public class SeekerBomb extends Entity {
 
     private int armingTicks = ARMING_TICKS;
     private int lifeTicks = LIFETIME_TICKS;
+    /** Whether it blows when its lifetime runs out; without, it hunts for ever. */
+    private boolean selfDestruct = true;
     @Nullable
     private SeekerMotor motor;
     private double settle;
@@ -103,7 +106,7 @@ public class SeekerBomb extends Entity {
     }
 
     /** Turns an idle seeker block into a live one. */
-    public static void activate(ServerLevel level, BlockPos pos, Direction facing, SeekerTarget target, SeekerMode mode) {
+    public static void activate(ServerLevel level, BlockPos pos, Direction facing, SeekerTarget target, SeekerMode mode, boolean selfDestruct) {
         //? if >=1.21.2 {
         /*SeekerBomb bomb = ModEntities.SEEKER.get().create(level, EntitySpawnReason.TRIGGERED);
         *///?} else {
@@ -116,6 +119,7 @@ public class SeekerBomb extends Entity {
         bomb.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, facing.toYRot(), 0.0F);
         bomb.entityData.set(DATA_TARGET, (byte) target.mask());
         bomb.entityData.set(DATA_MODE, (byte) mode.ordinal());
+        bomb.selfDestruct = selfDestruct;
         level.addFreshEntity(bomb);
         level.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.8F, 1.6F);
     }
@@ -141,6 +145,7 @@ public class SeekerBomb extends Entity {
         entityData.set(DATA_MODE, (byte) SeekerMode.byOrdinal(input.getIntOr("mode", 0)).ordinal());
         armingTicks = input.getIntOr("arming", 0);
         lifeTicks = input.getIntOr("life", LIFETIME_TICKS);
+        selfDestruct = input.getBooleanOr("selfDestruct", true);
         // A reloaded seeker starts its motor afresh: a buried burrower simply carries on tunnelling.
         motor = null;
     }
@@ -151,6 +156,7 @@ public class SeekerBomb extends Entity {
         output.putInt("mode", getMode().ordinal());
         output.putInt("arming", armingTicks);
         output.putInt("life", lifeTicks);
+        output.putBoolean("selfDestruct", selfDestruct);
     }
     *///?} else {
     @Override
@@ -159,6 +165,7 @@ public class SeekerBomb extends Entity {
         entityData.set(DATA_MODE, (byte) SeekerMode.byOrdinal(tag.getInt("mode")).ordinal());
         armingTicks = tag.getInt("arming");
         lifeTicks = tag.contains("life") ? tag.getInt("life") : LIFETIME_TICKS;
+        selfDestruct = !tag.contains("selfDestruct") || tag.getBoolean("selfDestruct");
         // A reloaded seeker starts its motor afresh: a buried burrower simply carries on tunnelling.
         motor = null;
     }
@@ -169,6 +176,7 @@ public class SeekerBomb extends Entity {
         tag.putInt("mode", getMode().ordinal());
         tag.putInt("arming", armingTicks);
         tag.putInt("life", lifeTicks);
+        tag.putBoolean("selfDestruct", selfDestruct);
     }
     //?}
 
@@ -236,7 +244,7 @@ public class SeekerBomb extends Entity {
             settle();
             return;
         }
-        if (--lifeTicks <= 0) {
+        if (selfDestruct && --lifeTicks <= 0) {
             detonate(level);
             return;
         }
