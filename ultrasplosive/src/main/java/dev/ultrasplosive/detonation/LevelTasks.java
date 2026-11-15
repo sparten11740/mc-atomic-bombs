@@ -41,7 +41,10 @@ public final class LevelTasks<T extends LevelTasks.Task> {
         return new LevelTasks<>(Integer.MAX_VALUE, true);
     }
 
-    /** Starts (or queues) a task; false when the level is already running as many as allowed. */
+    /**
+     * Starts (or queues) a task; false when the level is already running as many as allowed. A task may add to its own
+     * list while it ticks: what it adds first ticks on the next level tick.
+     */
     public boolean add(ServerLevel level, T task) {
         ArrayDeque<T> tasks = active.computeIfAbsent(level, ignored -> new ArrayDeque<>());
         if (tasks.size() >= maxActive) {
@@ -51,7 +54,11 @@ public final class LevelTasks<T extends LevelTasks.Task> {
         return true;
     }
 
-    /** The level's tasks, in order; empty when there are none. Read-only by convention. */
+    /**
+     * The level's tasks, empty when there are none; read-only by convention. Queued tasks come in the order they will
+     * run; concurrent ones in the order they were added, except that one added while its list ticks lands among those
+     * still running.
+     */
     public Iterable<T> in(ServerLevel level) {
         ArrayDeque<T> tasks = active.get(level);
         return tasks != null ? tasks : List.of();
@@ -72,7 +79,17 @@ public final class LevelTasks<T extends LevelTasks.Task> {
                 tasks.poll();
             }
         } else {
-            tasks.removeIf(task -> task.tick(level));
+            // A task may add others to its own list while it ticks (Sundial's second blast schedules the quake), which
+            // removeIf would reject; so tick just the tasks there now, putting each one still running back at the end
+            // behind anything added meanwhile. A task stays in the list while it ticks, so maxActive still holds.
+            for (int count = tasks.size(); count > 0; count--) {
+                T task = tasks.peek();
+                boolean done = task.tick(level);
+                tasks.poll();
+                if (!done) {
+                    tasks.add(task);
+                }
+            }
         }
         if (tasks.isEmpty()) {
             active.remove(level);
