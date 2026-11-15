@@ -4,6 +4,7 @@ import dev.atomicbombs.detonation.blast.MushroomCloud;
 import dev.atomicbombs.network.SkyPlumePayload;
 import dev.atomicbombs.registry.ModParticles;
 import dev.atomicbombs.registry.ModSounds;
+import dev.atomicbombs.util.ColorRamp;
 import dev.atomicbombs.util.Easing;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -19,8 +20,8 @@ import org.joml.Vector3f;
  * Being inside a blast's fireball. From further off the fireball is the particle cloud's glowing head, but from inside
  * it those puffs are all round the player and out of sight, so up close the flash only gave way to pale dust. Within
  * the fireball's reach the world now drowns in fire as the flash clears: the fog turns white-hot, then yellow, orange
- * and a deep red as the fire cools to smoke, closing in round the player and opening out again, while flames stream
- * past outward from ground zero. Then the blast's dust takes over ({@link BlastFogClient}).
+ * and a deep red as the fire cools to smoke, closing in round the player and opening out again, while tongues of flame
+ * stream past outward from ground zero. Then the blast's dust takes over ({@link BlastFogClient}).
  *
  * <p>Started by the sky plume every blast sends to everyone in the level, which says where it went off and how big it
  * was. A Fat Man's fireball reaches as far as its particle cloud's does; Sundial's swallows everything near it.
@@ -31,14 +32,20 @@ public final class FireballClient {
     /** How long the fire lasts round the player, from the flash to the last of the smoke. */
     private static final int NUKE_TICKS = 20 * 6;
     private static final int SUNDIAL_TICKS = 20 * 10;
-    /** Flames per tick round the player at full strength, while the fire still burns. */
-    private static final int FLAMES_PER_TICK = 32;
+    /** Tongues of flame per tick round the player at full strength, while the fire still burns. */
+    private static final int FLAMES_PER_TICK = 18;
     /**
-     * The flames start this far from the camera, never so close that one fills the view, and stream outward from
-     * ground zero at this speed, in blocks per tick.
+     * A tongue is a few small, quick puffs in a row along the way it flies, TONGUE_SPACING blocks apart, close enough
+     * to run into each other: a streak to the eye, where one round puff is only a blob.
      */
-    private static final double FLAME_NEAR = 6.0;
-    private static final double FLAME_FAR = 22.0;
+    private static final int TONGUE_PUFFS = 6;
+    private static final double TONGUE_SPACING = 0.28;
+    /**
+     * The flames start this far from the camera, never so close that one fills the view and all inside the space the
+     * fog leaves clear, and stream outward from ground zero at this speed, in blocks per tick.
+     */
+    private static final double FLAME_NEAR = 5.0;
+    private static final double FLAME_FAR = 16.0;
     private static final double FLAME_SPEED = 1.1;
     /** The share of the fire's life the flames last; after that it is cooling smoke. */
     private static final float FLAME_SHARE = 0.65F;
@@ -55,10 +62,9 @@ public final class FireballClient {
      * is the white heat; the fire comes out of it already yellow and is soon a deep orange red, so the flames, a
      * brighter yellow, stand out against it.
      */
-    private static final float[][] COLORS = {
+    private static final ColorRamp COLORS = new ColorRamp(new float[] {0.0F, 0.12F, 0.32F, 0.6F, 1.0F}, new float[][] {
         {1.0F, 0.86F, 0.55F}, {1.0F, 0.6F, 0.2F}, {0.85F, 0.28F, 0.07F}, {0.45F, 0.1F, 0.04F}, {0.15F, 0.11F, 0.09F},
-    };
-    private static final float[] COLOR_STOPS = {0.0F, 0.12F, 0.32F, 0.6F, 1.0F};
+    });
 
     /** The fire round the player; only the strongest counts. */
     private static Fire fire;
@@ -133,7 +139,7 @@ public final class FireballClient {
         }
     }
 
-    /** Flames all round the camera, rushing outward from ground zero past the player. */
+    /** Tongues of flame all round the camera, rushing outward from ground zero past the player. */
     private static void streamFlames(ClientLevel level, Vec3 camera, int count) {
         RandomSource random = level.getRandom();
         for (int i = 0; i < count; i++) {
@@ -144,9 +150,12 @@ public final class FireballClient {
             Vec3 at = camera.add(direction.scale(distance));
             Vec3 outward = at.subtract(fire.center);
             outward = outward.lengthSqr() < 1.0E-4 ? new Vec3(0, 1, 0) : outward.normalize();
-            double speed = FLAME_SPEED * (0.7 + 0.6 * random.nextDouble());
-            level.addAlwaysVisibleParticle(ModParticles.NUKE_FIRE.get(), true, at.x, at.y, at.z,
-                outward.x * speed, outward.y * speed + 0.08, outward.z * speed);
+            Vec3 velocity = outward.scale(FLAME_SPEED * (0.7 + 0.6 * random.nextDouble())).add(0, 0.08, 0);
+            for (int puff = 0; puff < TONGUE_PUFFS; puff++) {
+                Vec3 link = at.subtract(outward.scale(TONGUE_SPACING * puff));
+                level.addAlwaysVisibleParticle(ModParticles.NUKE_FLAME.get(), true, link.x, link.y, link.z,
+                    velocity.x, velocity.y, velocity.z);
+            }
         }
     }
 
@@ -178,20 +187,8 @@ public final class FireballClient {
         if (presence <= 0) {
             return;
         }
-        float[] hot = colorAt((float) fire.progress(now));
+        float[] hot = COLORS.at((float) fire.progress(now), new float[3]);
         color.set(Mth.lerp(presence, color.x(), hot[0]), Mth.lerp(presence, color.y(), hot[1]), Mth.lerp(presence, color.z(), hot[2]));
-    }
-
-    private static float[] colorAt(float t) {
-        for (int i = 1; i < COLOR_STOPS.length; i++) {
-            if (t <= COLOR_STOPS[i]) {
-                float share = (t - COLOR_STOPS[i - 1]) / (COLOR_STOPS[i] - COLOR_STOPS[i - 1]);
-                float[] from = COLORS[i - 1];
-                float[] to = COLORS[i];
-                return new float[] {Mth.lerp(share, from[0], to[0]), Mth.lerp(share, from[1], to[1]), Mth.lerp(share, from[2], to[2])};
-            }
-        }
-        return COLORS[COLORS.length - 1];
     }
 
     /** The level the fire belongs to; switching worlds or dimensions puts it out. */

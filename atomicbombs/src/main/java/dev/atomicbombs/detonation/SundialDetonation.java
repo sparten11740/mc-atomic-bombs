@@ -42,8 +42,12 @@ public final class SundialDetonation {
     private static final float FAR_FLASH = 0.35F;
     /** Gnomon's shake right under it, before Sundial's quake. */
     private static final float GNOMON_JOLT = 0.6F;
-    /** Gnomon's flash relative to Sundial's: enough to light the sky, not so much that it washes out the burst. */
+    /**
+     * Gnomon's flash relative to Sundial's: enough to light the sky. Nobody within GNOMON_BURST_VIEW of it gets one:
+     * from there its fireball is the flash, and a white wash over the screen only hides it bursting out of the hull.
+     */
     private static final float GNOMON_FLASH = 0.3F;
+    private static final double GNOMON_BURST_VIEW = 160.0;
     private static final LevelTasks<Scheduled> SCHEDULED = LevelTasks.concurrent(Integer.MAX_VALUE);
 
     /** Something to do at a later game time. */
@@ -68,13 +72,15 @@ public final class SundialDetonation {
 
     public static void detonate(ServerLevel level, Vec3 center) {
         stopSiren(level, center);
-        // Gnomon: a crack and a flash that light the whole sky, and a jolt through the ground around it.
+        // Gnomon: a crack and a flash that light the whole sky, a jolt through the ground around it, and up close
+        // the burst itself.
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y, center.z, 1, 0, 0, 0, 0);
         GnomonBurst.start(level, center);
         for (ServerPlayer player : level.players()) {
             double distance = player.position().distanceTo(center);
             float jolt = distance < LOCAL_REACH ? GNOMON_JOLT * (float) (1.0 - distance / LOCAL_REACH) : 0.0F;
-            Platform.sendToPlayer(player, new BlastEffectsPayload(jolt, GNOMON_FLASH * flash(distance), true));
+            float glare = distance < GNOMON_BURST_VIEW ? 0.0F : GNOMON_FLASH * flash(distance);
+            Platform.sendToPlayer(player, new BlastEffectsPayload(jolt, glare, true));
             // Both blasts in one sound, a second apart as they go off, arriving at the speed of sound: heard
             // everywhere, and carried with the player, so being flung or running off does not leave the roar behind.
             float volume = (float) Mth.clamp(1.4 - distance / QUAKE_REACH, 0.5, 1.0);

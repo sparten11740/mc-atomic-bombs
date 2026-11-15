@@ -1,5 +1,7 @@
 package dev.atomicbombs.client;
 
+import dev.atomicbombs.detonation.GnomonBurst;
+import dev.atomicbombs.util.ColorRamp;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
@@ -32,6 +34,36 @@ public final class NukeCloudParticle extends TextureSheetParticle {
 //?}
 
     private static final int MIN_BLOCK_LIGHT = 7;
+    /**
+     * Fire: white-hot to orange in the first 12% of life, then a long slide through deep red that only chokes into
+     * soot over the last 20%. The red stage is where the cloud looks most threatening.
+     */
+    private static final ColorRamp FIRE_COLORS = new ColorRamp(new float[] {0.0F, 0.12F, 0.8F, 1.0F}, new float[][] {
+        {1.0F, 0.88F, 0.50F}, {1.0F, 0.45F, 0.08F}, {0.62F, 0.10F, 0.06F}, {0.20F, 0.18F, 0.18F},
+    });
+    /**
+     * Gnomon's fireball: out of the white heat into a hard orange at once, red soon after, and black smoke for the
+     * last third, so the puffs that have gone furthest curl round the fire as a dark rim.
+     */
+    private static final ColorRamp FIREBALL_COLORS = new ColorRamp(new float[] {0.0F, 0.15F, 0.45F, 0.7F, 1.0F}, new float[][] {
+        {1.0F, 0.95F, 0.70F}, {1.0F, 0.55F, 0.06F}, {0.90F, 0.22F, 0.03F}, {0.20F, 0.10F, 0.08F}, {0.10F, 0.09F, 0.09F},
+    });
+    /**
+     * A flame streaming past inside a blast's fireball: a hard yellow, brighter than the fire it flies through and
+     * never as pale as the flash still clearing, burning down to red.
+     */
+    private static final ColorRamp FLAME_COLORS = new ColorRamp(new float[] {0.0F, 0.3F, 1.0F}, new float[][] {
+        {1.0F, 0.95F, 0.55F}, {1.0F, 0.70F, 0.12F}, {0.95F, 0.32F, 0.04F},
+    });
+    /** Scratch for the colour ramps: particles only tick on the client thread, one at a time. */
+    private static final float[] RGB = new float[3];
+    /** The share of its life a puff of each kind of fire glows by itself; after that it is smoke, lit by the world. */
+    private static final float FIRE_GLOW_SHARE = 0.8F;
+    private static final float FIREBALL_GLOW_SHARE = 0.6F;
+    private static final float EMBER_GLOW_SHARE = 0.7F;
+    /** On every beat of Gnomon's fireball its puffs swell by this share of their size, and flare this much whiter. */
+    private static final float THROB_SWELL = 0.3F;
+    private static final float THROB_FLARE = 0.45F;
 
     /** The looks share one texture and class; only timing, size, color and drag differ. */
     public enum Kind {
@@ -49,9 +81,17 @@ public final class NukeCloudParticle extends TextureSheetParticle {
         EMBER,
         /**
          * A short, fierce burst of fire: Gnomon's fireball boiling out of Sundial in the second before Sundial follows.
-         * Thrown out fast, it brakes hard, swells and cools from white-hot within a couple of seconds.
+         * Thrown out fast, it brakes hard, swells and cools from white-hot to black smoke within a couple of seconds,
+         * throbbing to the fireball's beat while it burns.
          */
-        FIREBALL
+        FIREBALL,
+        /**
+         * A small, quick lick of flame that flies straight and is gone within a second: the fire streaming past a
+         * player inside a fireball, the white heat at the heart of Gnomon's. Drawn solid, ahead of every other puff:
+         * a puff hides whatever is drawn after it and lies behind it, even where it is all but clear, so among the
+         * puffs of a cloud a flame drawn as they are would hardly ever show. Its fading eats it away from the edge.
+         */
+        FLAME
     }
 
     private record Look(
@@ -63,10 +103,14 @@ public final class NukeCloudParticle extends TextureSheetParticle {
                 // Big, dark, slow and long-lived: the cloud should dominate the sky for the better part of a minute.
                 case SMOKE -> new Look(420 + random.nextInt(340), 3.8F + random.nextFloat() * 3.0F, 0.9F, 0.86F,
                     0.025F, 0.55F, 0.985F, 0.989F, 0.30F + random.nextFloat() * 0.32F);
+                // Pops in at once and swells fast, so a fireball built of them boils within the second it has; some
+                // are smoke within half of it, others burn to the end.
+                case FIREBALL -> new Look(16 + random.nextInt(28), 1.6F + random.nextFloat() * 2.2F, 1.6F, 1.0F,
+                    0.04F, 0.75F, 0.92F, 0.94F, 0.0F);
+                // No drag: a flame keeps its pace past the player for the half second it lasts.
+                case FLAME -> new Look(8 + random.nextInt(10), 0.35F + random.nextFloat() * 0.4F, 0.6F, 1.0F,
+                    0.1F, 0.5F, 1.0F, 1.0F, 0.0F);
                 // The fire lives 13-18 s so the red afterglow lingers in the lower cloud long after the flash.
-                // Pops in at once and swells fast, so a fireball built of them boils within the second it has.
-                case FIREBALL -> new Look(24 + random.nextInt(20), 1.6F + random.nextFloat() * 2.2F, 1.6F, 1.0F,
-                    0.04F, 0.55F, 0.92F, 0.93F, 0.0F);
                 case FIRE -> new Look(260 + random.nextInt(100), 2.4F + random.nextFloat() * 2.0F, 0.9F, 0.95F,
                     0.06F, 0.60F, 0.985F, 0.996F, 0.0F);
                 case WAVE -> new Look(40 + random.nextInt(20), 3.5F + random.nextFloat() * 2.0F, 1.2F, 0.88F,
@@ -153,25 +197,16 @@ public final class NukeCloudParticle extends TextureSheetParticle {
         alpha = look.peakAlpha() * fadeIn * fadeOut;
 
         switch (kind) {
-            case FIRE, FIREBALL -> {
-                // White-hot -> orange in the first 12% of life, then a long slide through deep red that only
-                // chokes into soot over the last 20%. The red stage is where the cloud looks most threatening.
-                if (t < 0.12F) {
-                    float k = 1.0F - t / 0.12F;
-                    rCol = 1.0F;
-                    gCol = Mth.lerp(k, 0.45F, 0.88F);
-                    bCol = Mth.lerp(k, 0.08F, 0.50F);
-                } else if (t < 0.8F) {
-                    float k = (t - 0.12F) / 0.68F;
-                    rCol = Mth.lerp(k, 1.0F, 0.62F);
-                    gCol = Mth.lerp(k, 0.45F, 0.10F);
-                    bCol = Mth.lerp(k, 0.08F, 0.06F);
-                } else {
-                    float k = (t - 0.8F) / 0.2F;
-                    rCol = Mth.lerp(k, 0.62F, 0.20F);
-                    gCol = Mth.lerp(k, 0.10F, 0.18F);
-                    bCol = Mth.lerp(k, 0.06F, 0.18F);
-                }
+            case FIRE -> color(FIRE_COLORS.at(t, RGB));
+            case FLAME -> color(FLAME_COLORS.at(t, RGB));
+            case FIREBALL -> {
+                color(FIREBALL_COLORS.at(t, RGB));
+                // Most of the fireball's puffs are thrown out on a beat, so by their own age they all swell and flare
+                // together on every beat after it; the few thrown out between beats ripple against them.
+                float throb = (float) GnomonBurst.swell(age) * Math.max(0.0F, 1.0F - t / FIREBALL_GLOW_SHARE);
+                quadSize *= 1.0F + THROB_SWELL * throb;
+                gCol = Math.min(1.0F, gCol + THROB_FLARE * throb);
+                bCol = Math.min(1.0F, bCol + THROB_FLARE * throb);
             }
             case SMOKE -> {
                 // Smoke lightens slightly as it ages and thins out.
@@ -209,16 +244,34 @@ public final class NukeCloudParticle extends TextureSheetParticle {
         }
     }
 
+    private void color(float[] rgb) {
+        rCol = rgb[0];
+        gCol = rgb[1];
+        bCol = rgb[2];
+    }
+
+    /** Whether the puff still burns, and so shows at full brightness whatever the light where it is. */
+    private boolean glowing() {
+        float glowShare = switch (kind) {
+            case FIRE -> FIRE_GLOW_SHARE;
+            case FIREBALL -> FIREBALL_GLOW_SHARE;
+            case EMBER -> EMBER_GLOW_SHARE;
+            case FLAME -> 1.0F;
+            default -> 0.0F;
+        };
+        return age < lifetime * glowShare;
+    }
+
     @Override
     //? if >=26.1 {
     /*protected int getLightCoords(float partialTick) {
-        if (((kind == Kind.FIRE || kind == Kind.FIREBALL) && age < lifetime * 0.8F) || (kind == Kind.EMBER && age < lifetime * 0.7F)) {
+        if (glowing()) {
             return LightCoordsUtil.FULL_BRIGHT;
         }
         int light = super.getLightCoords(partialTick);
     *///?} else {
     protected int getLightColor(float partialTick) {
-        if (((kind == Kind.FIRE || kind == Kind.FIREBALL) && age < lifetime * 0.8F) || (kind == Kind.EMBER && age < lifetime * 0.7F)) {
+        if (glowing()) {
             return LightTexture.FULL_BRIGHT;
         }
         int light = super.getLightColor(partialTick);
@@ -248,12 +301,12 @@ public final class NukeCloudParticle extends TextureSheetParticle {
     //? if >=1.21.9 {
     /*@Override
     protected Layer getLayer() {
-        return Layer.TRANSLUCENT;
+        return kind == Kind.FLAME ? Layer.OPAQUE : Layer.TRANSLUCENT;
     }
     *///?} else {
     @Override
     public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+        return kind == Kind.FLAME ? ParticleRenderType.PARTICLE_SHEET_OPAQUE : ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
     }
     //?}
 

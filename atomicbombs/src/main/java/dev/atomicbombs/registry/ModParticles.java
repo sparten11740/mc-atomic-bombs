@@ -73,6 +73,18 @@ public final class ModParticles {
         "nuke_fireball",
         ModParticles::simple
     );
+    /** A lick of flame streaming past a player caught inside a blast's fireball. */
+    public static final Registered<ParticleType<?>, SimpleParticleType> NUKE_FLAME = Platform.register(
+        Registries.PARTICLE_TYPE,
+        "nuke_flame",
+        ModParticles::simple
+    );
+    /** The same flame, larger: the white heat flaring at the heart of Gnomon's fireball on every beat. */
+    public static final Registered<ParticleType<?>, SimpleParticleType> NUKE_FLARE = Platform.register(
+        Registries.PARTICLE_TYPE,
+        "nuke_flare",
+        ModParticles::simple
+    );
     /** A shard of Sundial's hull, flung out glowing as Gnomon goes off inside it. */
     public static final Registered<ParticleType<?>, SimpleParticleType> HULL_SHARD = Platform.register(
         Registries.PARTICLE_TYPE,

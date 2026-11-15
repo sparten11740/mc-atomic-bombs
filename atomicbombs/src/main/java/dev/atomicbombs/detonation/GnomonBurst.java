@@ -15,14 +15,17 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * What Gnomon does to Sundial in the second before Sundial follows. It tears the hull apart from inside: shards of
  * the plating tumble out white-hot, sparks streak off, embers and molten drops fly. And it boils up a fireball where
- * the sphere stood, out of fierce, short-lived puffs thrown out from a ball that swells past the hull and throbs as it
- * goes, a flare at its heart on every beat, until the main blast swallows it. Anyone standing near is thrown clear.
- * SundialRenderer leaves the hull out meanwhile, and lights what still stands.
+ * the sphere stood, out of fierce, short-lived puffs that swirl out of a ball swelling past the hull and cool to black
+ * smoke round it. The fireball beats: on every beat it bursts out afresh, white-hot, its heart flaring, with a shower
+ * of sparks and a ring of white racing out along the ground, and what already burns swells and flares with it
+ * (NukeCloudParticle), until the main blast swallows it all. Anyone standing near is thrown clear. SundialRenderer
+ * leaves the hull out meanwhile, and lights what still stands.
  */
 public final class GnomonBurst {
     /** How far out from the sphere's centre the hull is: SPHERE_RADIUS in create_sundial_model.mjs (48 px). */
@@ -39,15 +42,35 @@ public final class GnomonBurst {
     /** Its radius in blocks as it breaks out of the hull, and as Sundial follows. */
     private static final double FIREBALL_START_RADIUS = 1.0;
     private static final double FIREBALL_END_RADIUS = 6.5;
-    /** It throbs: a beat every PULSE_TICKS, swelling and drawing back by PULSE_DEPTH of its radius. */
+    /** It beats every PULSE_TICKS, swelling by PULSE_DEPTH of its radius on the beat and drawing back till the next. */
     private static final int PULSE_TICKS = 5;
-    private static final double PULSE_DEPTH = 0.18;
-    /** Puffs thrown out a tick on average (more on the swell of a beat, fewer as it draws back), and their speeds. */
-    private static final int PUFFS_PER_TICK = 45;
+    private static final double PULSE_DEPTH = 0.25;
+    /** Puffs thrown out on a beat, and on each tick between two beats, where they only keep the fire fed. */
+    private static final int BEAT_PUFFS = 150;
+    private static final int PUFFS_PER_TICK = 28;
+    /** Their speeds in blocks per tick; a beat throws them up to BEAT_KICK times faster on top. */
     private static final double PUFF_SPEED_MIN = 0.15;
     private static final double PUFF_SPEED_MAX = 0.5;
-    /** The white-hot puffs flaring at its heart on every beat. */
-    private static final int HEART_PUFFS = 8;
+    private static final double BEAT_KICK = 0.5;
+    /** How fast a puff is thrown sideways at most, so the fire churns, and how fast its heat lifts it. */
+    private static final double SWIRL = 0.3;
+    private static final double RISE = 0.08;
+    /** The white-hot flares thrown out from its heart on every beat, and their speeds. */
+    private static final int HEART_FLARES = 24;
+    private static final double FLARE_SPEED_MIN = 0.2;
+    private static final double FLARE_SPEED_MAX = 0.55;
+    /** What the fireball throws off its surface on every beat. */
+    private static final List<Spray> BEAT_SPRAYS = List.of(
+        new Spray(() -> ParticleTypes.FIREWORK, 40, 1.0, 2.4),
+        new Spray(ModParticles.NUKE_EMBER::get, 30, 0.4, 1.2));
+    /**
+     * The shock ring every beat sends out along the ground: how many puffs, how far out it starts (clear of the
+     * frame, an 8 by 8 block footprint) and how fast it sets off, in blocks per tick. Small white puffs that are gone
+     * in a second: a ring of the blast wave's dust stood round the fireball as a wall and hid it.
+     */
+    private static final int RING_PUFFS = 72;
+    private static final double RING_START = 6.0;
+    private static final double RING_SPEED = 1.6;
     /**
      * Everyone this close is driven clear, creative players and fliers too: shoved outward by SHOVE every tick of the
      * burst until they are out past it, and lifted off their feet by LIFT if they stand on the ground. One throw
@@ -70,16 +93,44 @@ public final class GnomonBurst {
     public static void start(ServerLevel level, Vec3 center) {
         RandomSource random = level.getRandom();
         List<Packet<? super ClientGamePacketListener>> packets = new ArrayList<>();
-        for (Spray spray : HULL_SPRAYS) {
-            for (int i = 0; i < spray.count(); i++) {
-                Vec3 out = randomDirection(random);
-                packets.add(puff(spray.type().get(), center.add(out.scale(HULL_RADIUS)),
-                    out.scale(Mth.lerp(random.nextDouble(), spray.minSpeed(), spray.maxSpeed())).add(0, 0.25, 0)));
-            }
-        }
+        spray(packets, HULL_SPRAYS, center, HULL_RADIUS, random);
         packets.add(Particles.farPacket(ParticleTypes.LAVA, center.x, center.y, center.z, 2.0F, 2.0F, 2.0F, 1.0F, HULL_DROPS));
         send(level, center, packets);
         FIREBALLS.add(level, new Fireball(center, level.getGameTime()));
+    }
+
+    /**
+     * 0..1 how far the fireball is swollen a number of ticks into the burst: all the way on a beat, back to rest by
+     * the next. Its puffs throb by the same measure of their own age.
+     */
+    public static double swell(int ticks) {
+        double rest = 1.0 - (ticks % PULSE_TICKS) / (double) PULSE_TICKS;
+        return rest * rest;
+    }
+
+    /** Throws each spray straight out from all over a sphere of a radius. */
+    private static void spray(
+        List<Packet<? super ClientGamePacketListener>> packets, List<Spray> sprays, Vec3 center, double radius, RandomSource random
+    ) {
+        for (Spray spray : sprays) {
+            for (int i = 0; i < spray.count(); i++) {
+                Vec3 out = randomDirection(random);
+                packets.add(puff(spray.type().get(), center.add(out.scale(radius)),
+                    out.scale(Mth.lerp(random.nextDouble(), spray.minSpeed(), spray.maxSpeed())).add(0, 0.25, 0)));
+            }
+        }
+    }
+
+    /** A ring of white puffs set off outward along the ground round the bomb. */
+    private static void shockRing(List<Packet<? super ClientGamePacketListener>> packets, ServerLevel level, Vec3 center, RandomSource random) {
+        for (int i = 0; i < RING_PUFFS; i++) {
+            // One puff per slice of the ring, jittered: no gaps, no spokes.
+            double angle = (i + random.nextDouble()) * Mth.TWO_PI / RING_PUFFS;
+            Vec3 out = new Vec3(Math.cos(angle), 0.0, Math.sin(angle));
+            Vec3 at = center.add(out.scale(RING_START));
+            int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(at.x), Mth.floor(at.z));
+            packets.add(puff(ParticleTypes.POOF, new Vec3(at.x, ground + 0.3, at.z), out.scale(RING_SPEED * (0.85 + 0.3 * random.nextDouble()))));
+        }
     }
 
     /** Shoves everyone still near the bomb outward, however close they stood, until they are out past THROW_REACH. */
@@ -107,21 +158,27 @@ public final class GnomonBurst {
             }
             RandomSource random = level.getRandom();
             double grown = 1.0 - Math.pow(1.0 - age / (double) FIREBALL_TICKS, 2.0);
-            double beat = Math.sin(age * Mth.TWO_PI / PULSE_TICKS);
-            double radius = Mth.lerp(grown, FIREBALL_START_RADIUS, FIREBALL_END_RADIUS) * (1.0 + PULSE_DEPTH * beat);
+            double swell = swell((int) age);
+            boolean beat = age % PULSE_TICKS == 0;
+            double radius = Mth.lerp(grown, FIREBALL_START_RADIUS, FIREBALL_END_RADIUS) * (1.0 + PULSE_DEPTH * swell);
             List<Packet<? super ClientGamePacketListener>> packets = new ArrayList<>();
-            int puffs = (int) Math.round(PUFFS_PER_TICK * (1.0 + 0.5 * beat));
+            int puffs = beat ? BEAT_PUFFS : PUFFS_PER_TICK;
             for (int i = 0; i < puffs; i++) {
                 Vec3 out = randomDirection(random);
-                // Most puffs break out near the surface; the rest keep the heart full.
-                double reach = radius * (0.35 + 0.65 * Math.sqrt(random.nextDouble()));
-                double speed = Mth.lerp(random.nextDouble(), PUFF_SPEED_MIN, PUFF_SPEED_MAX);
-                packets.add(puff(ModParticles.NUKE_FIREBALL.get(), center.add(out.scale(reach)), out.scale(speed).add(0, 0.06, 0)));
+                // A beat's puffs break out at the surface, where they show; the rest keep the heart full.
+                double reach = radius * (beat ? 0.8 + 0.2 * random.nextDouble() : 0.35 + 0.65 * Math.sqrt(random.nextDouble()));
+                double speed = Mth.lerp(random.nextDouble(), PUFF_SPEED_MIN, PUFF_SPEED_MAX) * (1.0 + BEAT_KICK * swell);
+                Vec3 swirl = out.cross(randomDirection(random)).scale(SWIRL);
+                packets.add(puff(ModParticles.NUKE_FIREBALL.get(), center.add(out.scale(reach)), out.scale(speed).add(swirl).add(0, RISE, 0)));
             }
-            if (age % PULSE_TICKS == 0) {
-                for (int i = 0; i < HEART_PUFFS; i++) {
-                    packets.add(puff(ModParticles.NUKE_FIREBALL.get(), center, randomDirection(random).scale(PUFF_SPEED_MIN)));
+            if (beat) {
+                for (int i = 0; i < HEART_FLARES; i++) {
+                    Vec3 out = randomDirection(random);
+                    packets.add(puff(ModParticles.NUKE_FLARE.get(), center.add(out.scale(radius * 0.3 * random.nextDouble())),
+                        out.scale(Mth.lerp(random.nextDouble(), FLARE_SPEED_MIN, FLARE_SPEED_MAX))));
                 }
+                spray(packets, BEAT_SPRAYS, center, radius, random);
+                shockRing(packets, level, center, random);
             }
             send(level, center, packets);
             driveClear(level, center);
