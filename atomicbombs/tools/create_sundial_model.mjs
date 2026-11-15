@@ -11,12 +11,14 @@ const MOD_ROOT = fileURLToPath(new URL("..", import.meta.url));
 // Writes tools/sundial.bbmodel, the Blockbench source of the Sundial: a great steel sphere held in a frame, after
 // the "final bomb" of popular illustration. Two catwalks with railings ring it, four columns with knee braces carry
 // the upper one, and short legs take the sphere's weight. Two bands hug the sphere above and below the catwalks:
-// those are the rings that turn when it is armed, the upper one carrying the red eye. Cable sockets crowd its crown,
-// and stencilled trefoil placards are bolted all round it. The frame, legs and railings are in worn safety yellow,
-// the catwalk edges striped, and two yellow bands are painted round the sphere.
+// those are the rings that turn when it is armed, the upper one carrying the red eye. Cable sockets crowd its crown
+// round a hatch with a handwheel and a lamp, a detonator housing hangs under it, and stencilled trefoil placards are
+// bolted all round it. The frame, legs and railings are in worn safety yellow, the catwalk edges striped, and two
+// yellow bands are painted round the sphere.
 //
 // Every round part is built from 16-sided slices: eight slabs, two at each of 0, 22.5, 45 and -22.5 deg about the
-// vertical axis, which is all the rotation Minecraft models allow. The sphere is such slices 4 px tall.
+// vertical axis, which is all the rotation Minecraft models allow. The sphere is such slices 4 px tall round its
+// middle and 2 px toward the poles, where it curves fastest.
 //
 // From then on sundial.bbmodel is the source of truth: edit it in Blockbench and run export_nuke_models.mjs. This
 // script refuses to overwrite it unless given --force.
@@ -150,19 +152,21 @@ const sphereRadiusAt = y => Math.sqrt(Math.max(0, SPHERE_RADIUS * SPHERE_RADIUS 
 
 // --- the sphere ------------------------------------------------------------------------------------------------
 const sphere = [];
-const SLICE = 4;
+/** How tall the slice starting at y is: 2 px below the lower ring and above the upper one, 4 px between. */
+const sliceHeight = y => (y < 44 || y >= 108 ? 2 : 4);
 /** The sphere's slices painted yellow, by their bottom y. */
 const PAINTED_SLICES = [64, 96];
-for (let y = SPHERE_Y - SPHERE_RADIUS; y < SPHERE_Y + SPHERE_RADIUS; y += SLICE) {
-  const radius = sphereRadiusAt(y + SLICE / 2);
+for (let y = SPHERE_Y - SPHERE_RADIUS; y < SPHERE_Y + SPHERE_RADIUS; y += sliceHeight(y)) {
+  const height = sliceHeight(y);
+  const radius = sphereRadiusAt(y + height / 2);
   if (radius < 4) continue;
-  const below = sphereRadiusAt(y - SLICE / 2);
-  const above = sphereRadiusAt(y + SLICE * 1.5);
+  const below = sphereRadiusAt(y - sliceHeight(y - 1) / 2);
+  const above = sphereRadiusAt(y + height + sliceHeight(y + height) / 2);
   // Two painted yellow bands, and a welded seam every 16 px of latitude; the caps show wherever the next slice is
   // narrower.
   const texture = PAINTED_SLICES.includes(y) ? "sundial_yellow"
     : (y - (SPHERE_Y - SPHERE_RADIUS)) % 16 === 0 ? "sundial_plate_seam" : "sundial_plate";
-  sphere.push(...slice(`sphere_${y}`, radius, y, y + SLICE, texture, {
+  sphere.push(...slice(`sphere_${y}`, radius, y, y + height, texture, {
     top: above < radius ? "sundial_plate" : null,
     bottom: below < radius ? "sundial_plate" : null,
   }));
@@ -179,9 +183,19 @@ const ringLower = slice("ring_lower", RING_RADIUS, 44, 50, "sundial_ring", { top
 
 // --- catwalks with railings ------------------------------------------------------------------------------------
 function catwalk(name, radius, deckY, railHeight) {
+  // The posts stand at the railing's corners, where its straight runs meet, leaving the middle of every side clear
+  // (the sphere's faces, and what is mounted on them, sit square behind those middles).
+  const corner = (radius - 1.5) / Math.cos(Math.PI / 16);
+  const posts = Array.from({ length: 16 }, (_, index) => {
+    const angle = (index + 0.5) * Math.PI / 8;
+    const x = AX + corner * Math.cos(angle);
+    const z = AZ + corner * Math.sin(angle);
+    return box(`${name}_post_${index}`, [x - 0.5, deckY, z - 0.5], [x + 0.5, deckY + railHeight, z + 0.5],
+      "sundial_yellow");
+  });
   return [
     ...slice(`${name}_deck`, radius, deckY - 2, deckY, "sundial_hazard", { top: "nuke_metal", bottom: "sundial_band" }),
-    ...aroundAxis(`${name}_post`, [AX + radius - 2, deckY, AZ - 0.5], [AX + radius - 1, deckY + railHeight, AZ + 0.5], "sundial_yellow"),
+    ...posts,
     ...aroundAxis(`${name}_rail`, [AX + radius - 2, deckY + railHeight - 1, AZ - radius * Math.tan(Math.PI / 16)],
       [AX + radius - 1, deckY + railHeight, AZ + radius * Math.tan(Math.PI / 16)], "sundial_yellow"),
   ];
@@ -221,10 +235,31 @@ for (const [index, [dx, dz]] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [
   crown.push(box(`cable_${index}`, [cx - 1, 126, cz - 1], [cx + 1, 126 + 4 + (index % 3) * 3, cz + 1], "sundial_cable"));
 }
 
+// --- the hatch on the pole, inside the crown, and the detonator housing hanging under the sphere --------------------
+const hatch = [
+  ...slice("hatch_collar", 12, 122, 124.5, "nuke_metal_dark", { top: "nuke_metal" }),
+  ...slice("hatch_plate", 8, 124.5, 126, "sundial_band", { top: "nuke_metal_dark" }),
+  box("hatch_wheel_x", [AX - 5, 126, AZ - 0.75], [AX + 5, 127, AZ + 0.75], "sundial_yellow"),
+  box("hatch_wheel_z", [AX - 0.75, 126, AZ - 5], [AX + 0.75, 127, AZ + 5], "sundial_yellow"),
+  box("hatch_lamp", [AX - 1.5, 127, AZ - 1.5], [AX + 1.5, 129.5, AZ + 1.5], "nuke_lamp"),
+];
+const detonator = [
+  ...slice("detonator_housing", 8, 23, 29, "nuke_metal_dark", { bottom: "sundial_band" }),
+  ...slice("detonator_band", 8.5, 25, 26.5, "sundial_yellow"),
+  ...slice("detonator_nozzle", 3.5, 19, 23, "sundial_pipe", { bottom: "nuke_metal_dark" }),
+];
+
+
 // --- the firing console on the middle catwalk, and the placards round the sphere ----------------------------------
+// A low desk backed against the sphere at the front, under the railing's top bar and the placard above, so nothing
+// stands in front of its screen; a keyboard ledge with two buttons sticks out below it.
+const SPHERE_FRONT = AZ - SPHERE_RADIUS;
 const console_ = [
-  box("console_body", [AX - 8, 72, AZ - 58], [AX + 8, 84, AZ - 52], "nuke_metal_dark"),
-  box("console_screen", [AX - 6, 76, AZ - 58.25], [AX + 6, 83, AZ - 58], "nuke_panel", { only: ["north"] }),
+  box("console_body", [AX - 8, 72, SPHERE_FRONT - 7], [AX + 8, 79, SPHERE_FRONT + 1], "nuke_metal_dark"),
+  box("console_screen", [AX - 6, 74.5, SPHERE_FRONT - 7.25], [AX + 6, 78.5, SPHERE_FRONT - 7], "nuke_panel", { only: ["north"] }),
+  box("console_ledge", [AX - 7, 73, SPHERE_FRONT - 9.5], [AX + 7, 74, SPHERE_FRONT - 7], "nuke_metal"),
+  box("console_button_left", [AX - 5.5, 74, SPHERE_FRONT - 9], [AX - 3.5, 74.75, SPHERE_FRONT - 7.5], "nuke_lamp"),
+  box("console_button_right", [AX + 3.5, 74, SPHERE_FRONT - 9], [AX + 5.5, 74.75, SPHERE_FRONT - 7.5], "sundial_yellow"),
 ];
 /**
  * Trefoil placards bolted round the sphere at a height: one on each of its eight flat faces there (the four
@@ -255,7 +290,10 @@ const placards = [...placardRing("placard_middle", 82), ...placardRing("placard_
 const groups = [];
 const outliner = [];
 const groupTemplate = template.groups?.[0] ?? {};
-const parts = { sphere, catwalks, frame, crown, console: console_, placards, ring_upper: ringUpper, ring_lower: ringLower };
+const parts = {
+  sphere, catwalks, frame, crown, hatch, detonator, console: console_, placards,
+  ring_upper: ringUpper, ring_lower: ringLower,
+};
 for (const [name, members] of Object.entries(parts)) {
   const group = { ...groupTemplate, name, uuid: randomUUID(), origin: [0, 0, 0], rotation: [0, 0, 0], isOpen: false };
   groups.push(group);
