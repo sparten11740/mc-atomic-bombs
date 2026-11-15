@@ -2,6 +2,7 @@ package dev.atomicbombs.client;
 
 import dev.atomicbombs.detonation.GnomonBurst;
 import dev.atomicbombs.util.ColorRamp;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
@@ -11,6 +12,7 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 //? if >=1.21.9 {
 /*import net.minecraft.client.particle.SingleQuadParticle;
 *///?} else {
@@ -34,6 +36,9 @@ public final class NukeCloudParticle extends TextureSheetParticle {
 //?}
 
     private static final int MIN_BLOCK_LIGHT = 7;
+    /** How long a smoke puff lives, in ticks: the cloud lingers this long at most after the last is sent out. */
+    private static final int SMOKE_LIFETIME_MIN = 420;
+    public static final int SMOKE_LIFETIME_MAX = 760;
     /**
      * Fire: white-hot to orange in the first 12% of life, then a long slide through deep red that only chokes into
      * soot over the last 20%. The red stage is where the cloud looks most threatening.
@@ -101,7 +106,7 @@ public final class NukeCloudParticle extends TextureSheetParticle {
         static Look of(Kind kind, RandomSource random) {
             return switch (kind) {
                 // Big, dark, slow and long-lived: the cloud should dominate the sky for the better part of a minute.
-                case SMOKE -> new Look(420 + random.nextInt(340), 3.8F + random.nextFloat() * 3.0F, 0.9F, 0.86F,
+                case SMOKE -> new Look(SMOKE_LIFETIME_MIN + random.nextInt(SMOKE_LIFETIME_MAX - SMOKE_LIFETIME_MIN), 3.8F + random.nextFloat() * 3.0F, 0.9F, 0.86F,
                     0.025F, 0.55F, 0.985F, 0.989F, 0.30F + random.nextFloat() * 0.32F);
                 // Pops in at once and swells fast, so a fireball built of them boils within the second it has; some
                 // are smoke within half of it, others burn to the end.
@@ -194,7 +199,8 @@ public final class NukeCloudParticle extends TextureSheetParticle {
         renderBox = boxAround();
         float fadeIn = Mth.clamp(t / look.fadeInEnd(), 0.0F, 1.0F);
         float fadeOut = Mth.clamp((1.0F - t) / (1.0F - look.fadeOutStart()), 0.0F, 1.0F);
-        alpha = look.peakAlpha() * fadeIn * fadeOut;
+        // Out toward the edge of the render distance the puff fades away as the sky cloud takes over.
+        alpha = look.peakAlpha() * fadeIn * fadeOut * (1.0F - SkyPlumeClient.handover(distanceToCamera(), SkyPlumeClient.renderReach()));
 
         switch (kind) {
             case FIRE -> color(FIRE_COLORS.at(t, RGB));
@@ -242,6 +248,12 @@ public final class NukeCloudParticle extends TextureSheetParticle {
                 bCol = 0.04F * cool;
             }
         }
+    }
+
+    /** How far the puff is from the camera across the ground, the way the game's fog measures it. */
+    private double distanceToCamera() {
+        Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        return Math.hypot(x - camera.x, z - camera.z);
     }
 
     private void color(float[] rgb) {

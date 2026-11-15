@@ -50,12 +50,15 @@ public final class MushroomCloud {
     /** How the push on players grows with the blast's size: a Fat Man's as before, Sundial's (five times) about 3.6 times as hard. */
     private static final double PUSH_SCALING = 0.8;
 
-    // Timeline in ticks. The column takes RISE_TICKS to reach full height and emission stops at EMIT_TICKS;
-    // smoke puffs then live another 21-38 s on the client, so the cloud lingers well past the end of emission.
-    // SkyPlumeClient's cloud rises and spreads its cap on the same timeline.
+    // Timeline in ticks. The column takes RISE_TICKS to reach full height and emission stops at EMIT_TICKS, dwindling
+    // over the last FADE_TICKS; smoke puffs then live another 21-38 s on the client, so the cloud lingers well past the
+    // end of emission. SkyPlumeClient's cloud rises and spreads its cap on the same timeline, and is gone when this
+    // one is.
     public static final int RISE_TICKS = 220;
     private static final int EMIT_TICKS = 900;
     private static final int FADE_TICKS = 200;
+    /** Fed at full strength until this tick, the cloud thins out after and is gone once the puffs sent then are. */
+    public static final int FULL_EMIT_TICKS = EMIT_TICKS - FADE_TICKS;
     private static final int FIREBALL_TICKS = 110;
     private static final int SKIRT_TICKS = 240;
     public static final int CAP_START_TICKS = 40;
@@ -88,9 +91,10 @@ public final class MushroomCloud {
     /** The fireball's radius at yield 1 as it forms, and how much it swells by the end of FIREBALL_TICKS. */
     private static final double FIREBALL_RADIUS = 8.0;
     private static final double FIREBALL_SWELL = 18.0;
+    /** Only players this close to the blast (times the yield) are sent its puffs. */
     private static final double VIEW_DISTANCE = 320.0;
     /** Puffs are not sent to players further away than this; beyond it the cloud is SkyPlumeClient's sky sprite. */
-    public static final double PARTICLE_SEND_DISTANCE = 512.0;
+    private static final double PARTICLE_SEND_DISTANCE = 512.0;
     // The blast wave has its own short-lived budget: wave puffs die in ~2-3 s, so even 32/tick peaks near 2k live.
     private static final int WAVE_PUFFS_PER_TICK = 32;
     // Wilson cloud: the condensation dome that forms in the low-pressure phase behind the shock front and
@@ -126,6 +130,11 @@ public final class MushroomCloud {
 
     public static void start(ServerLevel level, Vec3 center, NukeSettings settings, BlastEnvironment environment) {
         CLOUDS.add(level, new Cloud(center, settings.yield(), environment));
+    }
+
+    /** How far from a blast of a yield its particle cloud can be seen at most: the furthest it sends puffs. */
+    public static double particleReach(double yield) {
+        return Math.min(PARTICLE_SEND_DISTANCE, VIEW_DISTANCE * yield);
     }
 
     private static final class Cloud implements LevelTasks.Task {

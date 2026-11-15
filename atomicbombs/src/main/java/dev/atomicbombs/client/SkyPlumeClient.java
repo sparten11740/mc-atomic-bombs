@@ -16,7 +16,7 @@ import org.joml.Vector3fc;
 /**
  * A blast's fireball and mushroom cloud as seen from far away, beyond where the particle cloud reaches: drawn into
  * the sky by the version's sky mixin, so they stand over the horizon from anywhere in the dimension. The particles
- * fade into the fog at the edge of the render distance, and this cloud fades in across that same edge to take over.
+ * fade out at the edge of the render distance, and this cloud fades in across that same edge to take over.
  * This class keeps the blasts and works out, for a frame, where each one stands in the sky and what colour it is;
  * the mixin only draws what it is given.
  *
@@ -30,15 +30,21 @@ public final class SkyPlumeClient {
     /** The plane the sprites are drawn on, in sky units in front of the camera. */
     public static final float SKY_DISTANCE = 100.0F;
     /**
-     * A Fat Man's cloud at yield 1, matching the particle column (130 blocks of stem under the cap) and its timing;
-     * everything scales with the yield. Sundial's is the cloud that towers over the whole dimension.
+     * A Fat Man's cloud at yield 1, matching the particle column (130 blocks of stem under the cap) and its timing:
+     * it thins away with the particle cloud and is gone when the last smoke puffs the blast sent out at full strength
+     * are. Everything scales with the yield. Sundial's is the cloud that towers over the whole dimension.
      */
-    private static final Profile NUKE = new Profile(190.0, MushroomCloud.RISE_TICKS, 20 * 8, 20 * 25, 0.0F, 0.7F, 20 * 110, 24.0, 110, 170);
+    private static final Profile NUKE = new Profile(190.0, MushroomCloud.RISE_TICKS, 20 * 8, 20 * 25, 0.0F, 0.7F,
+        MushroomCloud.FULL_EMIT_TICKS + NukeCloudParticle.SMOKE_LIFETIME_MAX, 24.0, 110, 170);
     private static final Profile SUNDIAL = new Profile(2600.0, 20 * 120, 20 * 120, 20 * 60 * 10, 0.15F, 0.9F, 20 * 60 * 12, 700.0, 30, 20 * 30);
     /** How many times the body is drawn over itself; see {@link #addPlume}. */
     private static final int BODY_PASSES = 3;
-    /** The sky cloud is wholly there from this share of the fog's reach outward; the particles are gone by then. */
-    private static final double FADE_IN_START = 0.55;
+    /**
+     * The sky cloud fades in from this share of the particles' reach outward. At the edge of the render distance that
+     * is the last tenth, where the game's fog swallows the particle cloud. Any nearer, it hung in the sky behind a
+     * particle cloud still in plain view, its cap above theirs.
+     */
+    private static final double FADE_IN_START = 0.9;
     /** How far toward embers the fog turns, looking straight at a blast whose cloud glows its brightest. */
     private static final float HORIZON_GLOW = 0.55F;
     private static final List<Plume> PLUMES = new ArrayList<>();
@@ -77,7 +83,8 @@ public final class SkyPlumeClient {
         ClientLevel level = currentLevel();
         if (level != null) {
             Vec3 center = new Vec3(payload.x(), payload.y(), payload.z());
-            PLUMES.add(new Plume(center, level.getGameTime(), payload.sundial() ? SUNDIAL : NUKE, payload.sundial() ? 1.0 : payload.yield()));
+            PLUMES.add(new Plume(center, level.getGameTime(), payload.sundial() ? SUNDIAL : NUKE, payload.sundial() ? 1.0 : payload.yield(),
+                MushroomCloud.particleReach(payload.yield())));
         }
     }
 
@@ -95,7 +102,7 @@ public final class SkyPlumeClient {
             double dx = plume.center.x - camera.x;
             double dz = plume.center.z - camera.z;
             double distance = Math.hypot(dx, dz);
-            float visibility = visibility(distance);
+            float visibility = visibility(plume, distance);
             if (visibility <= 0) {
                 continue;
             }
@@ -114,14 +121,28 @@ public final class SkyPlumeClient {
     }
 
     /**
-     * 0..1: how much of the sky cloud shows at a distance. The particle cloud sinks into the fog toward the edge of
-     * the render distance (or the reach the particles are sent to, if that is nearer), and the sky cloud fades in
-     * over the outer part of that span to take its place.
+     * 0..1: how much of a blast's sky cloud shows at a distance. Its particle cloud fades out toward the edge of the
+     * render distance (or stops where the blast no longer sends puffs, if that is nearer), and the sky cloud fades in
+     * over the same span to take its place.
      */
-    private static float visibility(double distance) {
-        double reach = Math.min(MushroomCloud.PARTICLE_SEND_DISTANCE, Minecraft.getInstance().options.getEffectiveRenderDistance() * 16.0);
+    private static float visibility(Plume plume, double distance) {
+        return handover(distance, Math.min(plume.particleReach, renderReach()));
+    }
+
+    /**
+     * 0..1: how far the sky has taken over from the particles at a distance from the camera, out of a reach: not at all
+     * short of the last part of it, wholly at its edge. The particle cloud fades out across the same span
+     * (NukeCloudParticle) as the sky cloud fades in: the fog alone would leave it standing there, a pale ghost in the
+     * fog's colour, in front of the sky cloud.
+     */
+    public static float handover(double distance, double reach) {
         double near = reach * FADE_IN_START;
         return (float) Mth.clamp((distance - near) / (reach - near), 0.0, 1.0);
+    }
+
+    /** How far the world is drawn, in blocks: the fog closes in toward it. */
+    public static double renderReach() {
+        return Minecraft.getInstance().options.getEffectiveRenderDistance() * 16.0;
     }
 
     /** The fireball: swells in a moment, white-hot, and climbs as it cools to orange and fades. */
@@ -227,7 +248,7 @@ public final class SkyPlumeClient {
                 // Closer in the particle cloud itself is in view, and tinting the fog would only paint the land over;
                 // the tint comes in with the sky cloud as it takes over.
                 strongest = Math.max(strongest, (float) (facing * facing * facing) * glow(plume.profile, now - plume.started)
-                    * reach * visibility(distance));
+                    * reach * visibility(plume, distance));
             }
         }
         float weight = HORIZON_GLOW * strongest;
@@ -250,7 +271,10 @@ public final class SkyPlumeClient {
         return level;
     }
 
-    /** One blast's cloud: where, when, which kind, and its size relative to the kind's yield-1 shape. */
-    private record Plume(Vec3 center, long started, Profile profile, double size) {
+    /**
+     * One blast's cloud: where, when, which kind, its size relative to the kind's yield-1 shape, and how far off its
+     * particle cloud can be seen ({@link MushroomCloud#particleReach}).
+     */
+    private record Plume(Vec3 center, long started, Profile profile, double size, double particleReach) {
     }
 }
