@@ -1,0 +1,108 @@
+package dev.atomicbombs.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import dev.atomicbombs.AtomicBombs;
+import dev.atomicbombs.block.SundialBlock;
+import dev.atomicbombs.block.SundialBlockEntity;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.AABB;
+
+/**
+ * How Sundial is drawn, shared by each version's SundialRenderer: which models, where they sit and how the rings
+ * turn. The models come from tools/sundial.bbmodel (see export_nuke_models.mjs), whose model space is true size:
+ * the anchor block is x 0..16, z 112..128 px, and the sphere stands on a vertical axis at x 64, z 64. The models are
+ * written shrunk to fit Minecraft's model bounds; these transforms undo that.
+ */
+public final class SundialModels {
+    public static final ResourceLocation BOMB = model("sundial");
+    /** The rings that turn when armed: the upper one, with the red eye, and the lower one, each plain and lit. */
+    public static final List<Ring> RINGS = List.of(
+        new Ring(model("sundial_ring_upper"), model("sundial_ring_upper_lit"), 104.0F, 1.0F),
+        new Ring(model("sundial_ring_lower"), model("sundial_ring_lower_lit"), 47.0F, -1.3F));
+    /** Baked on their own, since no block state uses them. */
+    public static final List<ResourceLocation> ALL = List.of(BOMB,
+        RINGS.get(0).model(), RINGS.get(0).litModel(), RINGS.get(1).model(), RINGS.get(1).litModel());
+    public static final int VIEW_DISTANCE = 256;
+    /** Must match SUNDIAL_SHRINK and SUNDIAL_OFFSET in export_nuke_models.mjs. */
+    private static final float SHRINK = 0.25F;
+    private static final float OFFSET_Y = 16.0F;
+    /** Where the anchor block starts along z, in model px. */
+    private static final float ANCHOR_Z = 112.0F;
+    private static final float AXIS_X = 64.0F;
+    private static final float AXIS_Z = 64.0F;
+    /** Ring speed in degrees per tick at the start of the countdown and at its end. */
+    private static final float RING_SPEED_START = 1.5F;
+    private static final float RING_SPEED_END = 18.0F;
+    /** Lamp blink period in ticks at the start of the countdown and at its end. */
+    private static final float BLINK_START = 20.0F;
+    private static final float BLINK_END = 2.0F;
+
+    /**
+     * A turning ring: its models, its middle height in model px, and how fast and which way it turns relative to
+     * the others.
+     */
+    public record Ring(ResourceLocation model, ResourceLocation litModel, float height, float spin) {
+    }
+
+    private SundialModels() {
+    }
+
+    private static ResourceLocation model(String name) {
+        return ResourceLocation.fromNamespaceAndPath(AtomicBombs.MOD_ID, "block/" + name);
+    }
+
+    /**
+     * The animation state for a frame: which way the bomb faces, how far the rings have turned and whether their
+     * lamps are lit. Safe, the rings stand still and dark.
+     */
+    public record Pose(Direction facing, float ringAngle, boolean lampsLit) {
+    }
+
+    public static Pose pose(SundialBlockEntity entity, float time) {
+        Direction facing = entity.getBlockState().getValue(SundialBlock.FACING);
+        if (!entity.isArmed()) {
+            return new Pose(facing, 0.0F, false);
+        }
+        float remaining = Math.max(0.0F, entity.remainingTicks((long) time) - (time - (long) time));
+        float elapsed = SundialBlockEntity.COUNTDOWN_TICKS - remaining;
+        float progress = elapsed / SundialBlockEntity.COUNTDOWN_TICKS;
+        // The speed climbs linearly over the countdown, so the angle is its integral.
+        float angle = RING_SPEED_START * elapsed + (RING_SPEED_END - RING_SPEED_START) * progress * elapsed / 2.0F;
+        float blink = BLINK_START + (BLINK_END - BLINK_START) * progress;
+        return new Pose(facing, angle % 360.0F, (elapsed % blink) < blink / 2.0F);
+    }
+
+    /** Turns the pose stack from the anchor block's corner to the bomb's own frame (as if facing north). */
+    public static void faceAnchor(PoseStack poseStack, Pose pose) {
+        // Facing north draws the model as it is; the others turn it about the anchor block's centre.
+        float degrees = (pose.facing().toYRot() + 180.0F) % 360.0F;
+        poseStack.translate(0.5F, 0.0F, 0.5F);
+        poseStack.mulPose(Axis.YP.rotationDegrees(-degrees));
+        poseStack.translate(-0.5F, 0.0F, -0.5F);
+    }
+
+    /** From the anchor's frame to the shrunk bomb model's. */
+    public static void placeBomb(PoseStack poseStack) {
+        poseStack.translate(0.0F, OFFSET_Y / 16.0F, -ANCHOR_Z / 16.0F);
+        poseStack.scale(1.0F / SHRINK, 1.0F / SHRINK, 1.0F / SHRINK);
+    }
+
+    /** From the anchor's frame to a ring's: on the axis at its height, turned about the axis. */
+    public static void placeRing(PoseStack poseStack, Ring ring, Pose pose) {
+        poseStack.translate(AXIS_X / 16.0F, ring.height() / 16.0F, (AXIS_Z - ANCHOR_Z) / 16.0F);
+        poseStack.mulPose(Axis.YP.rotationDegrees(pose.ringAngle() * ring.spin()));
+        poseStack.scale(1.0F / SHRINK, 1.0F / SHRINK, 1.0F / SHRINK);
+        // The ring model is centred on its block.
+        poseStack.translate(-0.5F, -0.5F, -0.5F);
+    }
+
+    /** The whole bomb, whichever way it faces: every block within its size of the anchor. */
+    public static AABB bounds(BlockPos anchor) {
+        int reach = Math.max(SundialBlock.SEGMENTS, SundialBlock.COLUMNS);
+        return new AABB(anchor).inflate(reach, 0, reach).expandTowards(0, SundialBlock.LAYERS, 0);
+    }
+}

@@ -1,0 +1,95 @@
+{
+  "nuke_siren": {
+    "subtitle": "subtitles.atomicbombs.nuke_siren",
+    "sounds": [
+      {
+        "name": "atomicbombs:nuke_siren",
+        "stream": true,
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "nuke_blast": {
+    "subtitle": "subtitles.atomicbombs.nuke_blast",
+    "sounds": [
+      {
+        "name": "atomicbombs:nuke_blast",
+        "stream": true
+      }
+    ]
+  },
+  "nuke_blast_distant": {
+    "subtitle": "subtitles.atomicbombs.nuke_blast",
+    "sounds": [
+      {
+        "name": "atomicbombs:nuke_blast",
+        "stream": true,
+        "pitch": 0.7,
+        "volume": 1.0,
+        "attenuation_distance": 800
+      }
+    ]
+  },
+  "nuke_geiger": {
+    "subtitle": "subtitles.atomicbombs.nuke_geiger",
+    "sounds": [
+      {
+        "name": "atomicbombs:nuke_geiger"
+      }
+    ]
+  },
+  "nuke_wind": {
+    "subtitle": "subtitles.atomicbombs.nuke_wind",
+    "sounds": [
+      {
+        "name": "atomicbombs:nuke_wind"
+      }
+    ]
+  },
+  "nuke_rumble": {
+    "subtitle": "subtitles.atomicbombs.nuke_rumble",
+    "sounds": [
+      {
+        "name": "atomicbombs:nuke_rumble",
+        "stream": true
+      }
+    ]
+  },
+  "nuke_tinnitus": {
+    "subtitle": "subtitles.atomicbombs.nuke_tinnitus",
+    "sounds": [
+      {
+        "name": "atomicbombs:nuke_tinnitus"
+      }
+    ]
+  },
+  "sundial_siren": {
+    "subtitle": "subtitles.atomicbombs.sundial_siren",
+    "sounds": [
+      {
+        "name": "atomicbombs:nuke_siren",
+        "stream": true,
+        "pitch": 0.85,
+        "attenuation_distance": 512
+      }
+    ]
+  },
+  "winter_wind": {
+    "subtitle": "subtitles.atomicbombs.winter_wind",
+    "sounds": [
+      {
+        "name": "atomicbombs:winter_wind",
+        "stream": true
+      }
+    ]
+  },
+  "sundial_blast": {
+    "subtitle": "subtitles.atomicbombs.sundial_blast",
+    "sounds": [
+      {
+        "name": "atomicbombs:sundial_blast",
+        "stream": true
+      }
+    ]
+  }
+}

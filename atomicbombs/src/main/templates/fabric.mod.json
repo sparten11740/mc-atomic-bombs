@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${mod_version}",
+  "name": "${mod_name}",
+  "description": "A mod focused on spectacular explosions, mushroom clouds, and large craters.",
+  "license": "${mod_license}",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.atomicbombs.platform.fabric.FabricEntrypoint"],
+    "client": ["dev.atomicbombs.platform.fabric.FabricClientEntrypoint"]<% if (with_supplementaries) { %>,
+    "supplementaries:register_fire_behaviors": ["dev.atomicbombs.platform.fabric.SupplementariesHook"]<% } %>
+  },
+  "mixins": [<%= mixin_configs.collect { '"' + it + '"' }.join(", ") %>],
+  "depends": {
+    "fabricloader": ">=${fabric_loader_min_version}",
+    "fabric-api": ">=${fabric_api_version}",
+    "minecraft": "${minecraft_version_range}",
+    "java": ">=${java_version}"
+  },
+  "suggests": {
+    "blockpilot": "*"<% if (with_supplementaries) { %>,
+    "supplementaries": "*"<% } %>
+  }
+}

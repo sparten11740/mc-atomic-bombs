@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.atomicbombs.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "BiomeMixin",
+    "EnvironmentAttributeSystemMixin"
+  ],
+  "client": [
+    "LightmapRenderStateExtractorMixin",
+    "QuadParticleGroupMixin",
+    "SkyRendererMixin",
+    "WeatherEffectRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

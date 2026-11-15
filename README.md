@@ -1,4 +1,4 @@
-# Ultrasplosive
+# Atomic Bombs
 
 Minecraft mods for NeoForge and Fabric, on 1.21.1 and 26.2, for spectacular explosions: a Fat Man nuke with a mushroom cloud, a 60-block crater, burning
 forests, black rain and fallout, a small seeker version that hunts players or mobs, and Sundial, a 10-gigaton bomb
@@ -10,8 +10,8 @@ Gradle monorepo, one subproject per mod:
 
 | Project | Description |
 | --- | --- |
-| [`ultrasplosive`](ultrasplosive/README.md) | The Fat Man, the Creative Fat Man, the Fat Man Seeker and Sundial; optional Supplementaries cannon support. NeoForge and Fabric. |
-| [`ultrasplosive-cbc`](ultrasplosive-cbc/README.md) | Add-on: a nuclear shell for Create Big Cannons. NeoForge, 1.21.1 only. |
+| [`atomicbombs`](atomicbombs/README.md) | The Fat Man, the Creative Fat Man, the Fat Man Seeker and Sundial; optional Supplementaries cannon support. NeoForge and Fabric. |
+| [`atomicbombs-cbc`](atomicbombs-cbc/README.md) | Add-on: a nuclear shell for Create Big Cannons. NeoForge, 1.21.1 only. |
 
 <table>
   <tr>
@@ -23,9 +23,9 @@ Gradle monorepo, one subproject per mod:
 
 ## Blockpilot
 
-With [Blockpilot](https://github.com/sparten11740/mc-blockpilot) installed, agents and scripts also get `ultrasplosive:*`
-commands to set off, arm and list bombs and to wait on a blast, e.g. `ultrasplosive:detonate ~0,0,80 yield=2; wait
-ultrasplosive:status until active==0`. Without it nothing changes: Blockpilot is optional. It has no 26.2 build yet, so
+With [Blockpilot](https://github.com/sparten11740/mc-blockpilot) installed, agents and scripts also get `atomicbombs:*`
+commands to set off, arm and list bombs and to wait on a blast, e.g. `atomicbombs:detonate ~0,0,80 yield=2; wait
+atomicbombs:status until active==0`. Without it nothing changes: Blockpilot is optional. It has no 26.2 build yet, so
 this works on 1.21.1 for now.
 
 ## Building
@@ -37,17 +37,17 @@ Gradle runs on JDK 25 and fetches it, and the JDK each build compiles with, by i
 ```
 
 Every mod's jar is written to `build/libs/`, tagged with the Minecraft version and loader it is for, e.g.
-`ultrasplosive-0.3.0-alpha.52+26.2-fabric.jar`.
+`atomic-bombs-0.3.0-alpha.56+26.2-fabric.jar`.
 
 The core mod is one source tree built once per Minecraft version and loader with
 [Stonecutter](https://stonecutter.kikugie.dev/): each build is a subproject named `<minecraft>-<loader>` under
-`ultrasplosive/versions/`, with its own `gradle.properties`. Loader-specific code lives in
-`dev.ultrasplosive.platform.neoforge` and `.fabric`, and only goes into that loader's jar; the rest of the mod reaches
+`atomicbombs/versions/`, with its own `gradle.properties`. Loader-specific code lives in
+`dev.atomicbombs.platform.neoforge` and `.fabric`, and only goes into that loader's jar; the rest of the mod reaches
 the loader through `Platform` and `ClientPlatform`. Code that differs between builds inside a shared file is marked
 with Stonecutter comments such as `//? if neoforge {` or `//? if >=26.1 {`, and plain renames between versions are listed in
-`ultrasplosive/stonecutter.gradle.kts`. Files that differ too much between versions for that (the entity renderers,
-most mixins) have a copy per version in `ultrasplosive/src/<version>/`, which the builds for that version add.
+`atomicbombs/stonecutter.gradle.kts`. Files that differ too much between versions for that (the entity renderers,
+most mixins) have a copy per version in `atomicbombs/src/<version>/`, which the builds for that version add.
 
 ## License
 
-All Rights Reserved. Audio licences are listed in [`ultrasplosive/AUDIO_CREDITS.md`](ultrasplosive/AUDIO_CREDITS.md).
+All Rights Reserved. Audio licences are listed in [`atomicbombs/AUDIO_CREDITS.md`](atomicbombs/AUDIO_CREDITS.md).

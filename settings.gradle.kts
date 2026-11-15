@@ -12,12 +12,12 @@ plugins {
     id("dev.kikugie.stonecutter") version "0.9.8"
 }
 
-rootProject.name = "ultrasplosive-monorepo"
+rootProject.name = "atomicbombs-monorepo"
 
 // The Fat Man mod itself is built once per Minecraft version and loader from the one source tree: each node is
-// named <minecraft>-<loader> and built by that loader's script. See ultrasplosive/stonecutter.gradle.kts.
+// named <minecraft>-<loader> and built by that loader's script. See atomicbombs/stonecutter.gradle.kts.
 stonecutter {
-    create("ultrasplosive") {
+    create("atomicbombs") {
         fun target(minecraft: String, vararg loaders: String) = loaders.forEach { loader ->
             version("$minecraft-$loader", minecraft).buildscript = "build.$loader.gradle.kts"
         }
@@ -30,4 +30,4 @@ stonecutter {
 }
 
 // Add-ons that integrate the mod with other mods; each builds for the one version and loader those mods ship for.
-include("ultrasplosive-cbc")
+include("atomicbombs-cbc")

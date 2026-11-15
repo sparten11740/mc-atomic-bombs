@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "cradle=true,facing=north,mode=bouncer": {
+      "model": "atomicbombs:block/nuke_seeker"
+    },
+    "cradle=true,facing=north,mode=burrower": {
+      "model": "atomicbombs:block/nuke_seeker_drill"
+    },
+    "cradle=false,facing=north,mode=bouncer": {
+      "model": "atomicbombs:block/nuke_seeker_bare"
+    },
+    "cradle=false,facing=north,mode=burrower": {
+      "model": "atomicbombs:block/nuke_seeker_bare_drill"
+    },
+    "cradle=true,facing=east,mode=bouncer": {
+      "model": "atomicbombs:block/nuke_seeker",
+      "y": 90
+    },
+    "cradle=true,facing=east,mode=burrower": {
+      "model": "atomicbombs:block/nuke_seeker_drill",
+      "y": 90
+    },
+    "cradle=false,facing=east,mode=bouncer": {
+      "model": "atomicbombs:block/nuke_seeker_bare",
+      "y": 90
+    },
+    "cradle=false,facing=east,mode=burrower": {
+      "model": "atomicbombs:block/nuke_seeker_bare_drill",
+      "y": 90
+    },
+    "cradle=true,facing=south,mode=bouncer": {
+      "model": "atomicbombs:block/nuke_seeker",
+      "y": 180
+    },
+    "cradle=true,facing=south,mode=burrower": {
+      "model": "atomicbombs:block/nuke_seeker_drill",
+      "y": 180
+    },
+    "cradle=false,facing=south,mode=bouncer": {
+      "model": "atomicbombs:block/nuke_seeker_bare",
+      "y": 180
+    },
+    "cradle=false,facing=south,mode=burrower": {
+      "model": "atomicbombs:block/nuke_seeker_bare_drill",
+      "y": 180
+    },
+    "cradle=true,facing=west,mode=bouncer": {
+      "model": "atomicbombs:block/nuke_seeker",
+      "y": 270
+    },
+    "cradle=true,facing=west,mode=burrower": {
+      "model": "atomicbombs:block/nuke_seeker_drill",
+      "y": 270
+    },
+    "cradle=false,facing=west,mode=bouncer": {
+      "model": "atomicbombs:block/nuke_seeker_bare",
+      "y": 270
+    },
+    "cradle=false,facing=west,mode=burrower": {
+      "model": "atomicbombs:block/nuke_seeker_bare_drill",
+      "y": 270
+    }
+  }
+}

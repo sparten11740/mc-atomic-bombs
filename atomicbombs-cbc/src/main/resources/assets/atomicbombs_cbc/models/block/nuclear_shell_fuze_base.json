@@ -1,0 +1,9 @@
+{
+  "parent": "createbigcannons:block/projectile_block_fuze_base",
+  "textures": {
+    "side": "atomicbombs:block/nuke_trefoil",
+    "top": "atomicbombs:block/nuke_body",
+    "bottom": "atomicbombs:block/nuke_metal_dark",
+    "particle": "atomicbombs:block/nuke_body"
+  }
+}

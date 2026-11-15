@@ -1,0 +1,142 @@
+# Atomic Bombs
+
+The core mod: the **Fat Man**, a 2×2×4 multiblock nuke, and everything that happens when it goes off; and
+**Sundial**, the 10-gigaton bomb that ends the world as you knew it.
+
+![A mushroom cloud rising over burning woods](../docs/screenshots/mushroom-cloud.jpg)
+
+## The Fat Man
+
+Place it, throw the lever on its console and get clear: a siren wails while the display counts down from ten
+and the beacon lamps blink. Throw the lever again to disarm it. Redstone, fire, flint and steel, burning arrows
+and other explosions arm it too, and a cannon shell sets it off outright.
+
+<table>
+  <tr>
+    <td><img src="../docs/screenshots/fat-man.jpg" alt="The Fat Man resting on its cradle in a flowery meadow"></td>
+    <td><img src="../docs/screenshots/countdown.jpg" alt="An armed Fat Man showing 07 on its countdown display"></td>
+  </tr>
+</table>
+
+## The detonation
+
+A flash, a blast wave that throws dust across the landscape, a fireball that climbs into a mushroom cloud, and
+lightning in the stem. The countdown is only the beginning:
+
+- **Crater:** a 60-block bowl is torn out of the ground, with a raised rim, sand fused to glass and magma and lava at
+  its heart. Water in the way boils off like land; lakes and the sea then pour back in over the crater's sides.
+- **Fires:** the thermal pulse sets forests and grass alight out to 90 blocks and leaves burn shadows behind.
+- **Black rain:** the sky darkens under the cloud and a storm of black rain follows.
+- **Fallout:** a Geiger counter keeps ticking for minutes afterwards, and lingering means radiation sickness.
+
+<table>
+  <tr>
+    <td><img src="../docs/screenshots/blast-wave.jpg" alt="The blast wave raising a dome of condensation and a wall of dust"></td>
+    <td><img src="../docs/screenshots/fireball.jpg" alt="The fireball climbing into a mushroom cloud"></td>
+  </tr>
+  <tr>
+    <td><img src="../docs/screenshots/crater.jpg" alt="The crater from above, magma at its centre and water pouring in"></td>
+    <td><img src="../docs/screenshots/black-rain.jpg" alt="Black rain falling under the darkened sky"></td>
+  </tr>
+</table>
+
+![Inside the crater: magma, lava and waterfalls under a burning rim](../docs/screenshots/crater-floor.jpg)
+
+## Creative Fat Man
+
+The same bomb in pink and black, with a control panel where the lever was: yield from 0.25× to 3×, fuse, fires,
+crater and fallout time, and the big red button.
+
+<table>
+  <tr>
+    <td><img src="../docs/screenshots/creative-fat-man.jpg" alt="The Creative Fat Man in a meadow"></td>
+    <td><img src="../docs/screenshots/creative-panel.jpg" alt="The Creative Fat Man's control panel"></td>
+  </tr>
+</table>
+
+## Fat Man Seeker
+
+A quarter-size Fat Man in a single block that hunts. Click it to open its panel, tick **Players**, **Mobs** or both,
+pick a mode and press the red button. Every option has a picture, so it works for players who cannot read yet.
+
+<table>
+  <tr>
+    <td><img src="../docs/screenshots/seekers.jpg" alt="A burrower with its drill and a bouncer, side by side"></td>
+    <td><img src="../docs/screenshots/seeker-panel.jpg" alt="The seeker's control panel"></td>
+  </tr>
+</table>
+
+After 5 seconds it hunts the nearest target within 50 blocks, beeping faster as it closes in:
+
+- **Bouncer** hops toward the target, aiming each hop at where the target will be when it lands. It can only steer
+  on the ground, so a well-timed sidestep makes it overshoot, and it ricochets off walls and ceilings.
+- **Burrower** drills in nose first and tunnels under the surface, throwing up dirt as it turns toward the target,
+  winds up underneath it with a burst of debris and bursts out. If nothing is in reach by then, it dives again.
+
+<table>
+  <tr>
+    <td><img src="../docs/screenshots/bouncer.jpg" alt="A bouncer mid-hop against the sky"></td>
+    <td><img src="../docs/screenshots/burrower.jpg" alt="A burrower bursting out of the ground next to a cow"></td>
+  </tr>
+</table>
+
+Once a target (creative players and whoever armed it included) is within 3 blocks, it stops and counts down for
+2 seconds. If someone is still that close at the end, it goes off; otherwise it stands down, waits 2 seconds and
+chases again. It also goes off on its own 60 seconds after arming. Its blast is the smallest Fat Man's (0.25×, a
+crater of about 15 blocks) and never brings a storm. Sneak-use it above ground to defuse it.
+
+## Sundial
+
+Edward Teller's proposed 10-gigaton bomb, with its 1-gigaton primary, Gnomon: a steel sphere standing in a yellow
+frame with catwalks, an 8×8×9 multiblock. Creative only. Click any part of it to open its panel and arm it: the rings
+round the sphere start turning and the red eye and lamps blink, both faster and faster over a one-minute countdown,
+while the Fat Man's siren, pitched lower, carries for a kilometre. Arm it, and it keeps its chunk loaded
+until it goes off or is disarmed.
+
+For the last five seconds a heartbeat quickens; two seconds before the end, every sound in the world stops. Then
+Gnomon flashes, and Sundial follows a second later:
+
+- **The blast:** a Fat Man five times over: a crater about 300 blocks across, firestorms, black rain and the longest
+  fallout. Players near it are flung through the air, creative players and fliers included.
+- **The whole dimension feels it:** every player sees the flash; the ground shakes violently for half a minute as the
+  quake reaches them, and a 40-second roar arrives at the speed of sound, nearly a minute later 10,000 blocks out.
+- **The fire on the horizon:** for minutes afterwards the horizon glows ember-orange in the direction of ground
+  zero, wherever you are. On 26.x the fireball and mushroom cloud stand over the horizon from anywhere in the
+  dimension, glowing as they burn down to embers, and for the first few minutes the whole sky burns red.
+- **The ruin:** for 10,000 blocks round ground zero the land is burned as each chunk loads: trees stripped or
+  charred to basalt, grass scorched, windows blown in, wooden buildings burned, fires still smouldering. It stays
+  that way, however far the players go and however long they are away.
+- **Nuclear winter:** over a minute and a half the soot blots out the sun, for good. It snows in every biome that
+  has weather, deeper every day, up to two blocks; water freezes, crops die and a freezing wind never stops howling.
+  Anything left out under the open sky freezes to death unless it wears leather, stands near a fire or gets under a
+  roof; the cold makes players hungry and turns skeletons into strays. No bed skips the night any more: there is no
+  tomorrow (beds still set your spawn). Each day that passes is counted on screen. On 26.x, noon is as dark as a
+  stormy night: the clouds are black, zombies no longer burn in daylight, villagers huddle at the bell, no raids
+  come and the music stops. Only `/weather clear` lifts it.
+
+## Supplementaries
+
+With [Supplementaries](https://modrinth.com/mod/supplementaries) installed, its cannon can fire either Fat Man, which
+detonates wherever it lands.
+
+![A Supplementaries cannon firing a Fat Man](../docs/screenshots/cannon.jpg)
+
+Big cannon instead? See the [Create Big Cannons add-on](../atomicbombs-cbc/README.md).
+
+## Requirements
+
+- Minecraft 1.21.1 with NeoForge 21.1.248+, or with Fabric Loader 0.16.14+ and Fabric API. Supplementaries is optional.
+- Minecraft 26.2 with NeoForge 26.2.0.93+, or with Fabric Loader 0.18.4+ and Fabric API. Supplementaries has no 26.2
+  release yet, so the cannon support is left out of these builds.
+
+## Development
+
+```sh
+./gradlew :atomicbombs:1.21.1-neoforge:runClient
+./gradlew :atomicbombs:1.21.1-fabric:runClient
+./gradlew :atomicbombs:26.2-neoforge:runClient
+./gradlew :atomicbombs:26.2-fabric:runClient
+```
+
+Models and audio are generated from sources in [`tools/`](tools/README.md). Sound credits:
+[`AUDIO_CREDITS.md`](AUDIO_CREDITS.md). Screenshots live in [`docs/screenshots`](../docs/screenshots).

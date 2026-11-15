@@ -1,0 +1,181 @@
+package dev.atomicbombs;
+
+import com.mojang.logging.LogUtils;
+import dev.atomicbombs.block.CreativeNukeBlock;
+import dev.atomicbombs.block.SeekerBlock;
+import dev.atomicbombs.block.SundialBlock;
+import dev.atomicbombs.client.BlastEffectsClient;
+import dev.atomicbombs.client.BlastFogClient;
+import dev.atomicbombs.client.BlastGloomClient;
+import dev.atomicbombs.client.ClientParticles;
+import dev.atomicbombs.client.CreativeNukeClient;
+import dev.atomicbombs.client.DevAutoJoin;
+import dev.atomicbombs.client.FlyingNukeRenderer;
+import dev.atomicbombs.client.NuclearWinterClient;
+import dev.atomicbombs.client.SeekerBombRenderer;
+import dev.atomicbombs.client.SkyPlumeClient;
+import dev.atomicbombs.client.SundialCountdownClient;
+import dev.atomicbombs.client.SundialModels;
+import dev.atomicbombs.client.SundialRenderer;
+import dev.atomicbombs.compat.blockpilot.BlockpilotCommands;
+import dev.atomicbombs.network.BlastEffectsPayload;
+import dev.atomicbombs.network.BlastFogPayload;
+import dev.atomicbombs.network.BlastGloomPayload;
+import dev.atomicbombs.network.ModNetwork;
+import dev.atomicbombs.network.NuclearWinterPayload;
+import dev.atomicbombs.network.SundialPlumePayload;
+import dev.atomicbombs.platform.Platform;
+import dev.atomicbombs.registry.ModBlockEntities;
+import dev.atomicbombs.registry.ModEntities;
+import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
+import java.util.stream.Stream;
+import net.minecraft.client.Camera;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.particle.ParticleProvider;
+import net.minecraft.client.particle.SpriteSet;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.material.FogType;
+import org.joml.Vector3f;
+import org.slf4j.Logger;
+
+/**
+ * The client half of the mod: everything that renders, plays sounds or opens screens. Like {@link AtomicBombs},
+ * the loader's client entry point calls {@link #init()} and forwards the client events below.
+ */
+public final class AtomicBombsClient {
+    /** Where entity renderers go; the loader's own registration method fits it. */
+    public interface EntityRenderers {
+        <E extends Entity> void register(EntityType<? extends E> type, EntityRendererProvider<E> provider);
+    }
+
+    private static final Logger LOGGER = LogUtils.getLogger();
+
+    private AtomicBombsClient() {
+    }
+
+    public static void init() {
+        CreativeNukeBlock.setPanelOpener(CreativeNukeClient::openPanel);
+        SeekerBlock.setPanelOpener(CreativeNukeClient::openSeekerPanel);
+        SundialBlock.setPanelOpener(CreativeNukeClient::openSundialPanel);
+        SundialBlock.setClientTicker(SundialCountdownClient::onSundialTick);
+        ModNetwork.setClientHandler(new ModNetwork.ClientHandler() {
+            @Override
+            public void blastEffects(BlastEffectsPayload payload) {
+                BlastEffectsClient.receive(payload);
+            }
+
+            @Override
+            public void blastFog(BlastFogPayload payload) {
+                BlastFogClient.receive(payload);
+            }
+
+            @Override
+            public void blastGloom(BlastGloomPayload payload) {
+                BlastGloomClient.receive(payload);
+            }
+
+            @Override
+            public void nuclearWinter(NuclearWinterPayload payload) {
+                NuclearWinterClient.receive(payload);
+            }
+
+            @Override
+            public void sundialPlume(SundialPlumePayload payload) {
+                SkyPlumeClient.receive(payload);
+            }
+        });
+        if (Platform.isModLoaded(BlockpilotCommands.MOD_ID)) {
+            registerBlockpilotCommands();
+        }
+    }
+
+    /** An optional extra: a Blockpilot whose API has moved on loses the commands, and the game carries on without them. */
+    private static void registerBlockpilotCommands() {
+        try {
+            BlockpilotCommands.register();
+        } catch (LinkageError | RuntimeException e) {
+            LOGGER.warn("Could not add the Atomic Bombs commands to this version of Blockpilot", e);
+        }
+    }
+
+    public static void registerEntityRenderers(EntityRenderers renderers) {
+        renderers.register(ModEntities.FLYING_NUKE.get(), FlyingNukeRenderer::new);
+        renderers.register(ModEntities.SEEKER.get(), SeekerBombRenderer::new);
+    }
+
+    /**
+     * Hands the block entity renderers to the game; the loader calls this once the block entity types exist. Both
+     * loaders' own registration only passes them on to the vanilla registry.
+     */
+    public static void registerBlockEntityRenderers() {
+        BlockEntityRenderers.register(ModBlockEntities.SUNDIAL.get(), SundialRenderer::new);
+    }
+
+    public static void registerParticleProviders(
+        BiConsumer<SimpleParticleType, Function<SpriteSet, ParticleProvider<SimpleParticleType>>> providers) {
+        ClientParticles.register(providers);
+    }
+
+    /** Models the loader has to bake although no block state uses them; read back with ClientPlatform.standaloneModel. */
+    public static List<ResourceLocation> standaloneModels() {
+        return Stream.concat(FlyingNukeRenderer.MODELS.stream(), SundialModels.ALL.stream()).toList();
+    }
+
+    /** At the end of each client tick. */
+    public static void onClientTick() {
+        BlastGloomClient.onClientTick();
+        NuclearWinterClient.onClientTick();
+    }
+
+    /** After the rest of the HUD is drawn. */
+    public static void onRenderGui(GuiGraphics graphics, DeltaTracker deltaTracker) {
+        BlastEffectsClient.onRenderGui(graphics, deltaTracker);
+        NuclearWinterClient.onRenderGui(graphics);
+    }
+
+    /** Before a sound starts; returns the sound to play instead (usually the same one). */
+    public static SoundInstance onPlaySound(SoundInstance sound) {
+        return BlastEffectsClient.onPlaySound(SundialCountdownClient.onPlaySound(sound));
+    }
+
+    public static BlastEffectsClient.CameraShake cameraShake(double partialTick) {
+        return BlastEffectsClient.cameraShake(partialTick);
+    }
+
+    /** The fog distance this frame, the nearer of the dust and the winter haze; null leaves the game's own fog alone. */
+    public static BlastFogClient.FogRange onRenderFog(Camera camera, FogType type, float farPlaneDistance) {
+        BlastFogClient.FogRange dust = BlastFogClient.onRenderFog(camera, type, farPlaneDistance);
+        float haze = NuclearWinterClient.hazeFar(camera, type, farPlaneDistance);
+        if (haze <= 0 || dust != null && dust.far() <= haze) {
+            return dust;
+        }
+        // The haze starts close in once the winter has set in; a light one starts near its far edge, as the game's does.
+        return new BlastFogClient.FogRange(haze * Mth.lerp(NuclearWinterClient.hazeDepth(), 0.9F, 0.2F), haze);
+    }
+
+    /**
+     * Adjusts the fog colour this frame (red, green and blue in x, y and z): the dust first, then the gloom, the winter
+     * and the fire on the horizon.
+     */
+    public static void onFogColor(Camera camera, Vector3f color) {
+        BlastFogClient.onFogColor(camera, color);
+        BlastGloomClient.onFogColor(camera, color);
+        NuclearWinterClient.onFogColor(camera, color);
+        SkyPlumeClient.onFogColor(camera, color);
+    }
+
+    public static void onScreenOpening(Screen screen) {
+        DevAutoJoin.onScreenOpening(screen);
+    }
+}
