@@ -294,6 +294,46 @@ function drill() {
   }));
 }
 
+const CORE_HOT = [0xf2, 0xff, 0xdc];
+const CORE_GREEN = [0x3c, 0xc4, 0x22];
+const CORE_DEEP = [0x16, 0x52, 0x12];
+
+/**
+ * The Plutonium Core, the part both survival bombs are crafted round: a sphere glowing toxic green, white-hot where
+ * the light catches it (upper left, like the game's own items), darkening to a deep green rim, with a steel seam
+ * round its middle where its two halves meet, so it reads as a machined part rather than a slimeball. A faint halo
+ * of its own light makes it glow in the inventory. The disc is supersampled so its rim stays round.
+ */
+function plutoniumCore() {
+  const samples = 4;
+  const radius = 5.6;
+  const haloReach = 2.2;
+  const center = SIZE / 2;
+  return Array.from({ length: SIZE }, (_, y) => Array.from({ length: SIZE }, (_, x) => {
+    let coverage = 0;
+    for (let sy = 0; sy < samples; sy++) {
+      for (let sx = 0; sx < samples; sx++) {
+        if (Math.hypot(x + (sx + 0.5) / samples - center, y + (sy + 0.5) / samples - center) <= radius) coverage++;
+      }
+    }
+    const distance = Math.hypot(x + 0.5 - center, y + 0.5 - center);
+    const halo = Math.max(0, 1 - (distance - radius) / haloReach);
+    const haloAlpha = Math.round(110 * halo * halo);
+    if (coverage === 0) return haloAlpha > 0 ? [...TOXIC, haloAlpha] : TRANSPARENT;
+    // Lit from a point up and to the left of the centre; the ramp runs hot, toxic, green, then deep at the rim.
+    const light = Math.hypot(x + 0.5 - (center - 1.8), y + 0.5 - (center - 1.8)) / (radius + 1.8);
+    const ramp = light < 0.3 ? mix(CORE_HOT, TOXIC, light / 0.3)
+      : light < 0.7 ? mix(TOXIC, CORE_GREEN, (light - 0.3) / 0.4)
+      : mix(CORE_GREEN, CORE_DEEP, Math.min(1, (light - 0.7) / 0.3));
+    const rim = distance > radius - 1 ? mix(ramp, CORE_DEEP, 0.55) : ramp;
+    const seam = y === center ? mix(STEEL_DARK, rim, 0.25) : rim;
+    const body = shade(seam, (random() - 0.5) * 10);
+    // Pixels the rim only partly covers blend into the halo.
+    const amount = coverage / (samples * samples);
+    return amount === 1 ? body : [...mix(TOXIC, body, amount), Math.round(haloAlpha + (255 - haloAlpha) * amount)];
+  }));
+}
+
 // --- Sundial ------------------------------------------------------------------------------------------------
 // A test device, not a weapon anyone painted for show: weathered, riveted steel plate, safety-yellow paint worn
 // through to the steel, hazard stripes, stencilled trefoil placards, and steel rings with amber warning lamps.
@@ -482,6 +522,8 @@ const textures = {
   "gui/hazard": () => hazardStrip(16, 8),
   // Status effect icon (18x18, transparent background).
   "mob_effect/radiation": () => trefoil(18, null, TOXIC),
+  // Item sprite for the bombs' crafting part (16x16, transparent background).
+  "item/plutonium_core": () => plutoniumCore(),
 };
 // Sundial's plume as seen from far away, drawn into the sky on 26.x (SkyRendererMixin). Both are glows: the sky
 // pipeline adds them onto the sky, so black is clear and the code tints them by age (white-hot, then orange, then

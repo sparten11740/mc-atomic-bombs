@@ -44,6 +44,8 @@ sourceSets.main {
     // What differs too much between Minecraft versions for inline conditions (mixins, renderers): one copy per range.
     java.srcDir(treeDir.resolve("src/${prop("version_sources")}/java"))
     resources.srcDir(treeDir.resolve("src/${prop("version_sources")}/resources"))
+    // Data in a format that changed between versions (recipes): one copy per format, which a range of versions reads.
+    resources.srcDir(treeDir.resolve("src/data-${prop("data_sources")}/resources"))
     if (!withSupplementaries) {
         java.exclude("dev/atomicbombs/compat/supplementaries/SupplementariesCompat.java")
         java.exclude("dev/atomicbombs/platform/neoforge/SupplementariesHook.java")

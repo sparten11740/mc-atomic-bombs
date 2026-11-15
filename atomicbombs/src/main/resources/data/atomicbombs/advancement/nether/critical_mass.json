@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:nether/obtain_blaze_rod",
+  "criteria": {
+    "plutonium_core": {
+      "conditions": {
+        "items": [
+          {
+            "items": "atomicbombs:plutonium_core"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.atomicbombs.critical_mass.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "atomicbombs:plutonium_core"
+    },
+    "title": {
+      "translate": "advancements.atomicbombs.critical_mass.title"
+    }
+  },
+  "requirements": [
+    [
+      "plutonium_core"
+    ]
+  ]
+}

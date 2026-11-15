@@ -69,12 +69,13 @@ mark the screens the countdown digits are laid over.
 ## Textures
 
 `generate_nuke_textures.mjs` writes the 16x16 block textures (casing, seams, steel, trefoil, hazard stripes, beacon
-lens, the ten countdown digit panels, the creative skin) and the GUI textures for the creative control panel. It also
-writes Sundial's plating, paint, hazard stripes, trefoil placards, rings, pipes and cables, its lit countdown digits,
-the hull shards it bursts into (`textures/particle/hull_shard_*`), and the two glow sprites every blast's far-off cloud
-is drawn into the sky with (`textures/environment/celestial/sundial_*`), the tiling soot overcast and the dim sun of the
-sky after Sundial (`textures/environment/soot_*`; their `.mcmeta` files, which ask for smooth sampling, are written by
-hand), and the mod's replacement for the game's frost overlay
+lens, the ten countdown digit panels, the creative skin), the GUI textures for the creative control panel and the
+Plutonium Core's item sprite (`textures/item/plutonium_core`). It also writes Sundial's plating, paint, hazard stripes,
+trefoil placards, rings, pipes and cables, its lit countdown digits, the hull shards it bursts into
+(`textures/particle/hull_shard_*`), and the two glow sprites every blast's far-off cloud is drawn into the sky with
+(`textures/environment/celestial/sundial_*`), the tiling soot overcast and the dim sun of the sky after Sundial
+(`textures/environment/soot_*`; their `.mcmeta` files, which ask for smooth sampling, are written by hand), and the
+mod's replacement for the game's frost overlay
 (`assets/minecraft/textures/misc/powder_snow_outline.png`). The output is deterministic and seeded per texture, so
 regenerate freely; the textures are ordinary PNGs and can also just be painted by hand.
 

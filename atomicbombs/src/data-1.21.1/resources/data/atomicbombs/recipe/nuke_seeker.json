@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "C": {
+      "item": "atomicbombs:plutonium_core"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "K": {
+      "item": "minecraft:compass"
+    },
+    "T": {
+      "item": "minecraft:tnt"
+    }
+  },
+  "pattern": [
+    "IKI",
+    "TCT",
+    "ITI"
+  ],
+  "result": {
+    "count": 1,
+    "id": "atomicbombs:nuke_seeker"
+  }
+}

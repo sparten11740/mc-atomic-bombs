@@ -128,6 +128,26 @@ thrown clear, creative players and fliers included. Sundial follows a second lat
   stormy night: the clouds are black, zombies no longer burn in daylight, villagers huddle at the bell, no raids
   come and the music stops. Only `/weather clear` lifts it.
 
+## Survival
+
+The Fat Man and the Fat Man Seeker can be crafted. Both are built round a **Plutonium Core**, and the core takes blaze
+powder, so the first bomb costs a trip to a Nether fortress. The recipe book shows the core once you pick up blaze
+powder, and both bombs once you have a core; crafting the first core earns the **Critical Mass** advancement.
+
+```text
+Plutonium Core       Fat Man              Fat Man Seeker
+G B G                I T I                i K i
+B D B                T C T                T C T
+G B G                I T I                i T i
+
+G glowstone dust     I block of iron      i iron ingot
+B blaze powder       T TNT                K compass
+D diamond            C Plutonium Core     T TNT, C Plutonium Core
+```
+
+A pickaxe breaks either bomb quickly, and it drops as an item. The Creative Fat Man and Sundial have no recipe: they
+stay creative only.
+
 ## Supplementaries
 
 With [Supplementaries](https://modrinth.com/mod/supplementaries) installed, its cannon can fire either Fat Man, which

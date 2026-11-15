@@ -46,7 +46,10 @@ The core mod is one source tree built once per Minecraft version and loader with
 the loader through `Platform` and `ClientPlatform`. Code that differs between builds inside a shared file is marked
 with Stonecutter comments such as `//? if neoforge {` or `//? if >=26.1 {`, and plain renames between versions are listed in
 `atomicbombs/stonecutter.gradle.kts`. Files that differ too much between versions for that (the entity renderers,
-most mixins) have a copy per version in `atomicbombs/src/<version>/`, which the builds for that version add.
+most mixins) have a copy per version in `atomicbombs/src/<version>/`, which the builds for that version add (their
+`version_sources`). Data files whose format changed between versions (the recipes) have a copy per format instead, in
+`atomicbombs/src/data-<version>/`, named for the first version that reads it; each build adds the one its
+`data_sources` names, so a new Minecraft version only needs that property set.
 
 ## License
 

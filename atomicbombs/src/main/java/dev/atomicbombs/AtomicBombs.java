@@ -11,6 +11,7 @@ import dev.atomicbombs.registry.ModBlockEntities;
 import dev.atomicbombs.registry.ModBlocks;
 import dev.atomicbombs.registry.ModEffects;
 import dev.atomicbombs.registry.ModEntities;
+import dev.atomicbombs.registry.ModItems;
 import dev.atomicbombs.registry.ModParticles;
 import dev.atomicbombs.registry.ModSounds;
 import net.minecraft.server.level.ServerLevel;
@@ -33,6 +34,7 @@ public final class AtomicBombs {
 
     public static void init() {
         ModBlocks.register();
+        ModItems.register();
         ModBlockEntities.register();
         ModSounds.register();
         ModParticles.register();
