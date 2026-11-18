@@ -11,6 +11,12 @@ public final class BlastScale {
     public static final int CRATER_DEPTH = 30;
     /** Inside the fireball nothing survives. */
     public static final double FIREBALL_RADIUS = 22.0;
+    /** The mushroom cloud's stem, the fireball's path: its height over ground zero, to the foot of the cap. */
+    public static final double STEM_HEIGHT = 130.0;
+    /** The stem's radius at the ground. */
+    public static final double STEM_RADIUS = 15.0;
+    /** The cloud stops growing at this yield: clients draw no particle past 512 blocks, so a taller cloud would lose its cap. */
+    private static final double MAX_CLOUD_YIELD = 3.0;
     /** Out to the thermal radius everything living catches fire, and the fires' ring ends. */
     public static final int THERMAL_RADIUS = 90;
     /** How far the blast wave runs: the dust wall, the knockback that rides on it and the ground shake. */
@@ -25,6 +31,11 @@ public final class BlastScale {
     public static final double LINGER_VIEW_DISTANCE = 192.0;
 
     private BlastScale() {
+    }
+
+    /** What the mushroom cloud's sizes, and the stem the crater clears, are scaled by at a yield. */
+    public static double cloudScale(double yield) {
+        return Math.min(yield, MAX_CLOUD_YIELD);
     }
 
     /** 0..1 progress of the blast wave's front at an age, eased out: it tears away fast and slows as it spreads. */

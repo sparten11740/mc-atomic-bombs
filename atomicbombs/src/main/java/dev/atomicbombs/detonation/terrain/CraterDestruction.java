@@ -61,8 +61,6 @@ public final class CraterDestruction {
      * silhouettes of trunks, walls and rocks printed on the land, the way shadows were burned into Hiroshima.
      */
     private static final int SCORCH_WIDTH = 28;
-    private static final int DEPTH = BlastScale.CRATER_DEPTH;
-    private static final int UPWARD_HEIGHT = 36;
     /** Columns looked at and blocks changed per tick at most by the wave of rim, glass and scorch. */
     private static final int BLOCK_CHECKS_PER_TICK = 32_768;
     private static final int BLOCK_CHANGES_PER_TICK = 16_384;
@@ -208,8 +206,11 @@ public final class CraterDestruction {
         private final int rimRadius;
         private final int glazeRadius;
         private final int scorchRadius;
-        private final int depth;
-        private final int upwardHeight;
+        private static final int UNSCANNED = Integer.MIN_VALUE;
+        private final CraterShape shape;
+        /** Per chimney column, the height over ground zero of its lowest unbreakable block, found on first use. */
+        private final int[] chimneyCeilings;
+        private final int chimneySpan;
         private final double waveBlocksPerTick;
         private final int[] columns;
         private final int columnCount;
@@ -257,11 +258,13 @@ public final class CraterDestruction {
         private Crater(BlockPos center, NukeSettings settings) {
             this.center = center;
             this.settings = settings;
-            this.radius = settings.scale(RADIUS);
+            this.shape = CraterShape.of(settings);
+            this.radius = shape.radius();
             this.rimRadius = radius + settings.scale(RIM_WIDTH);
             this.glazeRadius = rimRadius + settings.scale(GLAZE_WIDTH);
-            this.depth = Math.max(4, settings.scale(DEPTH));
-            this.upwardHeight = settings.scale(UPWARD_HEIGHT);
+            this.chimneySpan = (int) Math.ceil(shape.chimneyRadius());
+            this.chimneyCeilings = new int[(2 * chimneySpan + 1) * (2 * chimneySpan + 1)];
+            Arrays.fill(chimneyCeilings, UNSCANNED);
             this.scorchRadius = glazeRadius + settings.scale(SCORCH_WIDTH);
             this.waveBlocksPerTick = scorchRadius / (double) WAVE_TICKS;
             this.columns = columnOrder(scorchRadius);
@@ -465,7 +468,7 @@ public final class CraterDestruction {
             }
             int minY = WorldBounds.minY(level);
             int maxY = WorldBounds.maxYExclusive(level);
-            int top = Math.min(maxY - 1, cutTop(distanceSquared));
+            int top = Math.min(maxY - 1, cutTop(level, dx, dz));
             int bottom = Math.max(minY, cutBottom(distanceSquared));
             boolean changed = false;
             for (int y = top; y >= bottom; y--) {
@@ -503,16 +506,46 @@ public final class CraterDestruction {
             return changed;
         }
 
-        /** The highest y the bowl cuts in a column this far (squared) from ground zero. */
-        private int cutTop(int distanceSquared) {
-            double falloff = 1.0 - distanceSquared / (double) (radius * radius);
-            return center.getY() + Math.max(3, (int) Math.round(upwardHeight * falloff));
+        /**
+         * The highest y the cut reaches in a column: the dome, or the chimney over it, which stops under the first
+         * unbreakable block over ground zero instead of cutting past bedrock into whatever is built on it.
+         */
+        private int cutTop(ServerLevel level, int dx, int dz) {
+            int distanceSquared = dx * dx + dz * dz;
+            int dome = shape.domeTop(distanceSquared);
+            int chimney = shape.chimneyTop(distanceSquared);
+            if (chimney <= dome) {
+                return center.getY() + dome;
+            }
+            return center.getY() + Math.max(dome, Math.min(chimney, chimneyCeiling(level, dx, dz, chimney) - 1));
+        }
+
+        /** How far over ground zero a chimney column's lowest unbreakable block is, up to its top, or MAX_VALUE. */
+        private int chimneyCeiling(ServerLevel level, int dx, int dz, int chimney) {
+            int index = (dz + chimneySpan) * (2 * chimneySpan + 1) + dx + chimneySpan;
+            if (chimneyCeilings[index] != UNSCANNED) {
+                return chimneyCeilings[index];
+            }
+            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(center.getX() + dx, center.getY(), center.getZ() + dz);
+            if (!level.isLoaded(pos)) {
+                return Integer.MAX_VALUE;
+            }
+            int ceiling = Integer.MAX_VALUE;
+            int highest = Math.min(chimney, WorldBounds.maxYExclusive(level) - 1 - center.getY());
+            for (int up = 1; up <= highest; up++) {
+                pos.setY(center.getY() + up);
+                if (level.getBlockState(pos).getDestroySpeed(level, pos) < 0) {
+                    ceiling = up;
+                    break;
+                }
+            }
+            chimneyCeilings[index] = ceiling;
+            return ceiling;
         }
 
         /** The lowest y the bowl cuts in a column this far (squared) from ground zero. */
         private int cutBottom(int distanceSquared) {
-            double falloff = 1.0 - distanceSquared / (double) (radius * radius);
-            return center.getY() - (int) Math.round(depth * falloff);
+            return center.getY() - shape.bottom(distanceSquared);
         }
 
         /**
@@ -530,7 +563,7 @@ public final class CraterDestruction {
                 int dz = neighbourZ - center.getZ();
                 int distanceSquared = dx * dx + dz * dz;
                 boolean inBowl = distanceSquared <= radius * radius;
-                int neighbourTop = inBowl ? cutTop(distanceSquared) : Integer.MIN_VALUE;
+                int neighbourTop = inBowl ? cutTop(level, dx, dz) : Integer.MIN_VALUE;
                 int neighbourBottom = inBowl ? cutBottom(distanceSquared) : Integer.MAX_VALUE;
                 for (int y = bottom; y <= top; y++) {
                     if (y > neighbourTop || y < neighbourBottom) {

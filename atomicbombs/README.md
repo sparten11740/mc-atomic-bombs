@@ -26,7 +26,7 @@ orange and deep red, tongues of flame streaming past, before the dust closes in.
 
 - **Crater:** a bowl over 150 blocks across is torn out of the ground, with a raised rim, sand fused to glass and
   magma and lava at its heart. Water in the way boils off like land; lakes and the sea then pour back in over the
-  crater's sides.
+  crater's sides. Anything built over the bomb is torn through as high as the mushroom stem.
 - **Fires:** the thermal pulse sets forests and grass alight out to 117 blocks and leaves burn shadows behind.
 - **Black rain:** the sky darkens under the cloud and a storm of black rain follows.
 - **Fallout:** a Geiger counter keeps ticking for minutes afterwards, and lingering means radiation sickness.
