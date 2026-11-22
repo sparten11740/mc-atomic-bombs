@@ -181,3 +181,5 @@ Each Minecraft version and loader runs from its own build, `<minecraft>-<loader>
 
 Models and audio are generated from sources in [`tools/`](tools/README.md). Sound credits:
 [`AUDIO_CREDITS.md`](AUDIO_CREDITS.md). Screenshots live in [`docs/screenshots`](../docs/screenshots).
+
+Releases go out from a tag: [`docs/release/releasing.md`](../docs/release/releasing.md).
