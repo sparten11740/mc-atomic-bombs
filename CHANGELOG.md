@@ -1,13 +1,17 @@
 # Changelog
 
-## 0.3.0-alpha.92 (2026-11-15)
+What changed for players in each release, in a few lines a player reads. A release's notes on CurseForge and GitHub
+are its section here ([docs/release/releasing.md](docs/release/releasing.md)).
+
+## 1.0.0 (2026-11-22)
 
 The first release, for NeoForge and Fabric on Minecraft 1.21.1, 1.21.11, 26.1.2, 26.2 and 26.3.
 
 - **Fat Man:** a ten-second countdown, then a flash, a blast wave that throws dust across the land and players off
   their feet, and a fireball that climbs into a mushroom cloud. A crater over 150 blocks across is torn out of the
-  ground, with a raised rim, sand fused to glass and magma at its heart; forests burn out to 117 blocks and
-  leave burn shadows, black rain falls from the cloud and the Geiger counter ticks for four minutes.
+  ground, with a raised rim, sand fused to glass and magma at its heart, and anything built over the bomb is torn
+  through as high as the mushroom stem; forests burn out to 117 blocks and leave burn shadows, black rain falls from
+  the cloud and the Geiger counter ticks for four minutes.
 - **Creative Fat Man:** the same bomb with a control panel for its yield (0.25× to 3×), fuse, fires, crater, storm
   and fallout.
 - **Fat Man Seeker:** a quarter-size bomb that hops or burrows after players, mobs or both, and blows a minute after
