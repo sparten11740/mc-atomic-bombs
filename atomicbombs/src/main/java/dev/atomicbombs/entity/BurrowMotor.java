@@ -21,7 +21,7 @@ import net.minecraft.world.phys.Vec3;
  * and a dig sound: the warning), then bursts out of the ground. If nothing is within reach once it is out, it waits a
  * moment and dives again. It cannot go off until it is all the way out.
  */
-final class BurrowMotor implements SeekerMotor {
+public final class BurrowMotor implements SeekerMotor {
     private static final double DEPTH = 1.6;
     private static final double DIVE_SPEED = 0.07;
     private static final double TOP_SPEED = 0.32;
@@ -36,6 +36,8 @@ final class BurrowMotor implements SeekerMotor {
     private static final double POP = 0.45;
     private static final int SURFACED_TICKS = 30;
     private static final double GRAVITY = 0.08;
+    /** The share of its pitch it keeps each tick as it tips level after diving in or bursting out. */
+    private static final float LEVELING = 0.8F;
     /** How far above the ground it may be and still count as standing on it. */
     private static final double GROUND_SLACK = 0.05;
 
@@ -91,7 +93,7 @@ final class BurrowMotor implements SeekerMotor {
     }
 
     private void tunnel(SeekerBomb bomb, ServerLevel level) {
-        bomb.setXRot(bomb.getXRot() * 0.8F);
+        bomb.levelOut(LEVELING);
         LivingEntity target = bomb.target();
         double wanted = 0.0;
         if (target != null) {
@@ -152,7 +154,7 @@ final class BurrowMotor implements SeekerMotor {
     private void surfaced(SeekerBomb bomb) {
         fall = bomb.onGround() ? 0.0 : fall - GRAVITY;
         bomb.move(MoverType.SELF, new Vec3(0.0, fall, 0.0));
-        bomb.setXRot(bomb.getXRot() * 0.8F);
+        bomb.levelOut(LEVELING);
         if (--timer <= 0) {
             phase = Phase.DIVE;
         }

@@ -14,7 +14,7 @@ import net.minecraft.world.phys.Vec3;
  * well-timed sidestep makes it overshoot. Walls and ceilings bounce it back, so it ricochets around buildings and
  * caves instead of getting stuck. Without a target it hops on the spot.
  */
-final class BounceMotor implements SeekerMotor {
+public final class BounceMotor implements SeekerMotor {
     private static final double GRAVITY = 0.08;
     /** Ticks each hop is in the air when it lands at the height it left from. */
     private static final int FLIGHT_TICKS = 18;
@@ -113,7 +113,7 @@ final class BounceMotor implements SeekerMotor {
             bomb.setYRot((float) (Mth.atan2(-velocity.x, velocity.z) * Mth.RAD_TO_DEG));
             bomb.setXRot((float) (-Mth.atan2(velocity.y, horizontal) * Mth.RAD_TO_DEG));
         } else {
-            bomb.setXRot(bomb.getXRot() * 0.7F);
+            bomb.levelOut(SeekerBomb.LEVELING);
         }
     }
 

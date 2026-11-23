@@ -3,7 +3,7 @@ package dev.atomicbombs.entity;
 import net.minecraft.server.level.ServerLevel;
 
 /** How a live seeker moves once armed: one implementation per {@link dev.atomicbombs.block.SeekerMode}. */
-interface SeekerMotor {
+public interface SeekerMotor {
     /** One server tick of movement. The bomb has already picked (and tracked) its target for this tick. */
     void tick(SeekerBomb bomb, ServerLevel level);
 
