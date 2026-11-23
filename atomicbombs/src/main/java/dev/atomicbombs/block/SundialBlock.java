@@ -170,7 +170,9 @@ public final class SundialBlock extends HorizontalDirectionalBlock implements En
     *///?} else {
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos, boolean isMoving) {
     //?}
-        if (!(level instanceof ServerLevel serverLevel)) {
+        // While the bomb is being taken apart every part removed tells the rest, and each would search all 576 of
+        // them for a signal: hundreds of thousands of searches in one tick.
+        if (!(level instanceof ServerLevel serverLevel) || REMOVING.get()) {
             return;
         }
         BlockPos anchor = anchorPos(pos, state);
