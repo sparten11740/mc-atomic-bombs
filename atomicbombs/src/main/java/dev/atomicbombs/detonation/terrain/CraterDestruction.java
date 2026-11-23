@@ -110,6 +110,8 @@ public final class CraterDestruction {
 
     public static void start(ServerLevel level, BlockPos center, NukeSettings settings) {
         Crater crater = new Crater(center.immutable(), settings);
+        crater.buried = level.isLoaded(center)
+            && crater.groundAbove(level, center.getX(), center.getZ()) >= crater.shape.domeHeight();
         crater.fogNearby(level);
         CRATERS.add(level, crater);
     }
@@ -208,9 +210,10 @@ public final class CraterDestruction {
         private final int scorchRadius;
         private static final int UNSCANNED = Integer.MIN_VALUE;
         private final CraterShape shape;
-        /** Per chimney column, the height over ground zero of its lowest unbreakable block, found on first use. */
-        private final int[] chimneyCeilings;
-        private final int chimneySpan;
+        /** Per bowl column, the y its cut reaches up to, worked out the first time it is needed. */
+        private final int[] cutTops;
+        /** Whether ground zero lay deeper under the ground than the dome reaches; the cut is then not raised. */
+        private boolean buried;
         private final double waveBlocksPerTick;
         private final int[] columns;
         private final int columnCount;
@@ -240,6 +243,7 @@ public final class CraterDestruction {
             tag.putInt("bowlChunk", bowlChunkIndex);
             tag.putInt("column", columnIndex);
             tag.putInt("waveTicks", waveTicks);
+            tag.putBoolean("buried", buried);
             return tag;
         }
 
@@ -252,6 +256,7 @@ public final class CraterDestruction {
             crater.bowlChunkIndex = Mth.clamp(Nbt.getInt(tag, "bowlChunk"), 0, crater.bowlChunks.length);
             crater.columnIndex = Mth.clamp(Nbt.getInt(tag, "column"), crater.firstWaveColumn, crater.columnCount);
             crater.waveTicks = Nbt.getInt(tag, "waveTicks");
+            crater.buried = Nbt.getBoolean(tag, "buried");
             return crater;
         }
 
@@ -262,9 +267,8 @@ public final class CraterDestruction {
             this.radius = shape.radius();
             this.rimRadius = radius + settings.scale(RIM_WIDTH);
             this.glazeRadius = rimRadius + settings.scale(GLAZE_WIDTH);
-            this.chimneySpan = (int) Math.ceil(shape.chimneyRadius());
-            this.chimneyCeilings = new int[(2 * chimneySpan + 1) * (2 * chimneySpan + 1)];
-            Arrays.fill(chimneyCeilings, UNSCANNED);
+            this.cutTops = new int[(2 * radius + 1) * (2 * radius + 1)];
+            Arrays.fill(cutTops, UNSCANNED);
             this.scorchRadius = glazeRadius + settings.scale(SCORCH_WIDTH);
             this.waveBlocksPerTick = scorchRadius / (double) WAVE_TICKS;
             this.columns = columnOrder(scorchRadius);
@@ -506,41 +510,55 @@ public final class CraterDestruction {
             return changed;
         }
 
-        /**
-         * The highest y the cut reaches in a column: the dome, or the chimney over it, which stops under the first
-         * unbreakable block over ground zero instead of cutting past bedrock into whatever is built on it.
-         */
+        /** The highest y the cut reaches in a bowl column, worked out once (see {@link #findCutTop}). */
         private int cutTop(ServerLevel level, int dx, int dz) {
-            int distanceSquared = dx * dx + dz * dz;
-            int dome = shape.domeTop(distanceSquared);
-            int chimney = shape.chimneyTop(distanceSquared);
-            if (chimney <= dome) {
-                return center.getY() + dome;
+            int index = (dz + radius) * (2 * radius + 1) + dx + radius;
+            if (cutTops[index] == UNSCANNED) {
+                int x = center.getX() + dx;
+                int z = center.getZ() + dz;
+                if (!level.hasChunk(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z))) {
+                    return center.getY() + shape.domeTop(dx * dx + dz * dz);
+                }
+                cutTops[index] = findCutTop(level, dx, dz);
             }
-            return center.getY() + Math.max(dome, Math.min(chimney, chimneyCeiling(level, dx, dz, chimney) - 1));
+            return cutTops[index];
         }
 
-        /** How far over ground zero a chimney column's lowest unbreakable block is, up to its top, or MAX_VALUE. */
-        private int chimneyCeiling(ServerLevel level, int dx, int dz, int chimney) {
-            int index = (dz + chimneySpan) * (2 * chimneySpan + 1) + dx + chimneySpan;
-            if (chimneyCeilings[index] != UNSCANNED) {
-                return chimneyCeilings[index];
+        /**
+         * The highest y the cut reaches in a column: the dome, raised through whatever stands on the ground there up to
+         * the dome's height over ground zero, so hills and trees inside the bowl are not left hanging over it (unless
+         * the bomb was buried deeper than that); or the chimney up the stem. Above the dome it stops under the first
+         * unbreakable block over ground zero, rather than cutting past bedrock into whatever is built on it.
+         */
+        private int findCutTop(ServerLevel level, int dx, int dz) {
+            int distanceSquared = dx * dx + dz * dz;
+            int dome = shape.domeTop(distanceSquared);
+            int x = center.getX() + dx;
+            int z = center.getZ() + dz;
+            int raised = buried ? 0 : Math.min(groundAbove(level, x, z), shape.domeHeight());
+            int reach = Math.max(shape.chimneyTop(distanceSquared), raised);
+            if (reach <= dome) {
+                return center.getY() + dome;
             }
-            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(center.getX() + dx, center.getY(), center.getZ() + dz);
-            if (!level.isLoaded(pos)) {
-                return Integer.MAX_VALUE;
-            }
-            int ceiling = Integer.MAX_VALUE;
-            int highest = Math.min(chimney, WorldBounds.maxYExclusive(level) - 1 - center.getY());
+            return center.getY() + Math.max(dome, Math.min(reach, unbreakableAbove(level, x, z, reach) - 1));
+        }
+
+        /** How far over ground zero a column's top block stands. */
+        private int groundAbove(ServerLevel level, int x, int z) {
+            return level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1 - center.getY();
+        }
+
+        /** How far over ground zero a column's lowest unbreakable block is, up to a height, or MAX_VALUE. */
+        private int unbreakableAbove(ServerLevel level, int x, int z, int to) {
+            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, center.getY(), z);
+            int highest = Math.min(to, WorldBounds.maxYExclusive(level) - 1 - center.getY());
             for (int up = 1; up <= highest; up++) {
                 pos.setY(center.getY() + up);
                 if (level.getBlockState(pos).getDestroySpeed(level, pos) < 0) {
-                    ceiling = up;
-                    break;
+                    return up;
                 }
             }
-            chimneyCeilings[index] = ceiling;
-            return ceiling;
+            return Integer.MAX_VALUE;
         }
 
         /** The lowest y the bowl cuts in a column this far (squared) from ground zero. */
