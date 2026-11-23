@@ -1,9 +1,6 @@
-import { fileURLToPath } from "node:url";
 import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-
-// Paths are relative to the mod's folder (the one holding src/ and tools/), wherever this is run from.
-const MOD_ROOT = fileURLToPath(new URL("..", import.meta.url));
+import { FACE_EXTENTS, MOD_ROOT, round } from "./bbmodel.mjs";
 
 // Run from anywhere: node atomicbombs/tools/export_nuke_models.mjs
 //
@@ -79,7 +76,6 @@ const HIGH_FACE = ["east", "up", "south"];
 
 const bbmodel = JSON.parse(readFileSync(source, "utf8"));
 const warnings = [];
-const round = value => Math.round(value * 10000) / 10000;
 
 // --- textures -------------------------------------------------------------------------------------------
 const textureKeys = new Map(); // bbmodel texture uuid / index -> model texture key ("body", "display", ...)
@@ -437,18 +433,42 @@ function exportVariant(variant) {
 }
 
 for (const variant of VARIANTS) exportVariant(variant);
-for (const warning of [...new Set(warnings)]) console.warn(`warning: ${warning}`);
+
+/** A texture key's location: keys starting with `prefix` are the model's own textures, the rest the Fat Man's. */
+const blockTexture = prefix => key => `atomicbombs:block/${key.startsWith(prefix) ? key : `nuke_${key}`}`;
+
+/**
+ * Writes a single-block model of `pieces`, its texture keys resolved by `location`, warning about any texture file
+ * that does not exist. Returns how many elements it holds.
+ */
+function writeBlockModel(name, pieces, { location, particle, display = null }) {
+  const elements = pieces.map(piece => toElement(piece, { right: false, upper: false, segment: 0 }));
+  const keys = [...new Set(elements.flatMap(element => Object.values(element.faces).map(face => face.texture.slice(1))))];
+  for (const key of [particle, ...keys]) {
+    const file = location(key).replace("atomicbombs:block/", "");
+    if (!existsSync(resolve(texturesDir, `${file}.png`))) warnings.push(`texture ${file}.png referenced by ${name} does not exist`);
+  }
+  const model = {
+    parent: "minecraft:block/block",
+    ambientocclusion: false,
+    textures: Object.fromEntries([["particle", location(particle)], ...keys.sort().map(key => [key, location(key)])]),
+    ...(display ? { display } : {}),
+    elements,
+  };
+  writeFileSync(resolve(modelsDir, `${name}.json`), `${JSON.stringify(model, null, 2)}\n`);
+  return elements.length;
+}
 
 // --- Fat Man Seeker -----------------------------------------------------------------------------------------
 // tools/seeker.bbmodel is the source of truth (create_seeker_model.mjs wrote the first version): a small torpedo in
-// one block, in block space, its nose toward -z and its long axis at x 8, y 4. Four models come out of it: with or
-// without its cradle (the placed block sits on the cradle; the live seeker, bouncing or burrowing, is drawn without
-// it), and with or without a drill on the nose (burrower mode), which takes the place of the "tip" group.
+// one block, in block space, its nose toward -z. Each mode gets two models: on its cradle (the placed block; the
+// "cradle" group) and bare (the live seeker, bouncing or burrowing). The burrower's drill takes the place of the
+// "tip" group, on the tip's axis and reaching forward from its back.
 const SEEKER_SOURCE = resolve(MOD_ROOT, "tools/seeker.bbmodel");
-const SEEKER_AXIS = [8, 4];
-const FACE_EXTENTS = {
-  north: [0, 1], south: [0, 1], east: [2, 1], west: [2, 1], up: [0, 2], down: [0, 2],
-};
+const SEEKER_PARTICLE = "seeker_body";
+// The drill's tapering stages, back to front: half their width and their length, in px.
+const DRILL_STAGES = [[1.35, 1.5], [1.0, 1.1], [0.65, 1.0], [0.3, 0.9]];
+
 /** A plain cube with one texture on every face, UVs sized to the face so nothing stretches. */
 function seekerCube(from, to, texture, rot = null) {
   const faces = {};
@@ -458,41 +478,38 @@ function seekerCube(from, to, texture, rot = null) {
   return { name: texture, group: "seeker", from, to, rot, faces, shade: true };
 }
 /**
- * The burrower's drill: four tapering octagonal stages (a square and a 45 degree square each) on the nose's
- * axis, from the nose cone to a few px beyond the block's north face. The drill texture's diagonal grooves read as
- * a spiral.
+ * The burrower's drill: tapering octagonal stages (a square and a 45 degree square each) on the axis of the seeker's
+ * "tip" group, from the tip's back forward. The drill texture's diagonal grooves read as a spiral.
  */
-function seekerDrill() {
-  const stages = [[1.35, 1.4, -0.1], [1.0, -0.1, -1.2], [0.65, -1.2, -2.2], [0.3, -2.2, -3.1]];
-  return stages.flatMap(([half, back, front]) => {
-    const from = [SEEKER_AXIS[0] - half, SEEKER_AXIS[1] - half, front];
-    const to = [SEEKER_AXIS[0] + half, SEEKER_AXIS[1] + half, back];
-    const rot = { axis: "z", angle: 45, origin: [SEEKER_AXIS[0], SEEKER_AXIS[1], (front + back) / 2] };
+function seekerDrill(seeker) {
+  const tip = seeker.filter(cube => cube.group === "tip");
+  if (tip.length === 0) throw new Error("seeker.bbmodel has no \"tip\" group for the drill to replace");
+  const middle = axis => (Math.min(...tip.map(cube => cube.from[axis])) + Math.max(...tip.map(cube => cube.to[axis]))) / 2;
+  const [x, y] = [middle(0), middle(1)];
+  let back = Math.max(...tip.map(cube => cube.to[2]));
+  return DRILL_STAGES.flatMap(([half, length]) => {
+    const front = back - length;
+    const from = [x - half, y - half, front];
+    const to = [x + half, y + half, back];
+    const rot = { axis: "z", angle: 45, origin: [x, y, (front + back) / 2] };
+    back = front;
     return [seekerCube(from, to, "seeker_drill"), seekerCube(from, to, "seeker_drill", rot)];
   });
 }
+// Per mode (the block state's "mode"): its models' name suffix, the groups it leaves out and what it adds.
+const SEEKER_MODES = {
+  bouncer: { suffix: "", drop: [], add: () => [] },
+  burrower: { suffix: "_drill", drop: ["tip"], add: seekerDrill },
+};
 
 function exportSeeker() {
-  const location = key => `atomicbombs:block/${key.startsWith("seeker_") ? key : `nuke_${key}`}`;
-  const modelName = (cradle, drill) => `nuke_seeker${cradle ? "" : "_bare"}${drill ? "_drill" : ""}`;
+  const location = blockTexture("seeker_");
+  const modelName = (cradle, mode) => `nuke_seeker${cradle ? "" : "_bare"}${SEEKER_MODES[mode].suffix}`;
   const seeker = loadModel(SEEKER_SOURCE);
   for (const cradle of [true, false]) {
-    for (const drill of [false, true]) {
-      const body = seeker.filter(cube => (cradle || cube.group !== "cradle") && (!drill || cube.group !== "tip"));
-      const pieces = drill ? [...body, ...seekerDrill()] : body;
-      const elements = pieces.map(piece => toElement(piece, { right: false, upper: false, segment: 0 }));
-      const keys = new Set(elements.flatMap(element => Object.values(element.faces).map(face => face.texture.slice(1))));
-      for (const key of keys) {
-        const file = location(key).replace("atomicbombs:block/", "");
-        if (!existsSync(resolve(texturesDir, `${file}.png`))) warnings.push(`texture ${file}.png referenced by the seeker does not exist`);
-      }
-      const model = {
-        parent: "minecraft:block/block",
-        ambientocclusion: false,
-        textures: Object.fromEntries([["particle", location("seeker_body")], ...[...keys].sort().map(key => [key, location(key)])]),
-        elements,
-      };
-      writeFileSync(resolve(modelsDir, `${modelName(cradle, drill)}.json`), `${JSON.stringify(model, null, 2)}\n`);
+    for (const [mode, { drop, add }] of Object.entries(SEEKER_MODES)) {
+      const body = seeker.filter(cube => (cradle || cube.group !== "cradle") && !drop.includes(cube.group));
+      writeBlockModel(modelName(cradle, mode), [...body, ...add(seeker)], { location, particle: SEEKER_PARTICLE });
     }
   }
 
@@ -500,16 +517,17 @@ function exportSeeker() {
   const variants = {};
   for (const [facing, rotation] of Object.entries(rotations)) {
     for (const cradle of [true, false]) {
-      for (const mode of ["bouncer", "burrower"]) {
+      for (const mode of Object.keys(SEEKER_MODES)) {
         variants[`cradle=${cradle},facing=${facing},mode=${mode}`] = {
-          model: `atomicbombs:block/${modelName(cradle, mode === "burrower")}`,
+          model: `atomicbombs:block/${modelName(cradle, mode)}`,
           ...(rotation ? { y: rotation } : {}),
         };
       }
     }
   }
   writeFileSync(resolve(blockstatesDir, "nuke_seeker.json"), `${JSON.stringify({ variants }, null, 2)}\n`);
-  console.log(`nuke_seeker: ${seeker.length} cubes, 4 models (cradle / bare, with and without drill).`);
+  const count = 2 * Object.keys(SEEKER_MODES).length;
+  console.log(`nuke_seeker: ${seeker.length} cubes, ${count} models (cradle / bare for each mode).`);
 }
 
 exportSeeker();
@@ -626,30 +644,15 @@ function loadModel(path) {
 }
 
 function exportSundial() {
-  const location = key => `atomicbombs:block/${key.startsWith("sundial_") ? key : `nuke_${key}`}`;
+  const location = blockTexture("sundial_");
   const transform = (cube, map) => ({
     ...cube,
     from: map(cube.from),
     to: map(cube.to),
     rot: cube.rot ? { ...cube.rot, origin: map(cube.rot.origin) } : null,
   });
-  const write = (name, pieces, display) => {
-    const elements = pieces.map(piece => toElement(piece, { right: false, upper: false, segment: 0 }));
-    const keys = [...new Set(elements.flatMap(element => Object.values(element.faces).map(face => face.texture.slice(1))))];
-    for (const key of keys) {
-      const file = location(key).replace("atomicbombs:block/", "");
-      if (!existsSync(resolve(texturesDir, `${file}.png`))) warnings.push(`texture ${file}.png referenced by sundial does not exist`);
-    }
-    const model = {
-      parent: "minecraft:block/block",
-      ambientocclusion: false,
-      textures: Object.fromEntries([["particle", location(SUNDIAL_PARTICLE)], ...keys.sort().map(key => [key, location(key)])]),
-      ...(display ? { display } : {}),
-      elements,
-    };
-    writeFileSync(resolve(modelsDir, `${name}.json`), `${JSON.stringify(model, null, 2)}\n`);
-    return elements.length;
-  };
+  const write = (name, pieces, display = null) =>
+    writeBlockModel(name, pieces, { location, particle: SUNDIAL_PARTICLE, display });
 
   const all = loadModel(SUNDIAL_SOURCE);
   const bomb = all.filter(cube => !SUNDIAL_RINGS.includes(cube.group) && !SUNDIAL_HULL.includes(cube.group));

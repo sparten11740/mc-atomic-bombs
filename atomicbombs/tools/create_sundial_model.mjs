@@ -1,10 +1,5 @@
-import { fileURLToPath } from "node:url";
-import { randomUUID } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-
-// Paths are relative to the mod's folder (the one holding src/ and tools/), wherever this is run from.
-const MOD_ROOT = fileURLToPath(new URL("..", import.meta.url));
+import { MOD_ROOT, SLAB_ANGLES, boxFaces, cube, embedTextures, refuseToOverwrite, round, writeBbmodel } from "./bbmodel.mjs";
 
 // Run once from anywhere: node atomicbombs/tools/create_sundial_model.mjs [--force]
 //
@@ -28,46 +23,17 @@ const MOD_ROOT = fileURLToPath(new URL("..", import.meta.url));
 // x 16c..16c+16, y 16l..16l+16, z 112-16s..128-16s, the anchor being the back left block at the foot. The axis is
 // vertical at x 64, z 64. The groups "ring_upper" and "ring_lower" are exported as models of their own.
 const target = resolve(MOD_ROOT, "tools/sundial.bbmodel");
-const template = JSON.parse(readFileSync(resolve(MOD_ROOT, "tools/fat_man.bbmodel"), "utf8"));
-const texturesDir = resolve(MOD_ROOT, "src/main/resources/assets/atomicbombs/textures/block");
-if (existsSync(target) && !process.argv.includes("--force")) {
-  throw new Error(`${target} exists and is edited in Blockbench; pass --force to rebuild it`);
-}
+refuseToOverwrite(target);
 
 const AX = 64;
 const AZ = 64;
 const SPHERE_RADIUS = 48;
 const SPHERE_Y = 76;
-const TEXTURES = ["sundial_plate", "sundial_plate_seam", "sundial_band", "sundial_hazard", "sundial_yellow",
-  "sundial_placard_trefoil", "sundial_ring", "sundial_pipe", "sundial_cable", "nuke_panel", "nuke_metal",
-  "nuke_metal_dark", "nuke_lamp", "nuke_display"];
-
-// --- textures, embedded as Blockbench saves them -------------------------------------------------------------------
-const textures = TEXTURES.map((name, index) => ({
-  ...template.textures[0],
-  name: `${name}.png`,
-  relative_path: `../src/main/resources/assets/atomicbombs/textures/block/${name}.png`,
-  id: String(index),
-  uuid: randomUUID(),
-  source: `data:image/png;base64,${readFileSync(resolve(texturesDir, `${name}.png`)).toString("base64")}`,
-}));
-const tex = name => {
-  const index = TEXTURES.indexOf(name);
-  if (index < 0) throw new Error(`no texture ${name}`);
-  return index;
-};
+const { textures, tex } = embedTextures(["sundial_plate", "sundial_plate_seam", "sundial_band", "sundial_hazard",
+  "sundial_yellow", "sundial_placard_trefoil", "sundial_ring", "sundial_pipe", "sundial_cable", "nuke_panel",
+  "nuke_metal", "nuke_metal_dark", "nuke_lamp", "nuke_display"]);
 
 // --- cubes ---------------------------------------------------------------------------------------------------------
-const round = value => Math.round(value * 10000) / 10000;
-function cube(name, from, to, faces, { rotation = null, origin = null } = {}) {
-  const center = from.map((value, axis) => (value + to[axis]) / 2);
-  return {
-    name, box_uv: false, render_order: "default", locked: false, export: true, scope: 0, allow_mirror_modeling: true,
-    from: from.map(round), to: to.map(round), autouv: 0, color: 0,
-    origin: (origin ?? center).map(round), ...(rotation ? { rotation } : {}),
-    faces, type: "cube", uuid: randomUUID(),
-  };
-}
 /**
  * A face showing `width` x `height` px of a 16 px texture, centred across and, going down, starting `v0` px from
  * the bottom, so stacked slices of one surface continue the texture instead of repeating its bottom rows.
@@ -79,7 +45,6 @@ function face(texture, width, height, v0 = 0) {
   const top = Math.max(0, bottom - h);
   return { uv: [round((16 - w) / 2), round(top), round((16 + w) / 2), round(top + Math.min(h, bottom))], texture: tex(texture) };
 }
-const SLAB_ANGLES = [0, 22.5, 45, -22.5];
 
 /**
  * A 16-sided slice round the axis from y0 to y1 (at most 16 px). `top` and `bottom` cap it; the eight overlapping
@@ -140,13 +105,7 @@ function aroundAxis(name, [x0, y0, z0], [x1, y1, z1], texture) {
 
 /** A plain box, every face (or the listed faces) textured with the middle of `texture`. */
 function box(name, from, to, texture, { only = null, rotation = null, origin = null } = {}) {
-  const extents = { north: [0, 1], south: [0, 1], east: [2, 1], west: [2, 1], up: [0, 2], down: [0, 2] };
-  const faces = {};
-  for (const [direction, [u, v]] of Object.entries(extents)) {
-    if (only && !only.includes(direction)) continue;
-    faces[direction] = face(texture, to[u] - from[u], to[v] - from[v]);
-  }
-  return cube(name, from, to, faces, { rotation, origin });
+  return cube(name, from, to, boxFaces(from, to, (width, height) => face(texture, width, height), only), { rotation, origin });
 }
 
 const sphereRadiusAt = y => Math.sqrt(Math.max(0, SPHERE_RADIUS * SPHERE_RADIUS - (y - SPHERE_Y) * (y - SPHERE_Y)));
@@ -331,21 +290,7 @@ function placardRing(name, y) {
 }
 const placards = [...placardRing("placard_middle", 82), ...placardRing("placard_low", 51)];
 
-// --- groups ----------------------------------------------------------------------------------------------------
-const groups = [];
-const outliner = [];
-const groupTemplate = template.groups?.[0] ?? {};
-const parts = {
+writeBbmodel(target, "sundial", {
   sphere, catwalks, frame, crown, hatch, detonator, console: console_, placards, countdown,
   ring_upper: ringUpper, ring_lower: ringLower,
-};
-for (const [name, members] of Object.entries(parts)) {
-  const group = { ...groupTemplate, name, uuid: randomUUID(), origin: [0, 0, 0], rotation: [0, 0, 0], isOpen: false };
-  groups.push(group);
-  outliner.push({ uuid: group.uuid, isOpen: false, children: members.map(member => member.uuid) });
-}
-const elements = Object.values(parts).flat();
-
-const model = { ...template, name: "sundial", model_identifier: "sundial", elements, groups, outliner, textures };
-writeFileSync(target, `${JSON.stringify(model, null, 2)}\n`);
-console.log(`Wrote ${target}: ${elements.length} cubes in ${groups.length} groups.`);
+}, textures, [0, 0, 0]);

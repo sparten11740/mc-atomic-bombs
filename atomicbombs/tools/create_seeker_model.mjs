@@ -1,10 +1,5 @@
-import { fileURLToPath } from "node:url";
-import { randomUUID } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-
-// Paths are relative to the mod's folder (the one holding src/ and tools/), wherever this is run from.
-const MOD_ROOT = fileURLToPath(new URL("..", import.meta.url));
+import { MOD_ROOT, SLAB_ANGLES, boxFaces, cube, embedTextures, refuseToOverwrite, round, writeBbmodel } from "./bbmodel.mjs";
 
 // Run once from anywhere: node atomicbombs/tools/create_seeker_model.mjs [--force]
 //
@@ -20,44 +15,15 @@ const MOD_ROOT = fileURLToPath(new URL("..", import.meta.url));
 // y 4, where SeekerBombRenderer pitches the live seeker. Groups: "cradle" (the skids) is left off the live seeker's
 // models, and "tip" (the lens and its bezel) is left off the burrower's, whose drill takes its place.
 const target = resolve(MOD_ROOT, "tools/seeker.bbmodel");
-const template = JSON.parse(readFileSync(resolve(MOD_ROOT, "tools/fat_man.bbmodel"), "utf8"));
-const texturesDir = resolve(MOD_ROOT, "src/main/resources/assets/atomicbombs/textures/block");
-if (existsSync(target) && !process.argv.includes("--force")) {
-  throw new Error(`${target} exists and is edited in Blockbench; pass --force to rebuild it`);
-}
+refuseToOverwrite(target);
 
 const AX = 8;
 const AY = 4;
-const TEXTURES = [
+const { textures, tex } = embedTextures([
   "seeker_body", "seeker_nose", "nuke_seam", "nuke_hazard", "nuke_metal", "nuke_metal_dark", "nuke_lamp",
-];
-
-// --- textures, embedded as Blockbench saves them -------------------------------------------------------------------
-const textures = TEXTURES.map((name, index) => ({
-  ...template.textures[0],
-  name: `${name}.png`,
-  relative_path: `../src/main/resources/assets/atomicbombs/textures/block/${name}.png`,
-  id: String(index),
-  uuid: randomUUID(),
-  source: `data:image/png;base64,${readFileSync(resolve(texturesDir, `${name}.png`)).toString("base64")}`,
-}));
-const tex = name => {
-  const index = TEXTURES.indexOf(name);
-  if (index < 0) throw new Error(`no texture ${name}`);
-  return index;
-};
+]);
 
 // --- cubes ---------------------------------------------------------------------------------------------------------
-const round = value => Math.round(value * 10000) / 10000;
-function cube(name, from, to, faces, { rotation = null, origin = null } = {}) {
-  const center = from.map((value, axis) => (value + to[axis]) / 2);
-  return {
-    name, box_uv: false, render_order: "default", locked: false, export: true, scope: 0, allow_mirror_modeling: true,
-    from: from.map(round), to: to.map(round), autouv: 0, color: 0,
-    origin: (origin ?? center).map(round), ...(rotation ? { rotation } : {}),
-    faces, type: "cube", uuid: randomUUID(),
-  };
-}
 /** A face showing the middle `width` x `height` px of a 16 px texture. */
 function face(texture, width, height) {
   const w = Math.min(16, width);
@@ -67,14 +33,8 @@ function face(texture, width, height) {
 }
 /** A plain box, every face textured with the middle of `texture`. */
 function box(name, from, to, texture, { rotation = null, origin = null } = {}) {
-  const extents = { north: [0, 1], south: [0, 1], east: [2, 1], west: [2, 1], up: [0, 2], down: [0, 2] };
-  const faces = {};
-  for (const [direction, [u, v]] of Object.entries(extents)) {
-    faces[direction] = face(texture, to[u] - from[u], to[v] - from[v]);
-  }
-  return cube(name, from, to, faces, { rotation, origin });
+  return cube(name, from, to, boxFaces(from, to, (width, height) => face(texture, width, height)), { rotation, origin });
 }
-const SLAB_ANGLES = [0, 22.5, 45, -22.5];
 
 /**
  * A 16-sided slice round the long axis from z0 to z1, its apothem `radius`. `front` and `back` cap its ends; the
@@ -131,18 +91,4 @@ const fins = [
 const cradle = [4.6, 9.6].map((z, index) =>
   box(`skid_${index}`, [AX - 1.8, 0, z], [AX + 1.8, AY - BODY_RADIUS + 0.1, z + 1.1], "nuke_hazard"));
 
-// --- groups ----------------------------------------------------------------------------------------------------
-const groups = [];
-const outliner = [];
-const groupTemplate = template.groups?.[0] ?? {};
-const parts = { nose, tip, hull, tail, fins, cradle };
-for (const [name, members] of Object.entries(parts)) {
-  const group = { ...groupTemplate, name, uuid: randomUUID(), origin: [AX, AY, 8], rotation: [0, 0, 0], isOpen: false };
-  groups.push(group);
-  outliner.push({ uuid: group.uuid, isOpen: false, children: members.map(member => member.uuid) });
-}
-const elements = Object.values(parts).flat();
-
-const model = { ...template, name: "seeker", model_identifier: "seeker", elements, groups, outliner, textures };
-writeFileSync(target, `${JSON.stringify(model, null, 2)}\n`);
-console.log(`Wrote ${target}: ${elements.length} cubes in ${groups.length} groups.`);
+writeBbmodel(target, "seeker", { nose, tip, hull, tail, fins, cradle }, textures, [AX, AY, 8]);

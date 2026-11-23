@@ -37,9 +37,12 @@ default so the resting bomb is what you see; hidden cubes are still exported.
 `seeker.bbmodel` is the source of truth for the seeker, a small torpedo in one block (`create_seeker_model.mjs`
 wrote the first version and refuses to overwrite it without `--force`). Edit it in Blockbench, save, then run
 `export_nuke_models.mjs`, which writes four models from it: on its cradle (`nuke_seeker`) or without it (`_bare`,
-for the live seeker), each with or without the burrower's drill (`_drill`), which the exporter puts on the nose in
-place of the `tip` group. The cradle is the `cradle` group. Model space is the block itself, the nose toward -z and
-the long axis at x 8, y 4, where `SeekerBombRenderer` pitches the live seeker.
+for the live seeker), each with or without the burrower's drill (`_drill`), which the exporter puts in place of the
+`tip` group, on its axis and reaching forward from its back. The cradle is the `cradle` group. Model space is the
+block itself, the nose toward -z and the long axis at x 8, y 4, where `SeekerBombRenderer` pitches the live seeker.
+
+`create_seeker_model.mjs` and `create_sundial_model.mjs` share their cube, texture and group helpers in
+`bbmodel.mjs`.
 
 ## Sundial model
 

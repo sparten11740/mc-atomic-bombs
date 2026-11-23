@@ -499,7 +499,7 @@ const textures = {
   sundial_pipe: () => pipe(),
   sundial_cable: () => cable(),
   seeker_drill: () => drill(),
-  // The seeker's naval grey casing and red nose cone, so it never passes for a small Fat Man.
+  // The seeker's naval grey casing and red nose cone.
   seeker_body: () => noisy(NAVAL_GREY, 6, NAVAL_GREY_DARK, 0.08),
   seeker_nose: () => noisy(NOSE_RED, 6, NOSE_RED_DARK, 0.08),
   nuke_knob: () => knob(),
