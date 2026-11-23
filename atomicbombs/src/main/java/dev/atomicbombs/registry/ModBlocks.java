@@ -40,7 +40,7 @@ public final class ModBlocks {
     /** The small torpedo that, once armed, hops or burrows after players or mobs; see SeekerBlock. */
     public static final Registered<Block, SeekerBlock> NUKE_SEEKER = block("nuke_seeker", SeekerBlock::new,
         BlockBehaviour.Properties.of()
-            .mapColor(MapColor.COLOR_YELLOW)
+            .mapColor(MapColor.COLOR_GRAY)
             .strength(2.0F, 1200.0F)
             .sound(SoundType.METAL)
             .noOcclusion());
