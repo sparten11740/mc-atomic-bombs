@@ -37,7 +37,8 @@ public final class SkyPlumeClient {
      */
     private static final Profile NUKE = new Profile(190.0, MushroomCloud.RISE_TICKS, 20 * 8, 20 * 25, 0.0F, 0.7F,
         MushroomCloud.FULL_EMIT_TICKS + NukeCloudParticle.SMOKE_LIFETIME_MAX, 24.0, 110, 170);
-    private static final Profile SUNDIAL = new Profile(2600.0, 20 * 120, 20 * 120, 20 * 60 * 10, 0.15F, 0.9F, 20 * 60 * 12, 700.0, 30, 20 * 30);
+    private static final Profile SUNDIAL = new Profile(2600.0, 20 * 120, 20 * 120, 20 * 60 * 10, 0.15F, 0.9F,
+        MushroomCloud.SUNDIAL_FULL_EMIT_TICKS + NukeCloudParticle.SMOKE_LIFETIME_MAX, 700.0, 30, 20 * 30);
     /** How many times the body is drawn over itself; see {@link #addPlume}. */
     private static final int BODY_PASSES = 3;
     /**

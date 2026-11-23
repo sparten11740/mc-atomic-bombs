@@ -26,7 +26,7 @@ public record SkyPlumePayload(double x, double y, double z, float yield, boolean
     );
 
     public static SkyPlumePayload of(Vec3 center, NukeSettings settings) {
-        return new SkyPlumePayload(center.x, center.y, center.z, (float) settings.yield(), settings.yield() >= NukeSettings.SUNDIAL_YIELD);
+        return new SkyPlumePayload(center.x, center.y, center.z, (float) settings.yield(), settings.sundialClass());
     }
 
     @Override

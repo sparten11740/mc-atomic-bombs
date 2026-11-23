@@ -51,14 +51,17 @@ public final class MushroomCloud {
     private static final double PUSH_SCALING = 0.8;
 
     // Timeline in ticks. The column takes RISE_TICKS to reach full height and emission stops at EMIT_TICKS, dwindling
-    // over the last FADE_TICKS; smoke puffs then live another 21-38 s on the client, so the cloud lingers well past the
-    // end of emission. SkyPlumeClient's cloud rises and spreads its cap on the same timeline, and is gone when this
-    // one is.
+    // over the last FADE_TICKS (Sundial's at its own, much later); smoke puffs then live another 21-38 s on the
+    // client, so the cloud lingers well past the end of emission. SkyPlumeClient's cloud rises and spreads its cap on
+    // the same timeline, and is gone when this one is.
     public static final int RISE_TICKS = 220;
     private static final int EMIT_TICKS = 900;
     private static final int FADE_TICKS = 200;
     /** Fed at full strength until this tick, the cloud thins out after and is gone once the puffs sent then are. */
     public static final int FULL_EMIT_TICKS = EMIT_TICKS - FADE_TICKS;
+    /** Sundial's cloud stands over the winter it brings: fed at full strength this long, then thinning for a minute. */
+    public static final int SUNDIAL_FULL_EMIT_TICKS = 20 * 60 * 11;
+    private static final int SUNDIAL_FADE_TICKS = 20 * 60;
     private static final int FIREBALL_TICKS = 110;
     private static final int SKIRT_TICKS = 240;
     public static final int CAP_START_TICKS = 40;
@@ -88,7 +91,10 @@ public final class MushroomCloud {
     /** The fireball's radius at yield 1 as it forms, and how much it swells by the end of FIREBALL_TICKS. */
     private static final double FIREBALL_RADIUS = 8.0;
     private static final double FIREBALL_SWELL = 18.0;
-    /** Only players this close to the blast (times the yield) are sent its puffs. */
+    /**
+     * Only players this close to the blast are sent its puffs, times the yield from 1 up. Not less for a smaller blast:
+     * SkyPlumeClient draws the cloud into the sky from the edge of this reach on, which so close looks pasted on.
+     */
     private static final double VIEW_DISTANCE = 320.0;
     /** Puffs are not sent to players further away than this; beyond it the cloud is SkyPlumeClient's sky sprite. */
     private static final double PARTICLE_SEND_DISTANCE = 512.0;
@@ -126,12 +132,17 @@ public final class MushroomCloud {
     }
 
     public static void start(ServerLevel level, Vec3 center, NukeSettings settings, BlastEnvironment environment) {
-        CLOUDS.add(level, new Cloud(center, settings.yield(), environment));
+        CLOUDS.add(level, new Cloud(center, settings, environment));
     }
 
     /** How far from a blast of a yield its particle cloud can be seen at most: the furthest it sends puffs. */
     public static double particleReach(double yield) {
-        return Math.min(PARTICLE_SEND_DISTANCE, VIEW_DISTANCE * yield);
+        return Math.min(PARTICLE_SEND_DISTANCE, viewDistance(yield));
+    }
+
+    /** How close players have to be to a blast of a yield to be sent its puffs (and its push). */
+    private static double viewDistance(double yield) {
+        return VIEW_DISTANCE * Math.max(1.0, yield);
     }
 
     private static final class Cloud implements LevelTasks.Task {
@@ -147,14 +158,19 @@ public final class MushroomCloud {
         private final Set<UUID> pushedPlayers = new HashSet<>();
         /** Particle packets queued during this tick, sent as one bundle per viewer by {@link #flush}. */
         private final List<ClientboundLevelParticlesPacket> outgoing = new ArrayList<>();
+        /** When emission stops, and how long before that it starts to thin out. */
+        private final int emitTicks;
+        private final int fadeTicks;
         private int age;
         private double puffCredit;
         /** Terrain height at ground zero; drops to the crater floor as {@link CraterDestruction} digs it out. */
         private double floorY;
 
-        private Cloud(Vec3 center, double scale, BlastEnvironment environment) {
+        private Cloud(Vec3 center, NukeSettings settings, BlastEnvironment environment) {
             this.center = center;
-            this.scale = scale;
+            this.scale = settings.yield();
+            this.fadeTicks = settings.sundialClass() ? SUNDIAL_FADE_TICKS : FADE_TICKS;
+            this.emitTicks = (settings.sundialClass() ? SUNDIAL_FULL_EMIT_TICKS : FULL_EMIT_TICKS) + fadeTicks;
             this.cloudScale = BlastScale.cloudScale(scale);
             this.wet = environment.waterFraction();
             this.submerged = environment.submerged();
@@ -171,12 +187,12 @@ public final class MushroomCloud {
             age++;
             // The level-wide puff budget is shared between the clouds in it.
             double puffsPerTick = Math.max(MIN_PUFFS_PER_CLOUD, PUFFS_PER_TICK / CLOUDS.count(level));
-            double viewDistance = VIEW_DISTANCE * scale;
+            double reach = viewDistance(scale);
             List<ServerPlayer> viewers = level.players().stream()
-                .filter(player -> player.position().distanceToSqr(center) <= viewDistance * viewDistance)
+                .filter(player -> player.position().distanceToSqr(center) <= reach * reach)
                 .toList();
             if (viewers.isEmpty()) {
-                return age >= EMIT_TICKS;
+                return age >= emitTicks;
             }
             floorY = groundY(level, center.x, center.z, CRATER_FOLLOW * scale, 0.0);
 
@@ -200,14 +216,14 @@ public final class MushroomCloud {
             }
 
             // Fractional credit lets the budget be split unevenly across clouds without losing puffs to rounding.
-            double strength = Math.min(1.0, (EMIT_TICKS - age) / (double) FADE_TICKS);
+            double strength = Math.min(1.0, (emitTicks - age) / (double) fadeTicks);
             puffCredit += puffsPerTick * strength * (age <= RISE_TICKS ? RISE_BOOST : 1.0);
             while (puffCredit >= 1.0) {
                 puffCredit -= 1.0;
                 emitPuff(level, random);
             }
             flush(viewers);
-            return age >= EMIT_TICKS;
+            return age >= emitTicks;
         }
 
         /** 0..1 progress of the column's rise, eased out so it surges early and slows near full height. */

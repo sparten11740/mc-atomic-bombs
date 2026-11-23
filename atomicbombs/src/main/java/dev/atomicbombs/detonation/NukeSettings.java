@@ -56,6 +56,11 @@ public record NukeSettings(double yield, int fuseSeconds, boolean fires, boolean
         );
     }
 
+    /** Whether the blast is Sundial's size: its cloud stands for minutes and towers over the whole dimension. */
+    public boolean sundialClass() {
+        return yield >= SUNDIAL_YIELD;
+    }
+
     public NukeSettings withYield(double value) {
         return new NukeSettings(value, fuseSeconds, fires, crater, falloutMinutes, storm).clamped();
     }
