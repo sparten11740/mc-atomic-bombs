@@ -345,11 +345,15 @@ public class SeekerBomb extends Entity {
         settle();
     }
 
-    /** Falls straight down until it rests on something; no other movement. */
+    /**
+     * Falls straight down until it rests on something and tips level, so it never stands on its tail where a hop
+     * would have started; no other movement.
+     */
     private void settle() {
         if (noPhysics) {
             return;
         }
+        setXRot(getXRot() * 0.7F);
         settle = onGround() ? 0.0 : settle - GRAVITY;
         move(MoverType.SELF, new Vec3(0.0, settle, 0.0));
     }
