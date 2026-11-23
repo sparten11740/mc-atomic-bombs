@@ -137,16 +137,11 @@ The Fat Man and the Fat Man Seeker can be crafted. Both are built round a **Plut
 powder, so the first bomb costs a trip to a Nether fortress. The recipe book shows the core once you pick up blaze
 powder, and both bombs once you have a core; crafting the first core earns the **Critical Mass** advancement.
 
-```text
-Plutonium Core       Fat Man              Fat Man Seeker
-G B G                I T I                i K i
-B D B                T C T                T C T
-G B G                I T I                i T i
-
-G glowstone dust     I block of iron      i iron ingot
-B blaze powder       T TNT                K compass
-D diamond            C Plutonium Core     T TNT, C Plutonium Core
-```
+<p>
+  <img src="../docs/screenshots/recipe-plutonium-core.png" alt="Crafting a Plutonium Core: glowstone dust in the corners, blaze powder at the edges and a diamond in the middle">
+  <img src="../docs/screenshots/recipe-fat-man.png" alt="Crafting a Fat Man: blocks of iron in the corners, TNT at the edges and a Plutonium Core in the middle">
+  <img src="../docs/screenshots/recipe-fat-man-seeker.png" alt="Crafting a Fat Man Seeker: iron ingots in the corners, a compass at the top, TNT at the other edges and a Plutonium Core in the middle">
+</p>
 
 A pickaxe breaks either bomb quickly, and it drops as an item. The Creative Fat Man and Sundial have no recipe: they
 stay creative only.
