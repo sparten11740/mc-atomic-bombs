@@ -3,6 +3,8 @@ package dev.atomicbombs.detonation;
 import dev.atomicbombs.util.Nbt;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.server.level.ServerLevel;
@@ -141,13 +143,16 @@ public final class SundialPanic {
         }
     }
 
-    /** Sends every creature within the siren's reach running from Sundial; called once a second while it sounds. */
+    /**
+     * Sends every creature within the siren's reach that can run (see {@link #canRun}) running from Sundial; called
+     * once a second while it sounds.
+     */
     public static void flee(ServerLevel level, Vec3 center) {
         double reach = SundialDetonation.SIREN_RANGE;
         List<PathfinderMob> hearers = new ArrayList<>();
         for (Entity entity : level.getAllEntities()) {
             if (entity instanceof PathfinderMob mob && flees(mob)
-                && mob.position().distanceToSqr(center) <= reach * reach) {
+                && mob.position().distanceToSqr(center) <= reach * reach && canRun(level, mob)) {
                 hearers.add(mob);
             }
         }
@@ -155,6 +160,25 @@ public final class SundialPanic {
         for (PathfinderMob mob : hearers) {
             runFrom(mob, center, random);
         }
+    }
+
+    /** Whether the game moves a creature and the ground it could run to is loaded; picking a spot would load it. */
+    private static boolean canRun(ServerLevel level, PathfinderMob mob) {
+        BlockPos at = mob.blockPosition();
+        if (!level.isPositionEntityTicking(at)) {
+            return false;
+        }
+        int reach = FLEE_DISTANCE + 1;
+        int maxChunkX = SectionPos.blockToSectionCoord(at.getX() + reach);
+        int maxChunkZ = SectionPos.blockToSectionCoord(at.getZ() + reach);
+        for (int chunkX = SectionPos.blockToSectionCoord(at.getX() - reach); chunkX <= maxChunkX; chunkX++) {
+            for (int chunkZ = SectionPos.blockToSectionCoord(at.getZ() - reach); chunkZ <= maxChunkZ; chunkZ++) {
+                if (!level.getChunkSource().hasChunk(chunkX, chunkZ)) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     /** Starts the quake running out from ground zero. */
