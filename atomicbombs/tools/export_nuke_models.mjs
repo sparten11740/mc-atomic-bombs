@@ -384,7 +384,7 @@ function exportVariant(variant) {
     return toElement(piece, { right: false, upper: false, segment: 0 });
   });
   writeFileSync(resolve(modelsDir, `${prefix}_inventory.json`), modelJson(inventoryElements, usedTextures, {
-    gui: { rotation: [25, 225, 0], translation: [0, 0, 0], scale: [0.58, 0.58, 0.58] },
+    gui: { rotation: [25, 225, 0], translation: [0, 0.25, 0], scale: [0.72, 0.72, 0.72] },
     ground: { translation: [0, 3, 0], scale: [0.3, 0.3, 0.3] },
     fixed: { rotation: [0, 180, 0], scale: [0.5, 0.5, 0.5] },
     firstperson_righthand: { rotation: [0, 225, 0], translation: [0, 2, 0], scale: [0.4, 0.4, 0.4] },
