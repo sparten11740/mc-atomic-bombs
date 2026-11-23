@@ -4,6 +4,7 @@ import dev.atomicbombs.detonation.blast.MushroomCloud;
 import dev.atomicbombs.network.SkyPlumePayload;
 import dev.atomicbombs.registry.ModParticles;
 import dev.atomicbombs.registry.ModSounds;
+import dev.atomicbombs.util.ClientClock;
 import dev.atomicbombs.util.ColorRamp;
 import dev.atomicbombs.util.Easing;
 import net.minecraft.client.Camera;
@@ -106,7 +107,7 @@ public final class FireballClient {
         }
         // Full strength in the inner half of the fireball, thinning to nothing at its edge.
         float strength = (float) Mth.clamp(2.0 * (1.0 - distance / reach), 0.0, 1.0);
-        long now = level.getGameTime();
+        long now = ClientClock.ticks(level);
         if (fire == null || strength >= fire.presence(now)) {
             fire = new Fire(center, now, payload.sundial() ? SUNDIAL_TICKS : NUKE_TICKS, strength);
             Vec3 eye = minecraft.player.getEyePosition();
@@ -118,7 +119,7 @@ public final class FireballClient {
     /** 0..1 how much fire is round the player right now. */
     public static float presence() {
         ClientLevel level = currentLevel();
-        return fire == null || level == null ? 0.0F : fire.presence(level.getGameTime());
+        return fire == null || level == null ? 0.0F : fire.presence(ClientClock.ticks(level));
     }
 
     public static void onClientTick() {
@@ -127,7 +128,7 @@ public final class FireballClient {
         if (fire == null || level == null || minecraft.isPaused()) {
             return;
         }
-        double now = level.getGameTime();
+        double now = ClientClock.ticks(level);
         double t = fire.progress(now);
         if (t >= 1) {
             fire = null;
@@ -165,7 +166,7 @@ public final class FireballClient {
         if (type != FogType.NONE || fire == null || level == null) {
             return null;
         }
-        double now = level.getGameTime();
+        double now = ClientClock.ticks(level);
         float presence = fire.presence(now);
         if (presence <= 0) {
             return null;
@@ -182,7 +183,7 @@ public final class FireballClient {
         if (fire == null || camera.getFluidInCamera() != FogType.NONE || level == null) {
             return;
         }
-        double now = level.getGameTime();
+        double now = ClientClock.ticks(level);
         float presence = fire.presence(now);
         if (presence <= 0) {
             return;

@@ -2,6 +2,7 @@ package dev.atomicbombs.client;
 
 import dev.atomicbombs.detonation.NuclearWinter;
 import dev.atomicbombs.network.NuclearWinterPayload;
+import dev.atomicbombs.util.ClientClock;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -96,7 +97,7 @@ public final class NuclearWinterClient {
         }
         int days = (int) (age / DAY_TICKS);
         if (days > daysShown) {
-            dayShownAt = level.getGameTime();
+            dayShownAt = ClientClock.ticks(level);
             daysShown = days;
         }
     }
@@ -108,7 +109,7 @@ public final class NuclearWinterClient {
         if (level == null || daysShown == 0) {
             return;
         }
-        long shown = level.getGameTime() - dayShownAt;
+        long shown = ClientClock.ticks(level) - dayShownAt;
         if (shown < 0 || shown >= DAY_TEXT_TICKS) {
             return;
         }

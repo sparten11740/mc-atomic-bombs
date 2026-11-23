@@ -1,6 +1,7 @@
 package dev.atomicbombs.client;
 
 import dev.atomicbombs.network.BlastGloomPayload;
+import dev.atomicbombs.util.ClientClock;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -40,7 +41,7 @@ public final class BlastGloomClient {
             ACTIVE.clear();
             activeLevel = level;
         }
-        ACTIVE.add(new Gloom(new Vec3(payload.x(), payload.y(), payload.z()), payload.yield(), level.getGameTime(), payload.durationTicks()));
+        ACTIVE.add(new Gloom(new Vec3(payload.x(), payload.y(), payload.z()), payload.yield(), ClientClock.ticks(level), payload.durationTicks()));
     }
 
     /** Gloom at the camera, 0..MAX_GLOOM; also refreshes the cached value the lightmap hook reads. */
@@ -51,7 +52,7 @@ public final class BlastGloomClient {
             current = 0;
             return 0;
         }
-        long now = level.getGameTime();
+        long now = ClientClock.ticks(level);
         float strongest = 0;
         for (Iterator<Gloom> iterator = ACTIVE.iterator(); iterator.hasNext();) {
             Gloom gloom = iterator.next();

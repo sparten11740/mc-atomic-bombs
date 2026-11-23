@@ -6,6 +6,7 @@ import dev.atomicbombs.network.BlastFogPayload;
 import dev.atomicbombs.network.ShockFrontPayload;
 import dev.atomicbombs.registry.ModParticles;
 import dev.atomicbombs.registry.ModSounds;
+import dev.atomicbombs.util.ClientClock;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -73,7 +74,7 @@ public final class ShockFrontClient {
     public static void receive(ShockFrontPayload payload) {
         ClientLevel level = currentLevel();
         if (level != null) {
-            FRONTS.add(new Front(new Vec3(payload.x(), payload.y(), payload.z()), level.getGameTime()));
+            FRONTS.add(new Front(new Vec3(payload.x(), payload.y(), payload.z()), ClientClock.ticks(level)));
         }
     }
 
@@ -83,7 +84,7 @@ public final class ShockFrontClient {
         if (level == null || minecraft.player == null || minecraft.isPaused() || FRONTS.isEmpty()) {
             return;
         }
-        long now = level.getGameTime();
+        long now = ClientClock.ticks(level);
         Vec3 camera = minecraft.gameRenderer.getMainCamera().getPosition();
         double view = Math.min(VIEW, minecraft.options.getEffectiveRenderDistance() * 16.0);
         for (Iterator<Front> iterator = FRONTS.iterator(); iterator.hasNext();) {

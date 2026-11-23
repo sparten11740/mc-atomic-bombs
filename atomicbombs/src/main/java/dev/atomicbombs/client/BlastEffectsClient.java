@@ -4,6 +4,7 @@ import dev.atomicbombs.AtomicBombs;
 import dev.atomicbombs.network.BlastEffectsPayload;
 import dev.atomicbombs.registry.ModEffects;
 import dev.atomicbombs.registry.ModSounds;
+import dev.atomicbombs.util.ClientClock;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -80,18 +81,18 @@ public final class BlastEffectsClient {
         if (EFFECTS.size() == MAX_EFFECTS) {
             EFFECTS.removeFirst();
         }
-        Effect effect = new Effect(level.getGameTime(), Mth.clamp(payload.intensity(), 0.0F, 1.0F),
+        Effect effect = new Effect(ClientClock.ticks(level), Mth.clamp(payload.intensity(), 0.0F, 1.0F),
             Mth.clamp(payload.flash(), 0.0F, 1.0F), payload.heavy());
         EFFECTS.add(effect);
         // A bright enough flash leaves its mark on the eye; a brighter one replaces a fainter one still fading.
-        if (effect.flash >= BURN_MIN_FLASH && (burn == null || effect.flash >= burn.flash || burnRemaining(level.getGameTime()) <= 0)) {
+        if (effect.flash >= BURN_MIN_FLASH && (burn == null || effect.flash >= burn.flash || burnRemaining(ClientClock.ticks(level)) <= 0)) {
             burn = effect;
         }
 
         // Close enough and the blast takes your hearing for a while: a ring, and everything else muffled.
         if (payload.intensity() >= DEAFEN_THRESHOLD) {
             float strength = Math.min(1.0F, (payload.intensity() - DEAFEN_THRESHOLD) / (1.0F - DEAFEN_THRESHOLD) + 0.35F);
-            long until = level.getGameTime() + (long) (DEAFEN_TICKS * strength);
+            long until = ClientClock.ticks(level) + (long) (DEAFEN_TICKS * strength);
             // A weaker second blast neither cuts the ringing short nor turns it down.
             if (until > deafUntil) {
                 deafUntil = until;
@@ -109,7 +110,7 @@ public final class BlastEffectsClient {
      */
     public static SoundInstance onPlaySound(SoundInstance sound) {
         ClientLevel level = currentLevel();
-        if (level == null || deafUntil <= level.getGameTime()) {
+        if (level == null || deafUntil <= ClientClock.ticks(level)) {
             return sound;
         }
         if (sound instanceof TickableSoundInstance || sound instanceof MuffledSound || sound.isLooping() || sound.getDelay() > 0) {
@@ -127,7 +128,7 @@ public final class BlastEffectsClient {
         if (source == SoundSource.MUSIC || source == SoundSource.RECORDS || exempt) {
             return sound;
         }
-        float remaining = Math.min(1.0F, (deafUntil - level.getGameTime()) / (float) DEAFEN_TICKS);
+        float remaining = Math.min(1.0F, (deafUntil - ClientClock.ticks(level)) / (float) DEAFEN_TICKS);
         float muffle = Mth.clamp(deafStrength * Math.min(1.0F, remaining * 1.5F), 0.0F, 1.0F);
         if (muffle <= 0.02F) {
             return sound;
@@ -145,7 +146,7 @@ public final class BlastEffectsClient {
         if (level == null) {
             return CameraShake.NONE;
         }
-        double now = level.getGameTime() + partialTick;
+        double now = ClientClock.time(level, partialTick);
         double yaw = 0;
         double pitch = 0;
         double roll = 0;
@@ -189,7 +190,7 @@ public final class BlastEffectsClient {
         if (level == null) {
             return;
         }
-        long now = level.getGameTime();
+        long now = ClientClock.ticks(level);
         float whiteness = 0;
         for (Iterator<Effect> iterator = EFFECTS.iterator(); iterator.hasNext();) {
             Effect effect = iterator.next();
@@ -221,7 +222,8 @@ public final class BlastEffectsClient {
             int alpha = Math.min((int) (FLASH_MAX_ALPHA * 255), (int) (whiteness * 255));
             graphics.fill(0, 0, width, height, (alpha << 24) | 0xFFFFFF);
         }
-        drawBurn(graphics, now + deltaTracker.getGameTimeDeltaPartialTick(false), width, height);
+        double frameTime = ClientClock.time(level, deltaTracker.getGameTimeDeltaPartialTick(false));
+        drawBurn(graphics, frameTime, width, height);
 
         // Gloom under the cloud: a dusty brown vignette on top of the dimmed lightmap.
         float gloom = BlastGloomClient.strength(minecraft.gameRenderer.getMainCamera().getPosition());
@@ -235,7 +237,7 @@ public final class BlastEffectsClient {
         if (radiation != null) {
             float stage = radiation.getAmplifier() + 1;
             // The phase is wrapped in double precision: as a float, game time loses its fraction after ~10 days.
-            double phase = (now + deltaTracker.getGameTimeDeltaPartialTick(false)) * 0.25 % Mth.TWO_PI;
+            double phase = frameTime * 0.25 % Mth.TWO_PI;
             float pulse = 0.85F + 0.15F * Mth.sin((float) phase);
             vignette(graphics, width, height, 0x3CFF2A, (0.06F + 0.045F * stage) * pulse, 0.006F * stage, 5);
         }

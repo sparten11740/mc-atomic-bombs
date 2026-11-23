@@ -1,6 +1,7 @@
 package dev.atomicbombs.client;
 
 import dev.atomicbombs.network.BlastFogPayload;
+import dev.atomicbombs.util.ClientClock;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
@@ -54,11 +55,11 @@ public final class BlastFogClient {
         }
         BlockPos center = new BlockPos(payload.x(), payload.y(), payload.z());
         if (payload.active()) {
-            ACTIVE.put(center, new Fog(level.getGameTime() + holdTicks, Math.max(0.1F, payload.yield()), fadeInTicks));
+            ACTIVE.put(center, new Fog(ClientClock.ticks(level) + holdTicks, Math.max(0.1F, payload.yield()), fadeInTicks));
         } else {
             Fog fog = ACTIVE.get(center);
             if (fog != null) {
-                fog.fadeBy = level.getGameTime() + 20;
+                fog.fadeBy = ClientClock.ticks(level) + 20;
             }
         }
     }
@@ -126,7 +127,7 @@ public final class BlastFogClient {
             ACTIVE.clear();
             return Sample.NONE;
         }
-        long now = level.getGameTime();
+        long now = ClientClock.ticks(level);
         float strongest = 0;
         double strongestDistance = 0;
         for (Iterator<Map.Entry<BlockPos, Fog>> iterator = ACTIVE.entrySet().iterator(); iterator.hasNext();) {

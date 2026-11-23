@@ -2,6 +2,7 @@ package dev.atomicbombs.client;
 
 import dev.atomicbombs.block.SundialBlockEntity;
 import dev.atomicbombs.detonation.SundialDetonation;
+import dev.atomicbombs.util.ClientClock;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -40,7 +41,7 @@ public final class SundialCountdownClient {
         if (minecraft.player.position().distanceToSqr(center) > SundialDetonation.SIREN_RANGE * SundialDetonation.SIREN_RANGE) {
             return;
         }
-        long now = level.getGameTime();
+        long now = ClientClock.ticks(level);
         long remaining = entity.remainingTicks(now);
         if (remaining <= 0) {
             return;
@@ -62,7 +63,7 @@ public final class SundialCountdownClient {
     public static SoundInstance onPlaySound(SoundInstance sound) {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
-        if (level == null || level != silentLevel || level.getGameTime() >= silentUntil) {
+        if (level == null || level != silentLevel || ClientClock.ticks(level) >= silentUntil) {
             return sound;
         }
         // Sounds the game keeps a handle on cannot be wrapped (see BlastEffectsClient.onPlaySound).

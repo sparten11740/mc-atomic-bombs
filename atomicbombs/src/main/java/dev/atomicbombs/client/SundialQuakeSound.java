@@ -1,6 +1,7 @@
 package dev.atomicbombs.client;
 
 import dev.atomicbombs.registry.ModSounds;
+import dev.atomicbombs.util.ClientClock;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
@@ -24,7 +25,7 @@ final class SundialQuakeSound extends AbstractTickableSoundInstance {
     SundialQuakeSound(ClientLevel level, float intensity) {
         super(ModSounds.SUNDIAL_QUAKE.get(), SoundSource.BLOCKS, RandomSource.create());
         this.level = level;
-        this.started = level.getGameTime();
+        this.started = ClientClock.ticks(level);
         this.intensity = intensity;
         this.relative = true;
         this.attenuation = Attenuation.NONE;
@@ -44,7 +45,7 @@ final class SundialQuakeSound extends AbstractTickableSoundInstance {
 
     @Override
     public void tick() {
-        long elapsed = level.getGameTime() - started;
+        long elapsed = ClientClock.ticks(level) - started;
         if (Minecraft.getInstance().level != level || elapsed >= BlastEffectsClient.HEAVY_SHAKE_TICKS) {
             stop();
             return;

@@ -3,6 +3,7 @@ package dev.atomicbombs.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.atomicbombs.block.SundialBlockEntity;
 import dev.atomicbombs.platform.ClientPlatform;
+import dev.atomicbombs.util.ClientClock;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.Sheets;
@@ -31,7 +32,7 @@ public final class SundialRenderer implements BlockEntityRenderer<SundialBlockEn
         if (entity.getLevel() == null) {
             return;
         }
-        SundialModels.Pose pose = SundialModels.pose(entity, entity.getLevel().getGameTime() + partialTick);
+        SundialModels.Pose pose = SundialModels.pose(entity, (float) ClientClock.time(entity.getLevel(), partialTick));
         poseStack.pushPose();
         SundialModels.faceAnchor(poseStack, pose);
         poseStack.pushPose();

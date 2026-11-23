@@ -2,6 +2,7 @@ package dev.atomicbombs.client;
 
 import dev.atomicbombs.AtomicBombs;
 import dev.atomicbombs.detonation.NuclearWinter;
+import dev.atomicbombs.util.ClientClock;
 import dev.atomicbombs.util.Easing;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
@@ -197,7 +198,7 @@ public final class SootSkyClient {
             return false;
         }
         frameSunAngle = sunAngle;
-        double seconds = (level.getGameTime() + partialTick) / 20.0;
+        double seconds = ClientClock.time(level, partialTick) / 20.0;
         float flare = flare(level, partialTick);
         float glow = SMOULDER + FLARE * flare;
         float reach = Mth.lerp(flare, SMOULDER_REACH, FLARE_REACH);

@@ -12,6 +12,7 @@ import dev.atomicbombs.client.PanelArt.PanelButton;
 import dev.atomicbombs.client.PanelArt.Slider;
 import dev.atomicbombs.network.SundialPanelPayload;
 import dev.atomicbombs.platform.ClientPlatform;
+import dev.atomicbombs.util.ClientClock;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -127,7 +128,7 @@ public final class SundialScreen extends PanelScreen {
         if (entity == null || minecraft.level == null) {
             return 0;
         }
-        return (entity.remainingTicks(minecraft.level.getGameTime()) + 19) / 20;
+        return (entity.remainingTicks(ClientClock.ticks(minecraft.level)) + 19) / 20;
     }
 
     @Override

@@ -2,6 +2,7 @@ package dev.atomicbombs.client;
 
 import dev.atomicbombs.detonation.blast.MushroomCloud;
 import dev.atomicbombs.network.SkyPlumePayload;
+import dev.atomicbombs.util.ClientClock;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Camera;
@@ -83,7 +84,7 @@ public final class SkyPlumeClient {
         ClientLevel level = currentLevel();
         if (level != null) {
             Vec3 center = new Vec3(payload.x(), payload.y(), payload.z());
-            PLUMES.add(new Plume(center, level.getGameTime(), payload.sundial() ? SUNDIAL : NUKE, payload.sundial() ? 1.0 : payload.yield(),
+            PLUMES.add(new Plume(center, ClientClock.ticks(level), payload.sundial() ? SUNDIAL : NUKE, payload.sundial() ? 1.0 : payload.yield(),
                 MushroomCloud.particleReach(payload.yield())));
         }
     }
@@ -94,7 +95,7 @@ public final class SkyPlumeClient {
         if (level == null || PLUMES.isEmpty()) {
             return List.of();
         }
-        double now = level.getGameTime() + partialTick;
+        double now = ClientClock.time(level, partialTick);
         // Daylight on the smoke: by night the body is as dark as the sky and only the glow shows.
         float daylight = 1.0F - level.getSkyDarken() / 11.0F;
         List<Sprite> sprites = new ArrayList<>(PLUMES.size() * 3);
@@ -233,7 +234,7 @@ public final class SkyPlumeClient {
         if (lookLength < 1.0E-3) {
             return;
         }
-        double now = level.getGameTime();
+        double now = ClientClock.ticks(level);
         float strongest = 0;
         for (Plume plume : PLUMES) {
             double dx = plume.center.x - position.x;
@@ -265,7 +266,7 @@ public final class SkyPlumeClient {
             activeLevel = level;
         }
         if (level != null) {
-            long now = level.getGameTime();
+            long now = ClientClock.ticks(level);
             PLUMES.removeIf(plume -> now - plume.started > plume.profile.lifetimeTicks);
         }
         return level;

@@ -1,5 +1,6 @@
 package dev.atomicbombs.client;
 
+import dev.atomicbombs.util.ClientClock;
 import net.minecraft.client.renderer.WeatherEffectRenderer;
 import net.minecraft.client.renderer.state.level.WeatherRenderState;
 import net.minecraft.util.ARGB;
@@ -46,7 +47,7 @@ public final class BlackRainRenderer {
         int cx = Mth.floor(camera.x);
         int cy = Mth.floor(camera.y);
         int cz = Mth.floor(camera.z);
-        long ticks = level.getGameTime() & 131071L;
+        long ticks = ClientClock.ticks(level) & 131071L;
         for (int pass = 0; pass < PASSES; pass++) {
             for (int z = cz - radius; z <= cz + radius; z++) {
                 for (int x = cx - radius; x <= cx + radius; x++) {

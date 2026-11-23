@@ -2,6 +2,7 @@ package dev.atomicbombs.detonation;
 
 import dev.atomicbombs.network.NuclearWinterPayload;
 import dev.atomicbombs.platform.Platform;
+import dev.atomicbombs.util.ClientClock;
 import dev.atomicbombs.util.Nbt;
 import java.util.HashSet;
 import java.util.Set;
@@ -198,7 +199,7 @@ public final class NuclearWinter {
     /** 0..1: the winter's strength in a level, on either side. */
     public static float strength(Level level) {
         if (level.isClientSide()) {
-            return level == clientLevel ? strength(clientStarted, clientEnded, level.getGameTime()) : 0.0F;
+            return level == clientLevel ? strength(clientStarted, clientEnded, ClientClock.ticks(level)) : 0.0F;
         }
         Winter winter = level instanceof ServerLevel serverLevel ? winter(serverLevel) : null;
         return winter != null ? strength(winter.started, winter.ended, level.getGameTime()) : 0.0F;
@@ -219,15 +220,18 @@ public final class NuclearWinter {
     public static long ageTicks(Level level) {
         long started;
         long ended;
+        long now;
         if (level.isClientSide()) {
             started = level == clientLevel ? clientStarted : 0;
             ended = clientEnded;
+            now = ClientClock.ticks(level);
         } else {
             Winter winter = level instanceof ServerLevel serverLevel ? winter(serverLevel) : null;
             started = winter != null ? winter.started : 0;
             ended = winter != null ? winter.ended : 0;
+            now = level.getGameTime();
         }
-        return started != 0 && ended == 0 ? level.getGameTime() - started : -1;
+        return started != 0 && ended == 0 ? now - started : -1;
     }
 
     /** Whether precipitation falls as snow everywhere: on the server, or in the client's level. */

@@ -3,6 +3,7 @@ package dev.atomicbombs.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.atomicbombs.block.SundialBlockEntity;
 import dev.atomicbombs.platform.ClientPlatform;
+import dev.atomicbombs.util.ClientClock;
 //? if >=26.1 {
 import java.util.ArrayList;
 import java.util.List;
@@ -58,7 +59,7 @@ public final class SundialRenderer implements BlockEntityRenderer<SundialBlockEn
         SundialBlockEntity entity, State state, float partialTicks, Vec3 cameraPosition, ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress
     ) {
         BlockEntityRenderer.super.extractRenderState(entity, state, partialTicks, cameraPosition, breakProgress);
-        state.pose = entity.getLevel() != null ? SundialModels.pose(entity, entity.getLevel().getGameTime() + partialTicks) : null;
+        state.pose = entity.getLevel() != null ? SundialModels.pose(entity, (float) ClientClock.time(entity.getLevel(), partialTicks)) : null;
     }
 
     @Override
