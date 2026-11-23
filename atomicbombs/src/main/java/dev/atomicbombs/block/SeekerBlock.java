@@ -27,7 +27,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * The Fat Man Seeker as a block: the bomb at a quarter size on its cradle, idle; in burrower mode it carries a drill
+ * The Fat Man Seeker as a block: a small torpedo on its cradle, idle; in burrower mode it carries a drill
  * on its nose. Clicking it opens a control panel (like the creative Fat Man's) for its targets (players, mobs or
  * both), its mode and whether it self-destructs after a minute; the red button arms it, which turns the block into a
  * {@link SeekerBomb}.

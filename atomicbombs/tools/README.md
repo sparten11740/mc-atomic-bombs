@@ -34,10 +34,12 @@ default so the resting bomb is what you see; hidden cubes are still exported.
 
 ## Fat Man Seeker model
 
-`export_nuke_models.mjs` also writes the seeker's single-block models from the same `fat_man.bbmodel`: every cube
-except the arming console, lever and panel, scaled to a quarter. There are four: on its cradle (`nuke_seeker`) or
-without it (`_bare`, for the live seeker), each with or without the burrower's drill (`_drill`), which the script
-adds to the nose. Edit the bomb in Blockbench and the seeker follows on the next export.
+`seeker.bbmodel` is the source of truth for the seeker, a small torpedo in one block (`create_seeker_model.mjs`
+wrote the first version and refuses to overwrite it without `--force`). Edit it in Blockbench, save, then run
+`export_nuke_models.mjs`, which writes four models from it: on its cradle (`nuke_seeker`) or without it (`_bare`,
+for the live seeker), each with or without the burrower's drill (`_drill`), which the exporter puts on the nose in
+place of the `tip` group. The cradle is the `cradle` group. Model space is the block itself, the nose toward -z and
+the long axis at x 8, y 4, where `SeekerBombRenderer` pitches the live seeker.
 
 ## Sundial model
 

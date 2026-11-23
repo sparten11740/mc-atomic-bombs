@@ -58,9 +58,10 @@ crater and fallout time, and the big red button.
 
 ## Fat Man Seeker
 
-A quarter-size Fat Man in a single block that hunts. Click it to open its panel, tick **Players**, **Mobs** or both,
-pick a mode and press the red button. Every option has a picture, so it works for players who cannot read yet. It blows
-wherever it is a minute after arming, unless **Self-destruct** is switched off: then it hunts until it finds a target.
+A small torpedo in naval grey with a red nose, in a single block, that hunts. Click it to open its panel, tick
+**Players**, **Mobs** or both, pick a mode and press the red button. Every option has a picture, so it works for players
+who cannot read yet. It blows wherever it is a minute after arming, unless **Self-destruct** is switched off: then it
+hunts until it finds a target.
 
 <table>
   <tr>

@@ -14,8 +14,9 @@ The first release, for NeoForge and Fabric on Minecraft 1.21.1, 1.21.11, 26.1.2,
   the cloud and the Geiger counter ticks for four minutes.
 - **Creative Fat Man:** the same bomb with a control panel for its yield (0.25× to 3×), fuse, fires, crater, storm
   and fallout.
-- **Fat Man Seeker:** a quarter-size bomb that hops or burrows after players, mobs or both, and blows a minute after
-  arming unless its self-destruct is switched off. Its panel works with pictures, for players who cannot read yet.
+- **Fat Man Seeker:** a small torpedo in naval grey with a red nose that hops or burrows after players, mobs or
+  both, and blows a minute after arming unless its self-destruct is switched off. Its panel works with pictures, for
+  players who cannot read yet.
 - **Sundial:** the doomsday bomb, with countdown displays and a 10 to 60 second fuse. Its trigger bursts the hull a
   second early; then a crater 600 blocks across, firestorms, a shock front racing over the land and a nuclear winter
   that closes the sky with soot.

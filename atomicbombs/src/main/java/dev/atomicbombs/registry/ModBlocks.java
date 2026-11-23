@@ -37,7 +37,7 @@ public final class ModBlocks {
             .pushReaction(PushReaction.BLOCK));
     public static final Registered<Item, BlockItem> CREATIVE_NUKE_ITEM = blockItem("creative_nuke", CREATIVE_NUKE);
 
-    /** The quarter-size bomb that, once armed, hops or burrows after players or mobs; see SeekerBlock. */
+    /** The small torpedo that, once armed, hops or burrows after players or mobs; see SeekerBlock. */
     public static final Registered<Block, SeekerBlock> NUKE_SEEKER = block("nuke_seeker", SeekerBlock::new,
         BlockBehaviour.Properties.of()
             .mapColor(MapColor.COLOR_YELLOW)
