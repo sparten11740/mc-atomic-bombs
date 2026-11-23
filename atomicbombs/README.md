@@ -85,7 +85,7 @@ After 5 seconds it hunts the nearest target within 50 blocks, beeping faster as 
 </table>
 
 Once a target (creative players and whoever armed it included) is within 3 blocks, it stops and counts down for
-2 seconds. If someone is still that close at the end, it goes off; otherwise it stands down, waits 2 seconds and
+1 second. If someone is still that close at the end, it goes off; otherwise it stands down, waits 2 seconds and
 chases again. Unless **Self-destruct** is switched off, it also goes off on its own 60 seconds after arming. Its
 blast is the smallest Creative Fat Man's (0.25×, a crater about 30 blocks across) and never brings a storm. Sneak-use
 it above ground to defuse it.

@@ -65,7 +65,7 @@ public class SeekerBomb extends Entity {
     private static final double SEARCH_RADIUS = 50.0;
     /** How close a target has to stay, for the whole countdown, to set it off. */
     private static final double VICINITY = 3.0;
-    private static final int COUNTDOWN_TICKS = 40;
+    private static final int COUNTDOWN_TICKS = 20;
     /** The pause after a cancelled countdown before it chases again. */
     private static final int RECOVER_TICKS = 40;
     private static final int ARMING_TICKS = 100;
