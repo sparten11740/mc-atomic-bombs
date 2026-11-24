@@ -41,68 +41,92 @@ import net.minecraft.world.level.storage.ValueOutput;
 
 /**
  * An armed Fat Man Seeker: a small bomb that hunts players, mobs or both, by bouncing ({@link BounceMotor}) or
- * burrowing ({@link BurrowMotor}).
+ * burrowing ({@link BurrowMotor}). What both modes share lives here.
  *
- * <p>What both modes share lives here. After a 5 second arming delay (beeping, so whoever armed it can get away)
- * it locks on to the nearest valid target within {@link #SEARCH_RADIUS} blocks and keeps a running estimate of that
- * target's velocity, so the motors can lead it. It beeps faster and higher the closer it gets. Once any valid target
- * (the one who armed it included) is within {@link #VICINITY} blocks it finishes any hop or fall, stops dead on the ground and counts down for
- * {@link #COUNTDOWN_TICKS}; it goes off if a target is still that close at the end, and otherwise gives up the
- * countdown the moment none is, sits still for {@link #RECOVER_TICKS}, and then takes up the chase again. It
- * self-destructs {@link #LIFETIME_TICKS} after arming wherever it is, unless that was switched off on its panel, when
- * it hunts until it finds a target. Sneak-using it while it is above ground defuses it. Its
- * blast is the smallest Fat Man's and never brings the storm the full-size bomb does.
+ * <p>It beeps through a five-second arming delay, so whoever armed it can get away, then locks on to the nearest valid
+ * target within {@link #SEARCH_RADIUS} blocks. It tracks that target's velocity so the motors can lead it, and beeps
+ * faster and higher the closer it gets.
+ *
+ * <p>Once any valid target (whoever armed it included) is within {@link #VICINITY} blocks, it finishes any hop or
+ * fall, stops dead on the ground and counts down for {@link #COUNTDOWN_TICKS}. It goes off if a target is still that
+ * close at the end; the moment none is, it gives up the countdown, sits still for {@link #RECOVER_TICKS} and takes up
+ * the chase again.
+ *
+ * <p>It goes off wherever it is {@link #LIFETIME_TICKS} after arming, unless self-destruct was switched off on its
+ * panel, when it hunts until it finds a target. Sneak-using it while it is above ground defuses it. Its blast is the
+ * smallest Fat Man's and never brings the storm the full-size bomb does.
  */
 public class SeekerBomb extends Entity {
     /** The smallest Fat Man blast there is (a crater of about 15 blocks), and no storm afterwards. */
     public static final NukeSettings BLAST = NukeSettings.DEFAULT.withYield(NukeSettings.MIN_YIELD).withStorm(false);
 
+    /** What it hunts, as a SeekerTarget mask. */
     private static final EntityDataAccessor<Byte> DATA_TARGET =
         SynchedEntityData.defineId(SeekerBomb.class, EntityDataSerializers.BYTE);
+    /** How it moves, as a SeekerMode ordinal; synced so the client draws the burrower with its drill. */
     private static final EntityDataAccessor<Byte> DATA_MODE =
         SynchedEntityData.defineId(SeekerBomb.class, EntityDataSerializers.BYTE);
 
+    /** How far away, in blocks, it can lock on to a target, and keep it locked. */
     private static final double SEARCH_RADIUS = 50.0;
     /** How close a target has to stay, for the whole countdown, to set it off. */
     private static final double VICINITY = 3.0;
+    /** How long it counts down with a target close before it goes off: a second. */
     private static final int COUNTDOWN_TICKS = 20;
     /** The share of its pitch a resting seeker keeps each tick as it tips level. */
     static final float LEVELING = 0.7F;
     /** The pause after a cancelled countdown before it chases again. */
     private static final int RECOVER_TICKS = 40;
+    /** The delay after arming before it hunts: five seconds for whoever armed it to get away. */
     private static final int ARMING_TICKS = 100;
+    /** How long after arming it self-destructs, if it does: a minute. */
     private static final int LIFETIME_TICKS = 20 * 60;
+    /** How often, in ticks, it looks for a new target while it has none; searching the area is not cheap. */
     private static final int SCAN_INTERVAL = 5;
     /** How quickly the target velocity estimate follows the target's actual motion. */
     private static final double VELOCITY_SMOOTHING = 0.3;
-    private static final double GRAVITY = 0.08;
+    /** How much faster it falls each tick, as a falling block does; the motors' hops and drops use it too. */
+    static final double GRAVITY = 0.08;
+    /** How long it stays squashed after a landing, on the client. */
     private static final int SQUASH_TICKS = 5;
 
+    /** Ticks left of the arming delay. */
     private int armingTicks = ARMING_TICKS;
+    /** Ticks left before it self-destructs; only counts down while self-destruct is on. */
     private int lifeTicks = LIFETIME_TICKS;
     /** Whether it blows when its lifetime runs out; without, it hunts for ever. */
     private boolean selfDestruct = true;
+    /** What moves it in its mode; made when the hunt starts, and again after a reload. */
     @Nullable
     private SeekerMotor motor;
+    /** Its falling speed while it settles to the ground, holding still. */
     private double settle;
     /** Ticks left on the detonation countdown; 0 while it is not counting down. */
     private int countdown;
     /** Ticks left of the pause after a cancelled countdown. */
     private int recoverTicks;
+    /** Ticks until the next proximity beep. */
     private int beepCountdown;
 
+    /** The target it is locked on to, by id, so the lock holds while the target is in range. */
     @Nullable
     private UUID lockedTarget;
+    /** The target this tick, or null while there is none in range. */
     @Nullable
     private LivingEntity target;
+    /** Where the target was last tick, to measure its velocity; null right after a new lock. */
     @Nullable
     private Vec3 lastTargetPos;
+    /** The target's smoothed velocity in blocks per tick, which the motors lead it by. */
     private Vec3 targetVelocity = Vec3.ZERO;
 
     // Client only: the squash when it lands, worked out from its motion since the server does not send it.
+    /** How far it moved up or down last tick, on the client; a fall turning into a rise is a landing. */
     private double lastClientDy;
+    /** Ticks left of the squash from its last landing, on the client. */
     private int squashTicks;
 
+    /** The entity as the game creates it; {@link #activate} arms a seeker from its block. */
     public SeekerBomb(EntityType<? extends SeekerBomb> type, Level level) {
         super(type, level);
     }
@@ -126,10 +150,12 @@ public class SeekerBomb extends Entity {
         level.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.8F, 1.6F);
     }
 
+    /** What it hunts. */
     public SeekerTarget getTarget() {
         return new SeekerTarget(entityData.get(DATA_TARGET));
     }
 
+    /** How it moves. */
     public SeekerMode getMode() {
         return SeekerMode.byOrdinal(entityData.get(DATA_MODE));
     }
@@ -144,7 +170,9 @@ public class SeekerBomb extends Entity {
     /*@Override
     protected void readAdditionalSaveData(ValueInput input) {
         entityData.set(DATA_TARGET, (byte) new SeekerTarget(input.getIntOr("targets", 0)).mask());
-        entityData.set(DATA_MODE, (byte) SeekerMode.byOrdinal(input.getIntOr("mode", 0)).ordinal());
+        // The mode by name, or by its place in the list for a seeker saved before the name was.
+        entityData.set(DATA_MODE, (byte) SeekerMode.byName(input.getStringOr("modeName", ""),
+            SeekerMode.byOrdinal(input.getIntOr("mode", 0))).ordinal());
         armingTicks = input.getIntOr("arming", 0);
         lifeTicks = input.getIntOr("life", LIFETIME_TICKS);
         selfDestruct = input.getBooleanOr("selfDestruct", true);
@@ -155,7 +183,7 @@ public class SeekerBomb extends Entity {
     @Override
     protected void addAdditionalSaveData(ValueOutput output) {
         output.putInt("targets", getTarget().mask());
-        output.putInt("mode", getMode().ordinal());
+        output.putString("modeName", getMode().getSerializedName());
         output.putInt("arming", armingTicks);
         output.putInt("life", lifeTicks);
         output.putBoolean("selfDestruct", selfDestruct);
@@ -164,7 +192,8 @@ public class SeekerBomb extends Entity {
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         entityData.set(DATA_TARGET, (byte) new SeekerTarget(tag.getInt("targets")).mask());
-        entityData.set(DATA_MODE, (byte) SeekerMode.byOrdinal(tag.getInt("mode")).ordinal());
+        // The mode by name, or by its place in the list for a seeker saved before the name was.
+        entityData.set(DATA_MODE, (byte) SeekerMode.byName(tag.getString("modeName"), SeekerMode.byOrdinal(tag.getInt("mode"))).ordinal());
         armingTicks = tag.getInt("arming");
         lifeTicks = tag.contains("life") ? tag.getInt("life") : LIFETIME_TICKS;
         selfDestruct = !tag.contains("selfDestruct") || tag.getBoolean("selfDestruct");
@@ -175,18 +204,20 @@ public class SeekerBomb extends Entity {
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         tag.putInt("targets", getTarget().mask());
-        tag.putInt("mode", getMode().ordinal());
+        tag.putString("modeName", getMode().getSerializedName());
         tag.putInt("arming", armingTicks);
         tag.putInt("life", lifeTicks);
         tag.putBoolean("selfDestruct", selfDestruct);
     }
     //?}
 
+    /** It can be aimed at, to defuse it, except while it is underground. */
     @Override
     public boolean isPickable() {
         return !noPhysics;
     }
 
+    /** The seeker item, which defusing it also hands back. */
     @Override
     public ItemStack getPickResult() {
         return new ItemStack(ModBlocks.NUKE_SEEKER_ITEM.get());
@@ -216,6 +247,7 @@ public class SeekerBomb extends Entity {
         return Interactions.success(level());
     }
 
+    /** Only an explosion harms it, and sets it off. */
     @Override
     //? if >=1.21.2 {
     /*public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
@@ -231,6 +263,7 @@ public class SeekerBomb extends Entity {
         return false;
     }
 
+    /** Arms, hunts, counts down or goes off on the server; on the client, only works out its squash. */
     @Override
     public void tick() {
         super.tick();
@@ -353,8 +386,14 @@ public class SeekerBomb extends Entity {
             return;
         }
         levelOut(LEVELING);
-        settle = onGround() ? 0.0 : settle - GRAVITY;
-        move(MoverType.SELF, new Vec3(0.0, settle, 0.0));
+        settle = fall(settle);
+    }
+
+    /** Drops it one tick straight down under gravity from a falling speed, onto whatever is below; the new speed. */
+    double fall(double speed) {
+        double next = onGround() ? 0.0 : speed - GRAVITY;
+        move(MoverType.SELF, new Vec3(0.0, next, 0.0));
+        return next;
     }
 
     /** Tips the nose toward level, keeping the given share of its pitch. */
@@ -367,6 +406,7 @@ public class SeekerBomb extends Entity {
         detonate(level);
     }
 
+    /** Removes the seeker and sets off its blast just above where it sits. */
     private void detonate(ServerLevel level) {
         Vec3 at = position().add(0.0, 0.3, 0.0);
         discard();
@@ -375,6 +415,7 @@ public class SeekerBomb extends Entity {
 
     // --- client -----------------------------------------------------------------------------------------------
 
+    /** Starts the squash when it lands, which shows as a fall turning into a rise. */
     private void tickSquash() {
         double dy = getY() - yo;
         if (lastClientDy < -0.05 && dy > 0.05) {

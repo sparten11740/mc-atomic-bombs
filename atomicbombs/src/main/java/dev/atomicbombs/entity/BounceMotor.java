@@ -15,45 +15,52 @@ import net.minecraft.world.phys.Vec3;
  * caves instead of getting stuck. Without a target it hops on the spot.
  */
 public final class BounceMotor implements SeekerMotor {
-    private static final double GRAVITY = 0.08;
     /** Ticks each hop is in the air when it lands at the height it left from. */
     private static final int FLIGHT_TICKS = 18;
     /** Horizontal speed cap (blocks per tick): at most about 11 blocks per hop. */
     private static final double MAX_HOP_SPEED = 0.6;
+    /** The least upward speed a hop leaves with, so even a hop downhill clears the ground. */
     private static final double MIN_LAUNCH = 0.45;
     /** Enough to clear about 10 blocks of height. */
     private static final double MAX_LAUNCH = 1.3;
+    /** The upward speed of a hop on the spot, without a target. */
     private static final double IDLE_HOP = 0.42;
+    /** The share of its speed a wall sends back. */
     private static final double WALL_BOUNCE = 0.7;
+    /** The share of its upward speed a ceiling sends back down. */
     private static final double CEILING_BOUNCE = 0.5;
+    /** The share of its velocity it keeps each tick in water. */
     private static final double WATER_DRAG = 0.85;
+    /** How far short of its intended move it may fall on an axis before that counts as hitting something. */
     private static final double COLLISION_EPSILON = 1.0E-4;
 
+    /** Its velocity in blocks per tick, set at each touchdown and bounced by walls and ceilings in between. */
     private Vec3 velocity = Vec3.ZERO;
 
+    /** Moves it one tick along its arc, bouncing off what it hits and launching the next hop when it lands. */
     @Override
     public void tick(SeekerBomb bomb, ServerLevel level) {
-        Vec3 v = velocity.add(0.0, -GRAVITY, 0.0);
+        Vec3 motion = velocity.add(0.0, -SeekerBomb.GRAVITY, 0.0);
         if (bomb.isInWater()) {
-            v = v.scale(WATER_DRAG);
+            motion = motion.scale(WATER_DRAG);
         }
         Vec3 before = bomb.position();
-        bomb.move(MoverType.SELF, v);
+        bomb.move(MoverType.SELF, motion);
         Vec3 moved = bomb.position().subtract(before);
-        double vx = v.x;
-        double vy = v.y;
-        double vz = v.z;
+        double vx = motion.x;
+        double vy = motion.y;
+        double vz = motion.z;
         boolean wall = false;
-        if (Math.abs(moved.x - v.x) > COLLISION_EPSILON) {
-            vx = -v.x * WALL_BOUNCE;
+        if (Math.abs(moved.x - motion.x) > COLLISION_EPSILON) {
+            vx = -motion.x * WALL_BOUNCE;
             wall = true;
         }
-        if (Math.abs(moved.z - v.z) > COLLISION_EPSILON) {
-            vz = -v.z * WALL_BOUNCE;
+        if (Math.abs(moved.z - motion.z) > COLLISION_EPSILON) {
+            vz = -motion.z * WALL_BOUNCE;
             wall = true;
         }
-        if (Math.abs(moved.y - v.y) > COLLISION_EPSILON) {
-            if (v.y < 0.0) {
+        if (Math.abs(moved.y - motion.y) > COLLISION_EPSILON) {
+            if (motion.y < 0.0) {
                 // Touchdown: the one moment it can steer.
                 Vec3 launch = launch(bomb);
                 vx = launch.x;
@@ -61,7 +68,7 @@ public final class BounceMotor implements SeekerMotor {
                 vz = launch.z;
                 clang(bomb, level, 0.9F);
             } else {
-                vy = -v.y * CEILING_BOUNCE;
+                vy = -motion.y * CEILING_BOUNCE;
                 wall = true;
             }
         }
@@ -72,6 +79,7 @@ public final class BounceMotor implements SeekerMotor {
         orient(bomb);
     }
 
+    /** Always: a countdown waits for it to be on the ground anyway. */
     @Override
     public boolean canDetonate() {
         return true;
@@ -102,7 +110,7 @@ public final class BounceMotor implements SeekerMotor {
             hz *= MAX_HOP_SPEED / horizontal;
         }
         double climb = aim.y - bomb.getY();
-        double vy = (climb + GRAVITY * FLIGHT_TICKS * (FLIGHT_TICKS + 1) / 2.0) / FLIGHT_TICKS;
+        double vy = (climb + SeekerBomb.GRAVITY * FLIGHT_TICKS * (FLIGHT_TICKS + 1) / 2.0) / FLIGHT_TICKS;
         return new Vec3(hx, Mth.clamp(vy, MIN_LAUNCH, MAX_LAUNCH), hz);
     }
 

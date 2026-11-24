@@ -9,10 +9,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.phys.Vec3;
 
 /**
  * The burrower: drills in nose first and tunnels {@link #DEPTH} blocks under the surface (under the sea bed too),
@@ -22,34 +20,50 @@ import net.minecraft.world.phys.Vec3;
  * moment and dives again. It cannot go off until it is all the way out.
  */
 public final class BurrowMotor implements SeekerMotor {
+    /** How far under the surface it tunnels, in blocks: deep enough to pass under the target's feet unseen. */
     private static final double DEPTH = 1.6;
+    /** How fast it drills down, in blocks per tick. */
     private static final double DIVE_SPEED = 0.07;
+    /** Its fastest speed underground, in blocks per tick. */
     private static final double TOP_SPEED = 0.32;
+    /** How much its speed may change each tick, so it gathers speed and slows down rather than lurching. */
     private static final double ACCELERATION = 0.02;
+    /** How far it may turn each tick, in degrees; the limit that makes it swing wide when the target dodges. */
     private static final float TURN_DEGREES = 5.0F;
     /** Slows down while badly misaligned, so its turning circle tightens instead of orbiting the target. */
     private static final double MISALIGNED_SPEED = 0.35;
+    /** How far it may rise or sink each tick to keep its depth under uneven ground. */
     private static final double MAX_CLIMB = 0.4;
+    /** How close it has to be to right under the target, across the ground, to stop and come up. */
     private static final double AMBUSH_RANGE = 1.6;
+    /** How long it winds up before bursting out, the target's warning. */
     private static final int WINDUP_TICKS = 16;
+    /** How fast it rises out of the ground, in blocks per tick. */
     private static final double EMERGE_SPEED = 0.35;
+    /** The upward speed it leaves the ground with, so it hops clear before landing. */
     private static final double POP = 0.45;
+    /** How long it waits above ground for a target to come near before diving again. */
     private static final int SURFACED_TICKS = 30;
-    private static final double GRAVITY = 0.08;
     /** The share of its pitch it keeps each tick as it tips level after diving in or bursting out. */
     private static final float LEVELING = 0.8F;
     /** How far above the ground it may be and still count as standing on it. */
     private static final double GROUND_SLACK = 0.05;
 
+    /** Where it is in its cycle: drilling in, tunnelling, winding up under the target, coming out, and out. */
     private enum Phase {
         DIVE, TUNNEL, WINDUP, EMERGE, SURFACED
     }
 
+    /** Where it is in its cycle. */
     private Phase phase = Phase.DIVE;
+    /** Its speed underground, in blocks per tick. */
     private double speed;
+    /** Ticks left of the wind-up or of the wait above ground. */
     private int timer;
+    /** Its falling speed while it drops onto the ground: over a ledge before diving, or after bursting out. */
     private double fall;
 
+    /** Moves it one tick through its current phase. */
     @Override
     public void tick(SeekerBomb bomb, ServerLevel level) {
         switch (phase) {
@@ -61,19 +75,20 @@ public final class BurrowMotor implements SeekerMotor {
         }
     }
 
+    /** Only once it is all the way out of the ground. */
     @Override
     public boolean canDetonate() {
         // Not while emerging: a countdown would freeze it half-buried, where it cannot be defused.
         return phase == Phase.SURFACED;
     }
 
+    /** Drills down nose first to its depth, after dropping onto the ground if it is not on it. */
     private void dive(SeekerBomb bomb, ServerLevel level) {
         double surface = surfaceY(level, bomb.getX(), bomb.getZ());
         if (bomb.getY() > surface + GROUND_SLACK) {
             // Over a drop (a ledge, a crater): fall to the ground first instead of drilling down through the air.
             bomb.noPhysics = false;
-            fall = bomb.onGround() ? 0.0 : fall - GRAVITY;
-            bomb.move(MoverType.SELF, new Vec3(0.0, fall, 0.0));
+            fall = bomb.fall(fall);
             return;
         }
         bomb.noPhysics = true;
@@ -92,6 +107,7 @@ public final class BurrowMotor implements SeekerMotor {
         }
     }
 
+    /** Steers toward the target at its depth, and winds up once right under it; slows to a halt without one. */
     private void tunnel(SeekerBomb bomb, ServerLevel level) {
         bomb.levelOut(LEVELING);
         LivingEntity target = bomb.target();
@@ -127,6 +143,7 @@ public final class BurrowMotor implements SeekerMotor {
         }
     }
 
+    /** Throws up debris and rumbles for a moment before it comes out. */
     private void windup(SeekerBomb bomb, ServerLevel level) {
         debris(bomb, level, 10, 0.45);
         if (timer % 4 == 0) {
@@ -138,11 +155,12 @@ public final class BurrowMotor implements SeekerMotor {
         }
     }
 
+    /** Rises nose up until it is out, then pops clear of the ground. */
     private void emerge(SeekerBomb bomb, ServerLevel level) {
         bomb.setXRot(-70.0F);
         bomb.setPos(bomb.getX(), bomb.getY() + EMERGE_SPEED, bomb.getZ());
         debris(bomb, level, 8, 0.3);
-        if (bomb.getY() >= surfaceY(level, bomb.getX(), bomb.getZ())) {
+        if (bomb.getY() >= emergeY(bomb, level)) {
             rumble(bomb, level, 1.5F);
             bomb.noPhysics = false;
             fall = POP;
@@ -151,18 +169,31 @@ public final class BurrowMotor implements SeekerMotor {
         }
     }
 
+    /** Lands and levels out, then dives again if no target came near enough to set off its countdown. */
     private void surfaced(SeekerBomb bomb) {
-        fall = bomb.onGround() ? 0.0 : fall - GRAVITY;
-        bomb.move(MoverType.SELF, new Vec3(0.0, fall, 0.0));
+        fall = bomb.fall(fall);
         bomb.levelOut(LEVELING);
         if (--timer <= 0) {
             phase = Phase.DIVE;
         }
     }
 
-    /** The height a mob would stand at in this column: on top of the highest solid block, under any water. */
+    /**
+     * The height a mob would stand at in this column: on top of the highest solid block, under any water and any
+     * canopy, so it tunnels under the woods rather than through the treetops.
+     */
     private static double surfaceY(ServerLevel level, double x, double z) {
-        return level.getHeight(Heightmap.Types.OCEAN_FLOOR, Mth.floor(x), Mth.floor(z));
+        int blockX = Mth.floor(x);
+        int blockZ = Mth.floor(z);
+        return Math.min(level.getHeight(Heightmap.Types.OCEAN_FLOOR, blockX, blockZ),
+            level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, blockX, blockZ));
+    }
+
+    /** How high it comes up under its target: to the surface, or lower to the target's own feet, in a house or a cave. */
+    private static double emergeY(SeekerBomb bomb, ServerLevel level) {
+        double surface = surfaceY(level, bomb.getX(), bomb.getZ());
+        LivingEntity target = bomb.target();
+        return target != null ? Math.min(surface, target.getY()) : surface;
     }
 
     /** Bits of whatever it is digging through, thrown up from the surface above it. */
@@ -176,6 +207,7 @@ public final class BurrowMotor implements SeekerMotor {
             count, spread, 0.05, spread, 0.1);
     }
 
+    /** The break sound of whatever it is digging through, low and a little varied. */
     private static void rumble(SeekerBomb bomb, ServerLevel level, float volume) {
         BlockState ground = groundAbove(bomb, level);
         if (!ground.isAir()) {
@@ -184,6 +216,7 @@ public final class BurrowMotor implements SeekerMotor {
         }
     }
 
+    /** The top block of the ground above it, which its debris and rumble are made of. */
     private static BlockState groundAbove(SeekerBomb bomb, ServerLevel level) {
         int surface = (int) surfaceY(level, bomb.getX(), bomb.getZ());
         return level.getBlockState(BlockPos.containing(bomb.getX(), surface - 1, bomb.getZ()));
