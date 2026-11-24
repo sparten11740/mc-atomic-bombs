@@ -1,6 +1,14 @@
 package dev.atomicbombs.network;
 
 import dev.atomicbombs.platform.Payloads;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 /** Registers every payload with the loader's networking. */
 public final class ModNetwork {
@@ -9,50 +17,45 @@ public final class ModNetwork {
      * checks it; Fabric API's networking has no protocol version.
      */
     public static final String PROTOCOL = "6";
-
     /**
-     * What the client does with the blast packets the server sends. The client entry point installs the real one;
-     * a dedicated server keeps this no-op, so nothing here ever refers to a client class.
+     * What the client does with each kind of packet the server sends. The client entry point fills it in; a dedicated
+     * server leaves it empty, so nothing here refers to a client class, and a packet nobody handles is ignored.
      */
-    public interface ClientHandler {
-        default void blastEffects(BlastEffectsPayload payload) {
-        }
-
-        default void blastFog(BlastFogPayload payload) {
-        }
-
-        default void blastGloom(BlastGloomPayload payload) {
-        }
-
-        default void nuclearWinter(NuclearWinterPayload payload) {
-        }
-
-        default void skyPlume(SkyPlumePayload payload) {
-        }
-
-        default void shockFront(ShockFrontPayload payload) {
-        }
-    }
-
-    private static ClientHandler client = new ClientHandler() {
-    };
+    private static final Map<CustomPacketPayload.Type<?>, List<Consumer<?>>> CLIENT_HANDLERS = new HashMap<>();
 
     private ModNetwork() {
     }
 
-    public static void setClientHandler(ClientHandler handler) {
-        client = handler;
+    /** Has the client run a handler for every packet of a kind; several may take the same kind, in the order given. */
+    public static <T extends CustomPacketPayload> void onClient(CustomPacketPayload.Type<T> type, Consumer<T> handler) {
+        CLIENT_HANDLERS.computeIfAbsent(type, ignored -> new ArrayList<>()).add(handler);
     }
 
+    /** Registers the payloads with the loader, called once at startup on both sides. */
     public static void register(Payloads payloads) {
-        payloads.toClient(BlastEffectsPayload.TYPE, BlastEffectsPayload.STREAM_CODEC, payload -> client.blastEffects(payload));
-        payloads.toClient(BlastFogPayload.TYPE, BlastFogPayload.STREAM_CODEC, payload -> client.blastFog(payload));
-        payloads.toClient(BlastGloomPayload.TYPE, BlastGloomPayload.STREAM_CODEC, payload -> client.blastGloom(payload));
-        payloads.toClient(NuclearWinterPayload.TYPE, NuclearWinterPayload.STREAM_CODEC, payload -> client.nuclearWinter(payload));
-        payloads.toClient(SkyPlumePayload.TYPE, SkyPlumePayload.STREAM_CODEC, payload -> client.skyPlume(payload));
-        payloads.toClient(ShockFrontPayload.TYPE, ShockFrontPayload.STREAM_CODEC, payload -> client.shockFront(payload));
+        toClient(payloads, BlastEffectsPayload.TYPE, BlastEffectsPayload.STREAM_CODEC);
+        toClient(payloads, BlastFogPayload.TYPE, BlastFogPayload.STREAM_CODEC);
+        toClient(payloads, BlastGloomPayload.TYPE, BlastGloomPayload.STREAM_CODEC);
+        toClient(payloads, NuclearWinterPayload.TYPE, NuclearWinterPayload.STREAM_CODEC);
+        toClient(payloads, SkyPlumePayload.TYPE, SkyPlumePayload.STREAM_CODEC);
+        toClient(payloads, ShockFrontPayload.TYPE, ShockFrontPayload.STREAM_CODEC);
         payloads.toServer(CreativeNukePayload.TYPE, CreativeNukePayload.STREAM_CODEC, CreativeNukePayload::handle);
         payloads.toServer(SeekerPanelPayload.TYPE, SeekerPanelPayload.STREAM_CODEC, SeekerPanelPayload::handle);
         payloads.toServer(SundialPanelPayload.TYPE, SundialPanelPayload.STREAM_CODEC, SundialPanelPayload::handle);
+    }
+
+    /** Registers a packet for the client, handing each one received to whatever {@link #onClient} installed. */
+    private static <T extends CustomPacketPayload> void toClient(
+        Payloads payloads, CustomPacketPayload.Type<T> type, StreamCodec<? super RegistryFriendlyByteBuf, T> codec
+    ) {
+        payloads.toClient(type, codec, payload -> dispatch(type, payload));
+    }
+
+    /** Runs every handler installed for a packet's kind, in the order given. */
+    @SuppressWarnings("unchecked")
+    private static <T extends CustomPacketPayload> void dispatch(CustomPacketPayload.Type<T> type, T payload) {
+        for (Consumer<?> handler : CLIENT_HANDLERS.getOrDefault(type, List.of())) {
+            ((Consumer<T>) handler).accept(payload);
+        }
     }
 }

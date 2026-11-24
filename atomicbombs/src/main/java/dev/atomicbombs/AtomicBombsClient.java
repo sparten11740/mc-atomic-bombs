@@ -80,39 +80,14 @@ public final class AtomicBombsClient {
         SeekerBlock.setPanelOpener(CreativeNukeClient::openSeekerPanel);
         SundialBlock.setPanelOpener(CreativeNukeClient::openSundialPanel);
         SundialBlock.setClientTicker(SundialCountdownClient::onSundialTick);
-        ModNetwork.setClientHandler(new ModNetwork.ClientHandler() {
-            @Override
-            public void blastEffects(BlastEffectsPayload payload) {
-                BlastEffectsClient.receive(payload);
-                SundialQuakeClient.receive(payload);
-            }
-
-            @Override
-            public void blastFog(BlastFogPayload payload) {
-                BlastFogClient.receive(payload);
-            }
-
-            @Override
-            public void blastGloom(BlastGloomPayload payload) {
-                BlastGloomClient.receive(payload);
-            }
-
-            @Override
-            public void nuclearWinter(NuclearWinterPayload payload) {
-                NuclearWinterClient.receive(payload);
-            }
-
-            @Override
-            public void skyPlume(SkyPlumePayload payload) {
-                SkyPlumeClient.receive(payload);
-                FireballClient.receive(payload);
-            }
-
-            @Override
-            public void shockFront(ShockFrontPayload payload) {
-                ShockFrontClient.receive(payload);
-            }
-        });
+        ModNetwork.onClient(BlastEffectsPayload.TYPE, BlastEffectsClient::receive);
+        ModNetwork.onClient(BlastEffectsPayload.TYPE, SundialQuakeClient::receive);
+        ModNetwork.onClient(BlastFogPayload.TYPE, BlastFogClient::receive);
+        ModNetwork.onClient(BlastGloomPayload.TYPE, BlastGloomClient::receive);
+        ModNetwork.onClient(NuclearWinterPayload.TYPE, NuclearWinterClient::receive);
+        ModNetwork.onClient(SkyPlumePayload.TYPE, SkyPlumeClient::receive);
+        ModNetwork.onClient(SkyPlumePayload.TYPE, FireballClient::receive);
+        ModNetwork.onClient(ShockFrontPayload.TYPE, ShockFrontClient::receive);
         if (Platform.isModLoaded(BlockpilotCommands.MOD_ID)) {
             registerBlockpilotCommands();
         }
