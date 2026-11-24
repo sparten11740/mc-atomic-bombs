@@ -72,7 +72,8 @@ public final class BlastDebris {
                 }
                 int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING, probe.getX(), probe.getZ());
                 BlockPos pos = new BlockPos(probe.getX(), surface - 1, probe.getZ());
-                if (Math.abs(pos.getY() - center.y) > 24 || pos.getY() <= WorldBounds.minY(level)) {
+                // Whatever the ground's height there: a blast on a hilltop throws the hill.
+                if (pos.getY() <= WorldBounds.minY(level)) {
                     continue;
                 }
                 BlockState state = level.getBlockState(pos);
