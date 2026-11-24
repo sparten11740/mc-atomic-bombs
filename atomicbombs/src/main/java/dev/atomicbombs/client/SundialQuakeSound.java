@@ -18,10 +18,14 @@ import net.minecraft.util.RandomSource;
 final class SundialQuakeSound extends AbstractTickableSoundInstance {
     /** How loud the ground gets right under the blast. */
     private static final float MAX_VOLUME = 1.0F;
+    /** The level the quake shakes; the sound stops if the player leaves it. */
     private final ClientLevel level;
+    /** Client time the quake reached the player. */
     private final long started;
+    /** 0..1: how hard the quake shakes the player, as the shake payload said. */
     private final float intensity;
 
+    /** A quake of an intensity reaching the player in a level now. */
     SundialQuakeSound(ClientLevel level, float intensity) {
         super(ModSounds.SUNDIAL_QUAKE.get(), SoundSource.BLOCKS, RandomSource.create());
         this.level = level;
@@ -34,6 +38,7 @@ final class SundialQuakeSound extends AbstractTickableSoundInstance {
         this.volume = volumeAt(0);
     }
 
+    /** How hard this quake shakes the player, to tell a stronger arrival from a weaker one. */
     float intensity() {
         return intensity;
     }
@@ -43,6 +48,7 @@ final class SundialQuakeSound extends AbstractTickableSoundInstance {
         stop();
     }
 
+    /** Follows the shake's envelope, and stops when the shake is over or the player has left the level. */
     @Override
     public void tick() {
         long elapsed = ClientClock.ticks(level) - started;

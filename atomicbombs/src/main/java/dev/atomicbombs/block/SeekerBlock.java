@@ -42,6 +42,7 @@ public final class SeekerBlock extends HorizontalDirectionalBlock implements Bom
     public static final MapCodec<SeekerBlock> CODEC = simpleCodec(SeekerBlock::new);
     /** What it hunts, as a SeekerTarget mask: 1 players, 2 mobs. */
     public static final IntegerProperty TARGET = IntegerProperty.create("targets", 0, 3);
+    /** How it gets to its target once armed; the burrower is drawn with its drill. */
     public static final EnumProperty<SeekerMode> MODE = EnumProperty.create("mode", SeekerMode.class);
     /**
      * Whether it is drawn on its cradle. A placed seeker always is; the live seeker's renderer uses the
@@ -51,12 +52,15 @@ public final class SeekerBlock extends HorizontalDirectionalBlock implements Bom
     /** Whether it blows wherever it is a minute after arming, or hunts until it finds a target. */
     public static final BooleanProperty SELF_DESTRUCT = BooleanProperty.create("self_destruct");
 
+    /** The torpedo and cradle lying along the z axis, half a block high. */
     private static final VoxelShape NORTH_SOUTH = Block.box(4, 0, 0, 12, 8, 16);
+    /** The same lying along the x axis. */
     private static final VoxelShape EAST_WEST = Block.box(0, 0, 4, 16, 8, 12);
 
     /** How much further than a player's reach the seeker may be when its panel's request arrives: none, it is one block. */
     public static final double PANEL_REACH = 1.0;
 
+    /** A seeker with the given block properties: a bouncer on its cradle with nothing to hunt, self-destructing. */
     public SeekerBlock(BlockBehaviour.Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(TARGET, 0)
@@ -86,6 +90,19 @@ public final class SeekerBlock extends HorizontalDirectionalBlock implements Bom
             BombPanels.open(this, pos);
         }
         return Interactions.success(level);
+    }
+
+    /** Applies a request from the control panel; called on the server after validation. */
+    public void applyPanelRequest(
+        ServerLevel level, BlockPos pos, BlockState state, SeekerTarget target, SeekerMode mode, boolean selfDestruct, boolean arm
+    ) {
+        BlockState updated = state.setValue(TARGET, target.mask()).setValue(MODE, mode).setValue(SELF_DESTRUCT, selfDestruct);
+        if (updated != state) {
+            level.setBlock(pos, updated, Block.UPDATE_ALL);
+        }
+        if (arm && !target.isNone()) {
+            SeekerBomb.activate(level, pos, updated.getValue(FACING), target, mode, selfDestruct);
+        }
     }
 
     /** A single block, so its own anchor. */
@@ -169,19 +186,6 @@ public final class SeekerBlock extends HorizontalDirectionalBlock implements Bom
         if (state.is(this)) {
             fields.accept("target", new SeekerTarget(state.getValue(TARGET)).name());
             fields.accept("mode", state.getValue(MODE).getSerializedName());
-        }
-    }
-
-    /** Applies a request from the control panel; called on the server after validation. */
-    public void applyPanelRequest(
-        ServerLevel level, BlockPos pos, BlockState state, SeekerTarget target, SeekerMode mode, boolean selfDestruct, boolean arm
-    ) {
-        BlockState updated = state.setValue(TARGET, target.mask()).setValue(MODE, mode).setValue(SELF_DESTRUCT, selfDestruct);
-        if (updated != state) {
-            level.setBlock(pos, updated, Block.UPDATE_ALL);
-        }
-        if (arm && !target.isNone()) {
-            SeekerBomb.activate(level, pos, updated.getValue(FACING), target, mode, selfDestruct);
         }
     }
 

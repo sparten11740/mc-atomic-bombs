@@ -23,13 +23,16 @@ import net.minecraft.world.level.Level;
  * Armour does not help (the damage type bypasses it); distance does.
  */
 public final class RadiationEffect extends MobEffect {
+    /** The radiation damage type, which bypasses armour (see its tags in the data pack). */
     private static final ResourceKey<DamageType> DAMAGE_TYPE =
         ResourceKey.create(Registries.DAMAGE_TYPE, AtomicBombs.id("radiation"));
 
+    /** A harmful effect in the panels' toxic green. */
     public RadiationEffect() {
         super(MobEffectCategory.HARMFUL, 0x7CFF3A);
     }
 
+    /** Hunger at every level, and damage from level II on; creative players only see the effect. */
     @Override
     //? if >=1.21.2 {
     /*public boolean applyEffectTick(ServerLevel level, LivingEntity entity, int amplifier) {
@@ -56,11 +59,13 @@ public final class RadiationEffect extends MobEffect {
         return true;
     }
 
+    /** Every tick: the effect times its own damage by the entity's age. */
     @Override
     public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
         return true;
     }
 
+    /** Radiation damage, from nothing and no one: the fallout did it. */
     private static DamageSource damageSource(Level level) {
         //? if >=1.21.2 {
         /*return new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(DAMAGE_TYPE));

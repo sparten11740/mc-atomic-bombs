@@ -24,9 +24,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * The creative Fat Man: same bomb, pink and black, with a control panel where the lever used to be. The panel
- * opens a screen that edits the detonation settings and launches or aborts the countdown. Everything else
- * (redstone, fire, flint and steel, TNT) still arms it like the regular bomb.
+ * The creative Fat Man: same bomb, pink and black, with a control panel in place of the lever. The panel
+ * opens a screen that edits the detonation settings and launches or aborts the countdown. Everything else works as
+ * on the regular bomb: redstone, fire and flint and steel arm it, and TNT or another blast sets it off at once.
  */
 public final class CreativeNukeBlock extends NukeBlock implements EntityBlock {
     // 26.3 does away with block codecs.
@@ -36,6 +36,7 @@ public final class CreativeNukeBlock extends NukeBlock implements EntityBlock {
     /** How much further than a player's reach the anchor may be: the panel is on the tail, a block or two from it. */
     public static final double PANEL_REACH = 3.0;
 
+    /** A creative bomb with the given block properties. */
     public CreativeNukeBlock(BlockBehaviour.Properties properties) {
         super(properties);
     }
@@ -47,13 +48,14 @@ public final class CreativeNukeBlock extends NukeBlock implements EntityBlock {
     }
     //?}
 
-
+    /** Only the anchor holds the panel's settings and the countdown. */
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return isAnchor(state) ? new CreativeNukeBlockEntity(pos, state) : null;
     }
 
+    /** The anchor's block entity, or null if it is not there (the bomb is being taken apart). */
     @Nullable
     private static CreativeNukeBlockEntity entity(Level level, BlockPos anchor) {
         return level.getBlockEntity(anchor) instanceof CreativeNukeBlockEntity entity ? entity : null;
@@ -71,12 +73,14 @@ public final class CreativeNukeBlock extends NukeBlock implements EntityBlock {
         return entity != null ? entity.getSettings() : NukeSettings.DEFAULT;
     }
 
+    /** The real count from the block entity, which can run past the ten seconds the display shows. */
     @Override
     public int remainingSeconds(Level level, BlockPos anchor, BlockState anchorState) {
         CreativeNukeBlockEntity entity = entity(level, anchor);
         return entity != null ? entity.getRemainingSeconds() : super.remainingSeconds(level, anchor, anchorState);
     }
 
+    /** Keeps the real count in the block entity and mirrors what the display can show in FUSE. */
     @Override
     protected void setRemainingSeconds(Level level, BlockPos anchor, Direction facing, int seconds) {
         super.setRemainingSeconds(level, anchor, facing, seconds);

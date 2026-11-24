@@ -17,7 +17,9 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 
+/** The mod's bombs as blocks, each with its item, listed in the Redstone Blocks creative tab. */
 public final class ModBlocks {
+    /** The Fat Man, the survival bomb. */
     public static final Registered<Block, NukeBlock> NUKE = block("nuke", NukeBlock::new, BlockBehaviour.Properties.of()
         .mapColor(MapColor.COLOR_YELLOW)
         .strength(4.0F, 1200.0F)
@@ -25,6 +27,7 @@ public final class ModBlocks {
         .noOcclusion()
         // A piston moving one part would tear the 16-block assembly apart.
         .pushReaction(PushReaction.BLOCK));
+    /** The Fat Man's item. */
     public static final Registered<Item, BlockItem> NUKE_ITEM = blockItem("nuke", NUKE);
 
     /** Pink-and-black creative variant with a control panel for yield, fuse and the rest. */
@@ -35,6 +38,7 @@ public final class ModBlocks {
             .sound(SoundType.METAL)
             .noOcclusion()
             .pushReaction(PushReaction.BLOCK));
+    /** The creative Fat Man's item. */
     public static final Registered<Item, BlockItem> CREATIVE_NUKE_ITEM = blockItem("creative_nuke", CREATIVE_NUKE);
 
     /** The small torpedo that, once armed, hops or burrows after players or mobs; see SeekerBlock. */
@@ -44,6 +48,7 @@ public final class ModBlocks {
             .strength(2.0F, 1200.0F)
             .sound(SoundType.METAL)
             .noOcclusion());
+    /** The seeker's item, which a defused seeker also hands back. */
     public static final Registered<Item, BlockItem> NUKE_SEEKER_ITEM = blockItem("nuke_seeker", NUKE_SEEKER);
 
     /**
@@ -56,6 +61,7 @@ public final class ModBlocks {
         .sound(SoundType.NETHERITE_BLOCK)
         .noOcclusion()
         .pushReaction(PushReaction.BLOCK));
+    /** Sundial's item. */
     public static final Registered<Item, BlockItem> SUNDIAL_ITEM = blockItem("sundial", SUNDIAL);
 
     private ModBlocks() {
@@ -82,6 +88,7 @@ public final class ModBlocks {
         });
     }
 
+    /** Lists the bombs in the creative tab; loading the class for it registers everything above. */
     public static void register() {
         Platform.addToCreativeTab(CreativeModeTabs.REDSTONE_BLOCKS, NUKE_ITEM);
         Platform.addToCreativeTab(CreativeModeTabs.REDSTONE_BLOCKS, CREATIVE_NUKE_ITEM);

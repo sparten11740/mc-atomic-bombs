@@ -13,6 +13,7 @@ import net.mehvahdjukaar.supplementaries.common.block.fire_behaviors.SimpleProje
  * names its types.
  */
 public final class SupplementariesCompat {
+    /** Supplementaries' mod id, to check whether it is installed. */
     public static final String MOD_ID = "supplementaries";
     /** Launch speed relative to the cannon's power; its own cannonball uses 0.9, a bomb is a little slower. */
     private static final float LAUNCH_SPEED = 0.8F;
@@ -20,6 +21,7 @@ public final class SupplementariesCompat {
     private SupplementariesCompat() {
     }
 
+    /** Teaches the cannon to fire both Fat Man items; Supplementaries calls this through the loader's hook. */
     public static void registerFireBehaviors(IFireItemBehaviorRegistry registry) {
         // The behaviour aims and previews the arc by simulating the projectile, then fires a copy carrying the item.
         SimpleProjectileBehavior<FlyingNuke> behavior = new SimpleProjectileBehavior<>(ModEntities.FLYING_NUKE.get(), LAUNCH_SPEED);

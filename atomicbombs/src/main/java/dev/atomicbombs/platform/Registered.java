@@ -8,5 +8,6 @@ import net.minecraft.core.Holder;
  * registry holder (sounds, mob effects). Neither is readable before registration is over.
  */
 public interface Registered<R, T extends R> extends Supplier<T> {
+    /** The registry holder for the object, for game methods that take one. */
     Holder<R> holder();
 }

@@ -27,6 +27,7 @@ public final class ModItems {
         });
     }
 
+    /** Lists the items in the creative tab; loading the class for it registers everything above. */
     public static void register() {
         Platform.addToCreativeTab(CreativeModeTabs.INGREDIENTS, PLUTONIUM_CORE);
     }

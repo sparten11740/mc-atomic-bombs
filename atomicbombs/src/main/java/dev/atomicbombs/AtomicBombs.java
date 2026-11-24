@@ -40,6 +40,7 @@ public final class AtomicBombs {
         return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
     }
 
+    /** Registers the mod's game objects; the loader's entry point calls this once, after installing the platform. */
     public static void init() {
         ModBlocks.register();
         ModItems.register();
@@ -53,10 +54,11 @@ public final class AtomicBombs {
 
     /** A chunk has loaded on the server: a crater that had to leave it for later, and Sundial's ruin, reach it now. */
     public static void onChunkLoad(ServerLevel level, LevelChunk chunk) {
-        WorldRuin.onChunkLoad(level, chunk.getPos());
         CraterDestruction.onChunkLoad(level, chunk.getPos());
+        WorldRuin.onChunkLoad(level, chunk.getPos());
     }
 
+    /** A server level has loaded: blast work saved with it picks up where it stopped. */
     public static void onLevelLoad(ServerLevel level) {
         BlastSavedData.onLevelLoad(level);
     }
@@ -67,6 +69,7 @@ public final class AtomicBombs {
         FalloutGeiger.onLevelTick(level);
     }
 
+    /** A server level is unloading: its running tasks are dropped so they do not hold on to it. */
     public static void onLevelUnload(ServerLevel level) {
         LevelTasks.onLevelUnload(level);
     }
@@ -76,14 +79,17 @@ public final class AtomicBombs {
         TntIgnition.onDetonate(level, explosion);
     }
 
+    /** A player has died: their fallout dose ends with them. */
     public static void onPlayerDeath(ServerPlayer player) {
         FalloutGeiger.onPlayerDeath(player);
     }
 
+    /** A player has left the server: their fallout dose is forgotten. */
     public static void onPlayerLoggedOut(ServerPlayer player) {
         FalloutGeiger.onPlayerLoggedOut(player);
     }
 
+    /** The server has stopped: state kept in static fields is cleared so it does not carry into the next world. */
     public static void onServerStopped() {
         FalloutGeiger.onServerStopped();
         NuclearWinter.onServerStopped();

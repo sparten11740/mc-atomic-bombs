@@ -21,6 +21,7 @@ public class FlyingNuke extends ThrowableItemProjectile {
     /** A bomb falls faster than a snowball (0.03), which keeps the cannon's arcs believable. */
     private static final double GRAVITY = 0.05;
 
+    /** The entity as the game creates it, the cannon included. */
     public FlyingNuke(EntityType<? extends FlyingNuke> type, Level level) {
         super(type, level);
     }

@@ -48,11 +48,17 @@ public final class SundialBlock extends HorizontalDirectionalBlock implements En
     // 26.3 does away with block codecs.
     //? if <26.3
     public static final MapCodec<SundialBlock> CODEC = simpleCodec(SundialBlock::new);
+    /** The bomb's length in blocks, along its facing. */
     public static final int SEGMENTS = 8;
+    /** The bomb's width in blocks. */
     public static final int COLUMNS = 8;
+    /** The bomb's height in blocks. */
     public static final int LAYERS = 9;
+    /** How far forward along the facing a block is from the anchor. */
     public static final IntegerProperty SEGMENT = IntegerProperty.create("segment", 0, SEGMENTS - 1);
+    /** How far to the right of the anchor a block is. */
     public static final IntegerProperty COLUMN = IntegerProperty.create("column", 0, COLUMNS - 1);
+    /** How far above the anchor a block is. */
     public static final IntegerProperty LAYER = IntegerProperty.create("layer", 0, LAYERS - 1);
     /** The sphere's centre above the ground, in blocks (76 px in tools/sundial.bbmodel). */
     private static final double SPHERE_CENTER_HEIGHT = 4.75;
@@ -62,6 +68,7 @@ public final class SundialBlock extends HorizontalDirectionalBlock implements En
     /** Runs every client tick for each loaded anchor: the last seconds of the countdown; installed by the client. */
     private static Consumer<SundialBlockEntity> clientTicker = entity -> {};
 
+    /** A Sundial with the given block properties, its default state the anchor facing north. */
     public SundialBlock(BlockBehaviour.Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any()
@@ -71,6 +78,7 @@ public final class SundialBlock extends HorizontalDirectionalBlock implements En
             .setValue(LAYER, 0));
     }
 
+    /** Installs the client's per-tick handler for anchors; the block cannot name client classes itself. */
     public static void setClientTicker(Consumer<SundialBlockEntity> ticker) {
         clientTicker = ticker;
     }
@@ -82,6 +90,7 @@ public final class SundialBlock extends HorizontalDirectionalBlock implements En
     }
     //?}
 
+    /** Every block is invisible: SundialRenderer draws the whole bomb at the anchor. */
     @Override
     protected RenderShape getRenderShape(BlockState state) {
         return RenderShape.INVISIBLE;
@@ -138,6 +147,7 @@ public final class SundialBlock extends HorizontalDirectionalBlock implements En
         }
     }
 
+    /** Whether a state of a Sundial block is the anchor, the back left block at the foot. */
     public static boolean isAnchor(BlockState state) {
         return state.getValue(SEGMENT) == 0 && state.getValue(COLUMN) == 0 && state.getValue(LAYER) == 0;
     }
@@ -187,6 +197,7 @@ public final class SundialBlock extends HorizontalDirectionalBlock implements En
         }
     }
 
+    /** Where the anchor of the bomb a Sundial block belongs to is, worked out from that block's part. */
     public static BlockPos anchorPos(BlockPos pos, BlockState state) {
         Direction facing = state.getValue(FACING);
         return pos.below(state.getValue(LAYER))
@@ -214,6 +225,7 @@ public final class SundialBlock extends HorizontalDirectionalBlock implements En
         return defaultBlockState().setValue(FACING, facing);
     }
 
+    /** Builds the rest of the bomb round the placed anchor, and tells the anchor whether redstone already powers it. */
     @Override
     public void setPlacedBy(Level level, BlockPos anchor, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         Direction facing = state.getValue(FACING);
@@ -267,6 +279,7 @@ public final class SundialBlock extends HorizontalDirectionalBlock implements En
         }
     }
 
+    /** Whether a redstone signal reaches any of the bomb's blocks; a search of all 576. */
     private static boolean anyPartHasSignal(Level level, BlockPos anchor, Direction facing) {
         for (Part part : Part.ALL) {
             if (level.hasNeighborSignal(part.at(anchor, facing))) {
@@ -276,12 +289,14 @@ public final class SundialBlock extends HorizontalDirectionalBlock implements En
         return false;
     }
 
+    /** Only the anchor holds the countdown. */
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return isAnchor(state) ? new SundialBlockEntity(pos, state) : null;
     }
 
+    /** Ticks the anchor's countdown on the server, and the client's ticker on the client. */
     @Nullable
     @Override
     @SuppressWarnings("unchecked")

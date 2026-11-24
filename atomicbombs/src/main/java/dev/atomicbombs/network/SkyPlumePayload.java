@@ -14,7 +14,9 @@ import net.minecraft.world.phys.Vec3;
  * cloud that towers over the whole dimension.
  */
 public record SkyPlumePayload(double x, double y, double z, float yield, boolean sundial) implements CustomPacketPayload {
+    /** The packet's id on the wire. */
     public static final Type<SkyPlumePayload> TYPE = new Type<>(AtomicBombs.id("sky_plume"));
+    /** Writes and reads the packet's fields. */
     public static final StreamCodec<RegistryFriendlyByteBuf, SkyPlumePayload> STREAM_CODEC = StreamCodec.composite(
         ByteBufCodecs.DOUBLE, SkyPlumePayload::x,
         ByteBufCodecs.DOUBLE, SkyPlumePayload::y,
@@ -24,6 +26,7 @@ public record SkyPlumePayload(double x, double y, double z, float yield, boolean
         SkyPlumePayload::new
     );
 
+    /** The plume for a blast at that point with those settings. */
     public static SkyPlumePayload of(Vec3 center, NukeSettings settings) {
         return new SkyPlumePayload(center.x, center.y, center.z, (float) settings.yield(), settings.sundialClass());
     }

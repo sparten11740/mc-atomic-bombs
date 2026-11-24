@@ -15,6 +15,7 @@ public final class Nbt {
     private Nbt() {
     }
 
+    /** The int under the key, or 0. */
     public static int getInt(CompoundTag tag, String key) {
         //? if >=1.21.5 {
         /*return tag.getIntOr(key, 0);
@@ -23,6 +24,7 @@ public final class Nbt {
         //?}
     }
 
+    /** The long under the key, or 0. */
     public static long getLong(CompoundTag tag, String key) {
         //? if >=1.21.5 {
         /*return tag.getLongOr(key, 0L);
@@ -31,6 +33,7 @@ public final class Nbt {
         //?}
     }
 
+    /** The double under the key, or 0. */
     public static double getDouble(CompoundTag tag, String key) {
         //? if >=1.21.5 {
         /*return tag.getDoubleOr(key, 0.0);
@@ -39,6 +42,7 @@ public final class Nbt {
         //?}
     }
 
+    /** The boolean under the key, or false. */
     public static boolean getBoolean(CompoundTag tag, String key) {
         //? if >=1.21.5 {
         /*return tag.getBooleanOr(key, false);
@@ -47,6 +51,7 @@ public final class Nbt {
         //?}
     }
 
+    /** The compound under the key, or an empty one. */
     public static CompoundTag getCompound(CompoundTag tag, String key) {
         //? if >=1.21.5 {
         /*return tag.getCompoundOrEmpty(key);
@@ -55,6 +60,7 @@ public final class Nbt {
         //?}
     }
 
+    /** The long array under the key, or an empty one. */
     public static long[] getLongArray(CompoundTag tag, String key) {
         //? if >=1.21.5 {
         /*return tag.getLongArray(key).orElse(new long[0]);

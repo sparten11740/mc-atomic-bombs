@@ -26,31 +26,41 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class Platform {
     /** The loader-specific half; see NeoForgePlatform and FabricPlatform. */
     public interface Services {
+        /** See {@link Platform#isModLoaded}. */
         boolean isModLoaded(String modId);
 
+        /** See {@link Platform#configDir}. */
         Path configDir();
 
+        /** See {@link Platform#registerKeyed}. */
         <R, T extends R> Registered<R, T> register(
             ResourceKey<? extends Registry<R>> registry, String name, Function<ResourceKey<R>, T> factory);
 
+        /** See {@link Platform#addToCreativeTab}. */
         void addToCreativeTab(ResourceKey<CreativeModeTab> tab, Supplier<? extends ItemLike> item);
 
+        /** See {@link Platform#sendToPlayer}. */
         void sendToPlayer(ServerPlayer player, CustomPacketPayload payload);
 
+        /** See {@link Platform#isFlammable}. */
         boolean isFlammable(BlockState state, ServerLevel level, BlockPos pos, Direction face);
 
+        /** See {@link Platform#blockEntityType}. */
         <T extends BlockEntity> BlockEntityType<T> blockEntityType(BiFunction<BlockPos, BlockState, T> factory, Block block);
     }
 
+    /** The loader's half, once installed. */
     private static Services services;
 
     private Platform() {
     }
 
+    /** Installs the loader's half; the loader's entry point calls this before anything else. */
     public static void install(Services implementation) {
         services = implementation;
     }
 
+    /** The loader's half; failing loudly if the entry point has not installed it yet. */
     private static Services services() {
         if (services == null) {
             throw new IllegalStateException("No platform installed; the loader's entry point has to install one first");
@@ -58,10 +68,12 @@ public final class Platform {
         return services;
     }
 
+    /** Whether another mod with that id is present, for optional compatibility code. */
     public static boolean isModLoaded(String modId) {
         return services().isModLoaded(modId);
     }
 
+    /** The folder the game keeps mod config files in. */
     public static Path configDir() {
         return services().configDir();
     }
@@ -86,6 +98,7 @@ public final class Platform {
         services().addToCreativeTab(tab, item);
     }
 
+    /** Sends a packet to one player's client. */
     public static void sendToPlayer(ServerPlayer player, CustomPacketPayload payload) {
         services().sendToPlayer(player, payload);
     }

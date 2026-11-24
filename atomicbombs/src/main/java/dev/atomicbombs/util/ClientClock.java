@@ -7,6 +7,7 @@ import net.minecraft.world.level.Level;
  * rewinds the client's clock.
  */
 public final class ClientClock {
+    /** The clock, following whichever level the client is in. */
     private static final ForwardTime TIME = new ForwardTime();
 
     private ClientClock() {

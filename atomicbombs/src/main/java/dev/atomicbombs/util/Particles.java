@@ -25,6 +25,10 @@ public final class Particles {
         //?}
     }
 
+    /**
+     * The packet {@link #sendFar} would send, built once so a caller sending many particles to many players can bundle
+     * them per player. Note the argument order differs from sendFar's: speed and count come last.
+     */
     public static ClientboundLevelParticlesPacket farPacket(
         ParticleOptions type, double x, double y, double z, float xd, float yd, float zd, float speed, int count
     ) {

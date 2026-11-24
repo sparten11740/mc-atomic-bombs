@@ -79,16 +79,16 @@ public final class FireballClient {
     private FireballClient() {
     }
 
-    /**
-     * One blast's fire round the player: where ground zero is, when it started, for how long, how fierce, and how much
-     * of it is there from the start (what a fire it took over from was still showing, so the fog does not blink open).
-     */
     /** A class of blast's fire: how far out from ground zero a yield's fire reaches, and how long it burns. */
     private record Kind(DoubleUnaryOperator reach, int ticks) {
         static final Kind NUKE = new Kind(MushroomCloud::fireballRadius, NUKE_TICKS);
         static final Kind SUNDIAL = new Kind(yield -> SUNDIAL_REACH, SUNDIAL_TICKS);
     }
 
+    /**
+     * One blast's fire round the player: where ground zero is, when it started, for how long, how fierce, and how much
+     * of it is there from the start (what a fire it took over from was still showing, so the fog does not blink open).
+     */
     private record Fire(Vec3 center, long started, int ticks, float strength, float head) {
         /** 0..1 through the fire's life at a time, past 1 once it is over. */
         double progress(double now) {

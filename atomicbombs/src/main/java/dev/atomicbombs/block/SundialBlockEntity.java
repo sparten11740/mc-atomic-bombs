@@ -29,11 +29,12 @@ import net.minecraft.world.level.storage.ValueOutput;
  * the whole countdown.
  */
 public final class SundialBlockEntity extends BlockEntity {
-    /**
-     * How long the countdown can be set to run, in seconds, from the panel. A minute unless asked for less: long enough
-     * to watch it wind up, and to think better of it.
-     */
+    /** The shortest countdown the panel can set, in seconds. */
     public static final int MIN_COUNTDOWN_SECONDS = 10;
+    /**
+     * The longest countdown, and the one a new Sundial is set to: a minute is long enough to watch it wind up, and to
+     * think better of it.
+     */
     public static final int MAX_COUNTDOWN_SECONDS = 60;
     /** The Fat Man's ten-second siren at Sundial's lower pitch; it starts again each time it ends. */
     private static final int SIREN_PERIOD_TICKS = 235;
@@ -54,10 +55,12 @@ public final class SundialBlockEntity extends BlockEntity {
     /** Whether any block of the bomb had a redstone signal when last told; only a signal arriving arms it. */
     private boolean powered;
 
+    /** The countdown for the anchor at pos, safe and set to the longest. */
     public SundialBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.SUNDIAL.get(), pos, state);
     }
 
+    /** Whether the countdown is running. */
     public boolean isArmed() {
         return detonatesAt > 0;
     }
@@ -82,6 +85,7 @@ public final class SundialBlockEntity extends BlockEntity {
         return isArmed() ? Math.max(0, detonatesAt - gameTime) : 0;
     }
 
+    /** How long the countdown runs once armed, in seconds, as the panel shows it. */
     public int countdownSeconds() {
         return countdownSeconds;
     }
@@ -103,6 +107,7 @@ public final class SundialBlockEntity extends BlockEntity {
         }
     }
 
+    /** Starts the countdown, unless it is running or the bomb has gone off. */
     public void arm(ServerLevel level) {
         if (isArmed() || hasFired()) {
             return;
@@ -125,6 +130,7 @@ public final class SundialBlockEntity extends BlockEntity {
         }
     }
 
+    /** Stops the countdown, if it is running. */
     public void disarm(ServerLevel level) {
         if (!isArmed()) {
             return;
@@ -134,6 +140,7 @@ public final class SundialBlockEntity extends BlockEntity {
         SIREN.stop(level, sirenAt());
     }
 
+    /** Counts down, renews the chunk ticket, replays the siren and sends the animals running; then the blast. */
     void serverTick(ServerLevel level) {
         if (hasFired()) {
             if (level.getGameTime() >= firedAt + SundialDetonation.SECONDARY_DELAY_TICKS) {
@@ -169,6 +176,7 @@ public final class SundialBlockEntity extends BlockEntity {
         return BlockPos.containing(center());
     }
 
+    /** The countdown has run out: Gnomon goes off, and the bomb stands until Sundial follows. */
     private void detonate(ServerLevel level) {
         detonatesAt = 0;
         SIREN.stop(level, sirenAt());
@@ -178,10 +186,12 @@ public final class SundialBlockEntity extends BlockEntity {
         SundialDetonation.detonate(level, center());
     }
 
+    /** The middle of the sphere, where the blast starts. */
     private Vec3 center() {
         return SundialBlock.center(worldPosition, getBlockState().getValue(SundialBlock.FACING));
     }
 
+    /** Marks the change for saving and sends it to clients, which read the countdown to animate the bomb. */
     private void sync() {
         setChanged();
         if (level != null && !level.isClientSide()) {

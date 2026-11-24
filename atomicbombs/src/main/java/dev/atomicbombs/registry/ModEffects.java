@@ -6,7 +6,9 @@ import dev.atomicbombs.radiation.RadiationEffect;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.effect.MobEffect;
 
+/** The mod's mob effects. */
 public final class ModEffects {
+    /** Radiation sickness, what a fallout dose does to a player; see RadiationEffect. */
     public static final Registered<MobEffect, RadiationEffect> RADIATION =
         Platform.register(Registries.MOB_EFFECT, "radiation", RadiationEffect::new);
 

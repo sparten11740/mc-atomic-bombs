@@ -58,18 +58,27 @@ import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.redstone.Orientation;
 *///?}
 
+/**
+ * The Fat Man: a bomb four blocks long, two wide and two high, every block of it one {@link Part}. Its lever, flint
+ * and steel, redstone, fire or a burning projectile start the countdown, after which it goes off at its middle; a
+ * shell, TNT or another blast sets it off at once. Breaking one block takes the whole bomb with it.
+ */
 public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWaterloggedBlock, Bomb {
     // 26.3 does away with block codecs.
     //? if <26.3
     public static final MapCodec<NukeBlock> CODEC = simpleCodec(NukeBlock::new);
+    /** Which of the four segments a block is, counting from the tail toward the nose. */
     public static final IntegerProperty SEGMENT = IntegerProperty.create("segment", 0, 3);
+    /** Whether a block is in the bomb's right half, seen from the tail. */
     public static final BooleanProperty RIGHT = BooleanProperty.create("right");
+    /** Whether a block is in the upper layer. */
     public static final BooleanProperty UPPER = BooleanProperty.create("upper");
+    /** Seconds left on the countdown as the display shows them, set on every part; 0 while the bomb is not armed. */
     public static final IntegerProperty FUSE = IntegerProperty.create("fuse", 0, 10);
     /**
      * Set on the anchor when the lever cancelled a countdown while its trigger (a redstone signal, fire) was still
      * present. Passive ignition stays suppressed until that trigger goes away, so the bomb does not re-arm itself
-     * on the next block update; the lever, flint and steel and explosions always arm it.
+     * on the next block update; the lever, flint and steel and burning projectiles still arm it.
      */
     public static final BooleanProperty SAFE = BooleanProperty.create("safe");
     /** Each part is waterlogged on its own, so a bomb on a shoreline is wet only where it sits in water. */
@@ -94,6 +103,7 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
     private static final VoxelShape NORTH_UPPER = Block.box(0, 0, 2, 16, 15, 16);
     private static final VoxelShape SOUTH_UPPER = Block.box(0, 0, 0, 16, 15, 14);
 
+    /** A bomb with the given block properties, its default state the unlit anchor facing north. */
     public NukeBlock(BlockBehaviour.Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any()
@@ -126,6 +136,7 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
             .setValue(WATERLOGGED, level.getFluidState(anchor).isSourceOfType(Fluids.WATER));
     }
 
+    /** Builds the rest of the bomb around the placed anchor, and lights it if anything there already would. */
     @Override
     public void setPlacedBy(Level level, BlockPos anchor, BlockState state, LivingEntity placer, ItemStack stack) {
         Direction facing = state.getValue(FACING);
@@ -145,6 +156,7 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
         }
     }
 
+    /** A redstone signal, fire or lava turning up beside any part lights the bomb, unless the lever made it safe. */
     @Override
     //? if >=1.21.2 {
     /*protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation, boolean movedByPiston) {
@@ -171,6 +183,7 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
         }
     }
 
+    /** Flint and steel or a fire charge lights the bomb, using the item up as lighting TNT would. */
     // Since 1.21.2 item interactions report the same results as the rest.
     @Override
     //? if >=1.21.2 {
@@ -239,6 +252,7 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
         }
     }
 
+    /** Whether anything beside any part of the bomb would light it. */
     private boolean anyPartHasIgnitionSource(Level level, BlockPos anchor, Direction facing) {
         for (Part part : Part.ALL) {
             if (hasIgnitionSource(level, part.at(anchor, facing))) {
@@ -307,6 +321,7 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
         }
     }
 
+    /** Whether a redstone signal reaches the block, or fire or lava touches it. */
     private boolean hasIgnitionSource(Level level, BlockPos pos) {
         if (level.hasNeighborSignal(pos)) {
             return true;
@@ -321,6 +336,10 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
         return false;
     }
 
+    /**
+     * Starts the countdown from the bomb's full fuse, clears SAFE, sounds the siren and holds the chunks the blast
+     * needs. Does nothing on the client, or for a bomb already counting down or missing any of its parts.
+     */
     public void ignite(Level level, BlockPos pos, BlockState state) {
         if (level.isClientSide()) {
             return;
@@ -346,6 +365,7 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
         level.gameEvent(null, GameEvent.PRIME_FUSE, anchor);
     }
 
+    /** Whether all sixteen parts are still in place around the anchor. */
     private boolean isComplete(Level level, BlockPos anchor, Direction facing) {
         for (Part part : Part.ALL) {
             if (!isPartAt(level.getBlockState(part.at(anchor, facing)), facing, part)) {
@@ -360,6 +380,7 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
         return state.is(this) && state.getValue(FACING) == facing && part.matches(state);
     }
 
+    /** Writes the display's count into every part, so each one shows its share of the display. */
     private void setFuse(Level level, BlockPos anchor, Direction facing, int fuse) {
         for (Part part : Part.ALL) {
             BlockPos pos = part.at(anchor, facing);
@@ -370,6 +391,10 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
         }
     }
 
+    /**
+     * One second of the countdown at the anchor: counts down, goes off at zero, and otherwise keeps the chunks held,
+     * sounds the siren again when its clip has run out and smokes (or bubbles under water).
+     */
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (!isAnchor(state) || state.getValue(FUSE) == 0) {
@@ -436,6 +461,7 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
         disarm(level, anchor, level.getBlockState(anchor));
     }
 
+    /** Removes the anchor, which takes the other parts with it, and sets off the blast at the bomb's middle. */
     private void detonate(ServerLevel level, BlockPos anchor, BlockState state) {
         Direction facing = state.getValue(FACING);
         // Read the settings before the anchor (and any block entity holding them) is removed.
@@ -466,6 +492,7 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
         return anchorState.getValue(FUSE);
     }
 
+    /** Sets the countdown; the regular bomb keeps it in the FUSE property only, capped at what the display shows. */
     protected void setRemainingSeconds(Level level, BlockPos anchor, Direction facing, int seconds) {
         setFuse(level, anchor, facing, Math.min(seconds, FUSE_DISPLAY_MAX));
     }
@@ -475,8 +502,10 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
      * the lower or upper layer. The anchor is the tail's lower left block.
      */
     public record Part(int segment, boolean right, boolean upper) {
+        /** Every part of the bomb, the anchor first. */
         public static final List<Part> ALL = all();
 
+        /** Lists the parts, segment by segment from the tail. */
         private static List<Part> all() {
             List<Part> parts = new ArrayList<>(16);
             for (int segment = 0; segment < 4; segment++) {
@@ -489,27 +518,33 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
             return List.copyOf(parts);
         }
 
+        /** Whether this is the anchor, the part the whole bomb is known by. */
         boolean isAnchor() {
             return segment == 0 && !right && !upper;
         }
 
+        /** Where this part sits for a bomb with that anchor and facing. */
         public BlockPos at(BlockPos anchor, Direction facing) {
             return anchor.relative(facing, segment).relative(facing.getClockWise(), right ? 1 : 0).above(upper ? 1 : 0);
         }
 
+        /** Whether a state of this block is this part. */
         boolean matches(BlockState state) {
             return state.getValue(SEGMENT) == segment && state.getValue(RIGHT) == right && state.getValue(UPPER) == upper;
         }
 
+        /** The state with this part's properties set. */
         public BlockState applyTo(BlockState state) {
             return state.setValue(SEGMENT, segment).setValue(RIGHT, right).setValue(UPPER, upper);
         }
     }
 
+    /** Whether a state of a Fat Man block is the anchor, the tail's lower left block. */
     public static boolean isAnchor(BlockState state) {
         return state.getValue(SEGMENT) == 0 && !state.getValue(RIGHT) && !state.getValue(UPPER);
     }
 
+    /** Where the anchor of the bomb a Fat Man block belongs to is, worked out from that block's part. */
     public static BlockPos anchorPos(BlockPos pos, BlockState state) {
         Direction facing = state.getValue(FACING);
         return pos.below(state.getValue(UPPER) ? 1 : 0)

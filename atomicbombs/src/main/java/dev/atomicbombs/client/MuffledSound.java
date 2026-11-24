@@ -12,14 +12,19 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 
 /**
- * A sound as heard through blast-deafened ears: the original, quieter and a touch lower. Only for fire-and-forget
- * sounds; anything ticked, looped or stopped by instance must not be wrapped (see BlastEffectsClient.onPlaySound).
+ * A sound played quieter and lower than it was meant to: as heard through blast-deafened ears, or not at all (volume
+ * 0) in the silence before Sundial goes off (SundialCountdownClient). Only for fire-and-forget sounds; anything
+ * ticked, looped or stopped by instance must not be wrapped (see BlastEffectsClient.onPlaySound).
  */
 final class MuffledSound implements SoundInstance {
+    /** The sound as it was meant to play, which everything but the volume and pitch is taken from. */
     private final SoundInstance original;
+    /** What the original's volume is multiplied by. */
     private final float volumeScale;
+    /** What the original's pitch is multiplied by. */
     private final float pitchScale;
 
+    /** The original with its volume and pitch scaled. */
     MuffledSound(SoundInstance original, float volumeScale, float pitchScale) {
         this.original = original;
         this.volumeScale = volumeScale;
@@ -89,11 +94,13 @@ final class MuffledSound implements SoundInstance {
         return original.getDelay();
     }
 
+    /** The original's volume, scaled down. */
     @Override
     public float getVolume() {
         return original.getVolume() * volumeScale;
     }
 
+    /** The original's pitch, scaled down. */
     @Override
     public float getPitch() {
         return original.getPitch() * pitchScale;

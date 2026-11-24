@@ -18,19 +18,24 @@ import net.minecraft.world.phys.Vec3;
  * dead. Nothing plays in that silence; the next thing anyone hears is Gnomon.
  */
 public final class SundialCountdownClient {
+    /** The heartbeat starts this long before the flash. */
     private static final int HEARTBEAT_TICKS = 100;
+    /** The silence falls this long before the flash. */
     private static final int SILENCE_TICKS = 40;
-    /** Ticks between beats as the heartbeat starts, and just before the silence. */
+    /** Ticks between beats as the heartbeat starts. */
     private static final float BEAT_START = 20.0F;
+    /** Ticks between beats just before the silence. */
     private static final float BEAT_END = 7.0F;
+    /** The level the silence has fallen in, whose clock silentUntil is by. */
     private static ClientLevel silentLevel;
+    /** Client time the silence ends at, as Gnomon goes off. */
     private static long silentUntil = Long.MIN_VALUE;
+    /** Client time the next heartbeat is due. */
     private static long nextBeat = Long.MIN_VALUE;
 
     private SundialCountdownClient() {
     }
 
-    /** Every client tick for every loaded Sundial anchor (SundialBlock's client ticker). */
     /** Forgets the silence and the heartbeat's rhythm as the player leaves the level, whose clock they were set by. */
     public static void forget() {
         silentLevel = null;
@@ -38,6 +43,7 @@ public final class SundialCountdownClient {
         nextBeat = Long.MIN_VALUE;
     }
 
+    /** Every client tick for every loaded Sundial anchor (SundialBlock's client ticker). */
     public static void onSundialTick(SundialBlockEntity entity) {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;

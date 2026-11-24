@@ -13,7 +13,9 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  * @param ended   game time /weather clear lifted it; 0 while it lasts.
  */
 public record NuclearWinterPayload(long started, long ended) implements CustomPacketPayload {
+    /** The packet's id on the wire. */
     public static final Type<NuclearWinterPayload> TYPE = new Type<>(AtomicBombs.id("nuclear_winter"));
+    /** Writes and reads the packet's fields. */
     public static final StreamCodec<RegistryFriendlyByteBuf, NuclearWinterPayload> STREAM_CODEC = StreamCodec.composite(
         ByteBufCodecs.VAR_LONG, NuclearWinterPayload::started,
         ByteBufCodecs.VAR_LONG, NuclearWinterPayload::ended,

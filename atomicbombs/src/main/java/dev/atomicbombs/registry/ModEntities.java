@@ -10,11 +10,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 
+/** The mod's entity types: bombs in flight or on the move. */
 public final class ModEntities {
     /**
      * A Fat Man fired from a cannon; tracked from far off, since it is the most interesting thing in the sky. The
      * client flies it itself, like any thrown item, so the server only corrects it every ten ticks as vanilla
-     * does for snowballs: correcting every tick fought the client's own motion and made the bomb jitter.
+     * does for snowballs: correcting every tick would fight the client's own motion and make the bomb jitter.
      */
     public static final Registered<EntityType<?>, EntityType<FlyingNuke>> FLYING_NUKE = Platform.registerKeyed(
         Registries.ENTITY_TYPE,

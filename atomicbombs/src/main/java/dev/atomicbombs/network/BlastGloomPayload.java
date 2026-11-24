@@ -13,7 +13,9 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  * @param durationTicks how long the gloom lasts before fading out.
  */
 public record BlastGloomPayload(double x, double y, double z, float yield, int durationTicks) implements CustomPacketPayload {
+    /** The packet's id on the wire. */
     public static final Type<BlastGloomPayload> TYPE = new Type<>(AtomicBombs.id("blast_gloom"));
+    /** Writes and reads the packet's fields. */
     public static final StreamCodec<RegistryFriendlyByteBuf, BlastGloomPayload> STREAM_CODEC = StreamCodec.composite(
         ByteBufCodecs.DOUBLE, BlastGloomPayload::x,
         ByteBufCodecs.DOUBLE, BlastGloomPayload::y,
@@ -27,5 +29,4 @@ public record BlastGloomPayload(double x, double y, double z, float yield, int d
     public Type<BlastGloomPayload> type() {
         return TYPE;
     }
-
 }

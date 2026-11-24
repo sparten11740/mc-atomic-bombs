@@ -6,6 +6,7 @@ import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.Registries;
 
+/** The mod's particle types: the mushroom cloud's puffs, the blast's dust, steam and embers, and Sundial's fire. */
 public final class ModParticles {
     /** Large, long-lived gray puff; the body of the mushroom cloud. */
     public static final Registered<ParticleType<?>, SimpleParticleType> NUKE_SMOKE = Platform.register(
@@ -19,22 +20,25 @@ public final class ModParticles {
         "nuke_fire",
         ModParticles::simple
     );
-    /** The smoke and fire puffs of a larger cloud: the same number of puffs has to cover a much larger one. */
+    /** The smoke puff of a larger cloud: the same number of puffs has to cover a much larger one. */
     public static final Registered<ParticleType<?>, SimpleParticleType> NUKE_SMOKE_BIG = Platform.register(
         Registries.PARTICLE_TYPE,
         "nuke_smoke_big",
         ModParticles::simple
     );
+    /** The smoke puff for the largest clouds. */
     public static final Registered<ParticleType<?>, SimpleParticleType> NUKE_SMOKE_HUGE = Platform.register(
         Registries.PARTICLE_TYPE,
         "nuke_smoke_huge",
         ModParticles::simple
     );
+    /** The fire puff for larger clouds. */
     public static final Registered<ParticleType<?>, SimpleParticleType> NUKE_FIRE_BIG = Platform.register(
         Registries.PARTICLE_TYPE,
         "nuke_fire_big",
         ModParticles::simple
     );
+    /** The fire puff for the largest clouds. */
     public static final Registered<ParticleType<?>, SimpleParticleType> NUKE_FIRE_HUGE = Platform.register(
         Registries.PARTICLE_TYPE,
         "nuke_fire_huge",
