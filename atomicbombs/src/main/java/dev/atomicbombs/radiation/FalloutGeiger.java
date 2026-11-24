@@ -34,24 +34,36 @@ import net.minecraft.world.phys.Vec3;
  * rather than a sound source at ground zero), louder toward the crater and with dose.
  */
 public final class FalloutGeiger {
+    /** How far from ground zero the fallout reaches, in blocks, for the regular Fat Man; it scales with the blast. */
     private static final double RADIUS = 110.0;
+    /** How long after the blast the clicks, the dose and the embers begin. */
     private static final int START_DELAY_TICKS = 80;
+    /** Ticks in a minute, as the bomb's settings give the fallout's length in minutes. */
     private static final int TICKS_PER_MINUTE = 20 * 60;
     /** Length of the clip in ticks; the server re-sends it on this cadence so the ticking is continuous. */
     private static final int CLIP_TICKS = 60;
+    /** The clicks' volume at the edge of a zone, faint but there. */
     private static final float MIN_VOLUME = 0.08F;
+    /** The clicks' volume at ground zero, before dose makes them louder still. */
     private static final float MAX_VOLUME = 0.45F;
-    private static final int MAX_ACTIVE = 4;
     // Dose in arbitrary units: +4 per second at ground zero, -1 per second once clear. Thresholds pick the stage.
+    /** Dose taken each second at ground zero; less further out and as the fallout fades. */
     private static final float DOSE_PER_SECOND = 4.0F;
+    /** Dose lost each second once clear of every zone. */
     private static final float DOSE_DECAY_PER_SECOND = 1.0F;
+    /** The most dose a player can carry, so it bleeds off within five minutes of leaving however long they stayed. */
     private static final float DOSE_MAX = 300.0F;
+    /** The dose at which each level of the Radiation effect begins, from I to III. */
     private static final float[] STAGE_THRESHOLDS = { 8.0F, 45.0F, 120.0F };
+    /** How long the Radiation effect lasts from its last renewal; it is renewed every second while the dose is high. */
     private static final int EFFECT_REFRESH_TICKS = 20 * 12;
     // Ground zero keeps glowing: embers lift off the molten floor, with the odd lava pop and wisp of smoke.
+    /** How far from ground zero the embers rise, in blocks, for the regular Fat Man; it scales with the blast. */
     private static final double GLOW_RADIUS = 30.0;
+    /** Embers a tick over the regular Fat Man's glow while it is fresh; more for bigger blasts, fewer as it fades. */
     private static final int EMBERS_PER_TICK = 3;
-    private static final LevelTasks<Fallout> ZONES = LevelTasks.concurrent(MAX_ACTIVE);
+    /** Every blast leaves its own zone, however many go off: each costs a few distance checks and embers a tick. */
+    private static final LevelTasks<Fallout> ZONES = LevelTasks.concurrent(Integer.MAX_VALUE);
     /** Dose belongs to the player, not the level: it travels through portals and only ends with death or logout. */
     private static final Map<UUID, Float> DOSES = new HashMap<>();
 
@@ -68,6 +80,7 @@ public final class FalloutGeiger {
         return DOSES.getOrDefault(player.getUUID(), 0.0F);
     }
 
+    /** Lays a fallout zone over a blast, unless its settings have no fallout. */
     public static void start(ServerLevel level, Vec3 center, NukeSettings settings) {
         if (settings.falloutMinutes() <= 0) {
             return;
@@ -92,6 +105,7 @@ public final class FalloutGeiger {
         return list;
     }
 
+    /** Puts back the zones {@link #save} wrote, from {@link BlastSavedData}. */
     public static void load(ServerLevel level, List<CompoundTag> list) {
         for (CompoundTag tag : list) {
             Fallout zone = new Fallout(new Vec3(Nbt.getDouble(tag, "x"), Nbt.getDouble(tag, "y"), Nbt.getDouble(tag, "z")),
@@ -173,12 +187,12 @@ public final class FalloutGeiger {
         }
     }
 
-
     /** Death ends the dose: the respawned player starts clean instead of dying again from the old body's reading. */
     public static void onPlayerDeath(ServerPlayer player) {
         DOSES.remove(player.getUUID());
     }
 
+    /** Logging out ends the dose, so the map does not keep players who have gone. */
     public static void onPlayerLoggedOut(ServerPlayer player) {
         DOSES.remove(player.getUUID());
     }
@@ -188,15 +202,22 @@ public final class FalloutGeiger {
         DOSES.clear();
     }
 
+    /** One blast's fallout zone: it glows, doses whoever stands in it and fades out over its duration. */
     private static final class Fallout implements LevelTasks.Task {
+        /** Ground zero. */
         private final Vec3 center;
+        /** How far the dose and the clicks reach. */
         private final double radius;
+        /** How far the embers rise. */
         private final double glowRadius;
+        /** How long the fallout lasts once it has begun. */
         private final int durationTicks;
         /** The reading fades out over the last quarter of the fallout, at most a minute. */
         private final int decayTicks;
+        /** Ticks since the blast, the start delay included. */
         private int age;
 
+        /** A zone just laid; {@link FalloutGeiger#load} sets the age of one saved part way through. */
         private Fallout(Vec3 center, double radius, double glowRadius, int durationTicks) {
             this.center = center;
             this.radius = radius;
@@ -205,6 +226,7 @@ public final class FalloutGeiger {
             this.decayTicks = Math.min(TICKS_PER_MINUTE, Math.max(1, durationTicks / 4));
         }
 
+        /** Ages the zone and sends its embers; done once the fallout has run its course. */
         @Override
         public boolean tick(ServerLevel level) {
             if (++age > START_DELAY_TICKS + durationTicks) {
@@ -270,6 +292,7 @@ public final class FalloutGeiger {
             return (float) (proximity * proximity) * decay;
         }
 
+        /** How loud the clicks are for this player: from faint at the edge to MAX_VOLUME at ground zero; 0 outside. */
         private float volumeFor(ServerPlayer player) {
             float exposure = exposureFor(player);
             return exposure > 0 ? MIN_VOLUME + (MAX_VOLUME - MIN_VOLUME) * exposure : 0;
