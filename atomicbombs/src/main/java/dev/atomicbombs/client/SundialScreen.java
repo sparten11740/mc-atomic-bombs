@@ -1,65 +1,50 @@
 package dev.atomicbombs.client;
 
-import static dev.atomicbombs.client.PanelArt.BORDER;
-import static dev.atomicbombs.client.PanelArt.drawFrame;
-import static dev.atomicbombs.client.PanelArt.drawLaunchDisc;
-import static dev.atomicbombs.client.PanelArt.drawTitleBar;
+import static dev.atomicbombs.client.PanelArt.COLOR_DIM;
+import static dev.atomicbombs.client.PanelArt.COLOR_TEXT;
+import static dev.atomicbombs.client.PanelArt.COLOR_YELLOW;
 
 import dev.atomicbombs.block.SundialBlockEntity;
-import dev.atomicbombs.client.PanelArt.CloseButton;
-import dev.atomicbombs.client.PanelArt.Drip;
-import dev.atomicbombs.client.PanelArt.PanelButton;
+import dev.atomicbombs.client.PanelArt.LaunchButton;
 import dev.atomicbombs.client.PanelArt.Slider;
 import dev.atomicbombs.network.PanelAction;
 import dev.atomicbombs.network.SundialPanelPayload;
 import dev.atomicbombs.platform.ClientPlatform;
 import dev.atomicbombs.util.ClientClock;
-import java.util.ArrayList;
-import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.RandomSource;
 
 /**
  * Sundial's control panel: what it is, what it will do, how long its countdown runs, and the big red button that arms
  * it (and, armed, aborts the countdown). Only creative players can actually arm it; the server checks.
  */
 public final class SundialScreen extends PanelScreen {
-    private static final int PANEL_W = 312;
-    private static final int PANEL_H = 214;
+    /** The slider's width, leaving room for the launch button beside it. */
     private static final int SLIDER_WIDTH = 168;
 
-    private static final int COLOR_TEXT = 0xFFD2DDCB;
-    private static final int COLOR_DIM = 0xFF6F7D74;
-    private static final int COLOR_RED = 0xFFFF3B2F;
-    private static final int COLOR_RED_DARK = 0xFF7A1611;
-    private static final int COLOR_GREEN_DARK = 0xFF2E6B19;
-    private static final int COLOR_YELLOW = 0xFFE8C83C;
-
+    /** Sundial's anchor, which holds the countdown. */
     private final BlockPos anchor;
-    private final RandomSource random = RandomSource.create();
-    private final List<Drip> drips = new ArrayList<>();
-    private int ticks;
-    private int panelX;
-    private int panelY;
     /** The countdown the slider is set to, in seconds; read from the bomb when the panel opens. */
     private int countdownSeconds = SundialBlockEntity.MAX_COUNTDOWN_SECONDS;
+    /** The countdown's slider, greyed out while a countdown runs. */
     private Slider countdownSlider;
 
+    /** The panel for the Sundial at an anchor. */
     public SundialScreen(BlockPos anchor) {
-        super(Component.translatable("screen.atomicbombs.sundial"));
+        super(Component.translatable("screen.atomicbombs.sundial"), 9, true);
         this.anchor = anchor;
     }
 
     @Override
-    protected void init() {
-        panelX = (width - PANEL_W) / 2;
-        panelY = (height - PANEL_H) / 2;
+    protected Component panelTitle() {
+        return Component.translatable("screen.atomicbombs.sundial.title");
+    }
+
+    @Override
+    protected void addControls() {
         SundialBlockEntity entity = entity();
         if (entity != null) {
             countdownSeconds = entity.countdownSeconds();
@@ -83,34 +68,29 @@ public final class SundialScreen extends PanelScreen {
             }
         });
         countdownSlider.active = !armed();
-        addRenderableWidget(new LaunchButton(panelX + PANEL_W - 18 - 96, panelY + 50, 96, 120));
-        addRenderableWidget(new CloseButton(panelX + PANEL_W - BORDER - 16, panelY + BORDER + 2, this::onClose));
-        if (drips.isEmpty()) {
-            for (int i = 0; i < 9; i++) {
-                drips.add(Drip.spawn(random, PANEL_W));
-            }
-        }
+        addRenderableWidget(new LaunchButton(panelX + PANEL_W - 18 - 96, panelY + 50, 96, 120, this::armed,
+            () -> send(PanelAction.ARM), () -> send(PanelAction.ABORT), () -> ticks));
+    }
+
+    /** Sundial is gone: it went off, or someone took it apart. */
+    @Override
+    protected boolean bombPresent() {
+        return entity() != null;
     }
 
     @Override
-    public void tick() {
-        ticks++;
-        if (entity() == null) {
-            // Sundial is gone: it went off, or someone took it apart.
-            onClose();
-            return;
-        }
+    protected void tickPanel() {
         // A running countdown keeps the length it started with.
         countdownSlider.active = !armed();
-        for (Drip drip : drips) {
-            drip.tick(random, PANEL_W, PANEL_H);
-        }
     }
 
-    private void send(PanelAction action) {
+    /** Sends the panel's countdown and what to do; true, as the request always goes. */
+    private boolean send(PanelAction action) {
         ClientPlatform.sendToServer(new SundialPanelPayload(anchor, countdownSeconds, action));
+        return true;
     }
 
+    /** The anchor's block entity, or null once Sundial is gone. */
     @Nullable
     private SundialBlockEntity entity() {
         Minecraft minecraft = Minecraft.getInstance();
@@ -123,24 +103,14 @@ public final class SundialScreen extends PanelScreen {
         return entity != null && (entity.isArmed() || entity.hasFired());
     }
 
+    /** Seconds left on the countdown, as the bomb's displays show them; 0 while safe. */
     private long remainingSeconds() {
         SundialBlockEntity entity = entity();
         Minecraft minecraft = Minecraft.getInstance();
         if (entity == null || minecraft.level == null) {
             return 0;
         }
-        return (entity.remainingTicks(ClientClock.ticks(minecraft.level)) + 19) / 20;
-    }
-
-    @Override
-    protected void renderPanel(GuiGraphics graphics, float partialTick) {
-        int x0 = panelX;
-        int y0 = panelY;
-        drawFrame(graphics, x0, y0, x0 + PANEL_W, y0 + PANEL_H, ticks, partialTick);
-        drawTitleBar(graphics, font, Component.translatable("screen.atomicbombs.sundial.title"), x0, y0, x0 + PANEL_W);
-        for (Drip drip : drips) {
-            drip.render(graphics, x0, y0 + BORDER);
-        }
+        return entity.remainingSeconds(ClientClock.ticks(minecraft.level));
     }
 
     @Override
@@ -150,39 +120,11 @@ public final class SundialScreen extends PanelScreen {
         graphics.drawString(font, Component.translatable("screen.atomicbombs.sundial.yield"), x0, y0 + 50, COLOR_YELLOW, true);
         graphics.drawString(font, Component.translatable("screen.atomicbombs.sundial.warning"), x0, y0 + 74, COLOR_TEXT, false);
         graphics.drawString(font, Component.translatable("screen.atomicbombs.sundial.warning_clear"), x0, y0 + 88, COLOR_DIM, false);
-        Component status;
-        int color;
-        if (armed()) {
-            boolean blink = (ticks / 10) % 2 == 0;
-            status = Component.translatable("screen.atomicbombs.sundial.armed", remainingSeconds());
-            color = blink ? COLOR_RED : COLOR_RED_DARK;
-        } else {
-            status = Component.translatable("screen.atomicbombs.sundial.safe");
-            color = COLOR_GREEN_DARK;
-        }
-        graphics.drawString(font, status, x0, y0 + 128, color, true);
-        graphics.drawString(font, Component.translatable("screen.atomicbombs.sundial.hint"),
-            x0, y0 + PANEL_H - BORDER - 13, 0xFF3F4A44, false);
-    }
-
-    /** The big red one: arms Sundial when it is safe, aborts the countdown when it is armed. */
-    private final class LaunchButton extends PanelButton {
-        LaunchButton(int x, int y, int width, int height) {
-            super(x, y, width, height, Component.empty());
-        }
-
-        @Override
-        protected void press() {
-            boolean abort = armed();
-            send(abort ? PanelAction.ABORT : PanelAction.ARM);
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(
-                abort ? SoundEvents.BEACON_DEACTIVATE : SoundEvents.LEVER_CLICK, abort ? 0.7F : 1.0F, abort ? 1.3F : 0.4F));
-        }
-
-        @Override
-        protected void draw(GuiGraphics graphics, float partialTick) {
-            drawLaunchDisc(graphics, getX() + width / 2, getY() + height / 2, Math.min(width, height) / 2,
-                isHoveredOrFocused(), armed(), ticks + partialTick);
-        }
+        boolean armed = armed();
+        Component status = armed
+            ? Component.translatable("screen.atomicbombs.sundial.armed", remainingSeconds())
+            : Component.translatable("screen.atomicbombs.sundial.safe");
+        graphics.drawString(font, status, x0, y0 + 128, PanelArt.statusColor(armed, ticks), true);
+        drawHint(graphics, Component.translatable("screen.atomicbombs.sundial.hint"));
     }
 }

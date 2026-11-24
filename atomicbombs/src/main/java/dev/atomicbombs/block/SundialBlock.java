@@ -57,8 +57,6 @@ public final class SundialBlock extends HorizontalDirectionalBlock implements En
     /** The sphere's centre above the ground, in blocks (76 px in tools/sundial.bbmodel). */
     private static final double SPHERE_CENTER_HEIGHT = 4.75;
 
-    /** Opens the control panel; installed by the client at startup so this class never touches client code. */
-    private static Consumer<BlockPos> panelOpener = anchor -> {};
     /** How much further than a player's reach the anchor may be: the panel opens from any block of the bomb. */
     public static final double PANEL_REACH = 13.0;
     /** Runs every client tick for each loaded anchor: the last seconds of the countdown; installed by the client. */
@@ -71,10 +69,6 @@ public final class SundialBlock extends HorizontalDirectionalBlock implements En
             .setValue(SEGMENT, 0)
             .setValue(COLUMN, 0)
             .setValue(LAYER, 0));
-    }
-
-    public static void setPanelOpener(Consumer<BlockPos> opener) {
-        panelOpener = opener;
     }
 
     public static void setClientTicker(Consumer<SundialBlockEntity> ticker) {
@@ -244,7 +238,7 @@ public final class SundialBlock extends HorizontalDirectionalBlock implements En
             return InteractionResult.PASS;
         }
         if (level.isClientSide()) {
-            panelOpener.accept(anchorPos(pos, state));
+            BombPanels.open(this, anchorPos(pos, state));
         }
         return Interactions.success(level);
     }

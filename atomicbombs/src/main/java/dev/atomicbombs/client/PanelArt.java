@@ -1,16 +1,24 @@
 package dev.atomicbombs.client;
 
 import dev.atomicbombs.AtomicBombs;
+import java.util.function.BooleanSupplier;
+import java.util.function.IntSupplier;
+import java.util.function.Supplier;
+import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 //? if >=1.21.6
 /*import net.minecraft.client.renderer.RenderPipelines;*/
 //? if >=1.21.9
@@ -18,19 +26,38 @@ import net.minecraft.util.RandomSource;
 //? if <1.21.6
 import com.mojang.blaze3d.systems.RenderSystem;
 
-/** Drawing helpers shared by the bombs' control panel screens: discs, rings and hazard stripes. */
+/** What the bombs' control panel screens share: their palette, discs, rings, hazard stripes and widgets. */
 public final class PanelArt {
+    /** The yellow and black hazard stripes, a 16 by 8 tile. */
     private static final ResourceLocation HAZARD = AtomicBombs.id("textures/gui/hazard.png");
 
+    /** How wide the hazard-striped frame round a panel is, in GUI pixels. */
     public static final int BORDER = 6;
+    /** The radiation trefoil watermarked on every panel. */
     private static final ResourceLocation TREFOIL = AtomicBombs.id("textures/gui/trefoil.png");
-    private static final int COLOR_PANEL = 0xF00C1012;
-    private static final int COLOR_PANEL_LIGHT = 0xFF171D20;
-    private static final int COLOR_EDGE = 0xFF2B343A;
-    private static final int COLOR_GREEN = 0xFF7CFF3A;
-    private static final int COLOR_GREEN_DARK = 0xFF2E6B19;
-    private static final int COLOR_TEXT = 0xFFD2DDCB;
-    private static final int COLOR_DIM = 0xFF6F7D74;
+    // The panels' palette, shared by every panel screen.
+    /** The panel's face, nearly opaque. */
+    static final int COLOR_PANEL = 0xF00C1012;
+    /** Raised strips on the face: the title bar, a hovered lamp. */
+    static final int COLOR_PANEL_LIGHT = 0xFF171D20;
+    /** Steel edges and bezels. */
+    static final int COLOR_EDGE = 0xFF2B343A;
+    /** Toxic green: titles and lit lamps. */
+    static final int COLOR_GREEN = 0xFF7CFF3A;
+    /** Unlit green: the title's underline and a safe bomb's status. */
+    static final int COLOR_GREEN_DARK = 0xFF2E6B19;
+    /** Ordinary text. */
+    static final int COLOR_TEXT = 0xFFD2DDCB;
+    /** Text for what is off or inactive. */
+    static final int COLOR_DIM = 0xFF6F7D74;
+    /** Warning red, an armed bomb's status at its brightest. */
+    static final int COLOR_RED = 0xFFFF3B2F;
+    /** Dark red, the other half of the armed status's blink. */
+    static final int COLOR_RED_DARK = 0xFF7A1611;
+    /** Caution yellow, for figures that should stand out: Sundial's yield. */
+    static final int COLOR_YELLOW = 0xFFE8C83C;
+    /** The hint line at the foot of a panel, barely off the face. */
+    static final int COLOR_HINT = 0xFF3F4A44;
 
     private PanelArt() {
     }
@@ -43,6 +70,7 @@ public final class PanelArt {
         }
     }
 
+    /** A circle's outline, thickness pixels deep, from scanlines like {@link #drawDisc}. */
     public static void drawRing(GuiGraphics graphics, int cx, int cy, int radius, int thickness, int color) {
         for (int dy = -radius; dy <= radius; dy++) {
             int outer = (int) Math.floor(Math.sqrt(radius * radius - dy * dy));
@@ -63,46 +91,61 @@ public final class PanelArt {
             int half = (int) Math.floor(Math.sqrt(radius * radius - dy * dy));
             int y = cy + dy;
             for (int x = cx - half; x <= cx + half; x += 16) {
-                int w = Math.min(16, cx + half + 1 - x);
-                blit(graphics, HAZARD, x, y, Math.floorMod(x, 16), Math.floorMod(y, 8), w, 1, 16, 8, 0xFFFFFFFF);
+                int tileWidth = Math.min(16, cx + half + 1 - x);
+                blit(graphics, HAZARD, x, y, Math.floorMod(x, 16), Math.floorMod(y, 8), tileWidth, 1, 16, 8, 0xFFFFFFFF);
             }
         }
     }
 
-    /** Part of a texture, tinted with an ARGB colour (opaque white leaves it as it is). */
+    /** Part of a texture at its own size, tinted with an ARGB colour (opaque white leaves it as it is). */
     private static void blit(
         GuiGraphics graphics, ResourceLocation texture, int x, int y, int u, int v, int width, int height,
         int textureWidth, int textureHeight, int color
     ) {
+        blitScaled(graphics, texture, x, y, width, height, u, v, width, height, textureWidth, textureHeight, color);
+    }
+
+    /**
+     * Part of a texture (u, v and the region's size) drawn at a size of its own and tinted with an ARGB colour; for the
+     * panels and the HUD alike.
+     */
+    static void blitScaled(
+        GuiGraphics graphics, ResourceLocation texture, int x, int y, int width, int height, float u, float v,
+        int regionWidth, int regionHeight, int textureWidth, int textureHeight, int color
+    ) {
         //? if >=1.21.6 {
-        /*graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, u, v, width, height, textureWidth, textureHeight, color);
+        /*graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, u, v, width, height, regionWidth, regionHeight,
+            textureWidth, textureHeight, color);
         *///?} else {
         // This blit does not blend by itself, so without this the tint's alpha would be ignored.
         RenderSystem.enableBlend();
         graphics.setColor((color >> 16 & 0xFF) / 255.0F, (color >> 8 & 0xFF) / 255.0F, (color & 0xFF) / 255.0F, (color >>> 24) / 255.0F);
-        graphics.blit(texture, x, y, u, v, width, height, textureWidth, textureHeight);
+        graphics.blit(texture, x, y, width, height, u, v, regionWidth, regionHeight, textureWidth, textureHeight);
         graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
         RenderSystem.disableBlend();
         //?}
     }
 
-    public static int blend(int from, int to, float t) {
-        int a = (int) Mth.lerp(t, (from >>> 24) & 0xFF, (to >>> 24) & 0xFF);
-        int r = (int) Mth.lerp(t, (from >>> 16) & 0xFF, (to >>> 16) & 0xFF);
-        int g = (int) Mth.lerp(t, (from >>> 8) & 0xFF, (to >>> 8) & 0xFF);
-        int b = (int) Mth.lerp(t, from & 0xFF, to & 0xFF);
-        return a << 24 | r << 16 | g << 8 | b;
+    /** An ARGB colour a share of the way from one to another. */
+    public static int blend(int from, int to, float share) {
+        int alpha = (int) Mth.lerp(share, (from >>> 24) & 0xFF, (to >>> 24) & 0xFF);
+        int red = (int) Mth.lerp(share, (from >>> 16) & 0xFF, (to >>> 16) & 0xFF);
+        int green = (int) Mth.lerp(share, (from >>> 8) & 0xFF, (to >>> 8) & 0xFF);
+        int blue = (int) Mth.lerp(share, from & 0xFF, to & 0xFF);
+        return alpha << 24 | red << 16 | green << 8 | blue;
     }
 
+    /** Hazard stripes filling a rectangle, tile by tile, the last ones cut to fit. */
     public static void drawHazardBand(GuiGraphics graphics, int x0, int y0, int x1, int y1) {
         for (int x = x0; x < x1; x += 16) {
-            int w = Math.min(16, x1 - x);
+            int tileWidth = Math.min(16, x1 - x);
             for (int y = y0; y < y1; y += 8) {
-                int h = Math.min(8, y1 - y);
-                blit(graphics, HAZARD, x, y, 0, 0, w, h, 16, 8, 0xFFFFFFFF);
+                int tileHeight = Math.min(8, y1 - y);
+                blit(graphics, HAZARD, x, y, 0, 0, tileWidth, tileHeight, 16, 8, 0xFFFFFFFF);
             }
         }
     }
+
     /** The panel's hazard-striped frame, steel face, scanlines and pulsing trefoil watermark. */
     public static void drawFrame(GuiGraphics graphics, int x0, int y0, int x1, int y1, int ticks, float partialTick) {
         drawHazardBand(graphics, x0, y0, x1, y0 + BORDER);
@@ -160,10 +203,15 @@ public final class PanelArt {
 
     /** A run of toxic ooze crawling down the panel face. */
     public static final class Drip {
+        /** Where the run hangs from, across the panel. */
         private float x;
+        /** How far down it has crawled. */
         private float y;
+        /** How fast it crawls while short. */
         private float speed;
+        /** How wide the run is. */
         private float width;
+        /** How long it stretches before it lets go. */
         private float maxLength;
 
         /** A drip already part-way down, so the panel opens with ooze on it rather than all of it starting at once. */
@@ -174,6 +222,7 @@ public final class PanelArt {
             return drip;
         }
 
+        /** Starts a new run at the top, somewhere across the panel. */
         private void reset(RandomSource random, int panelWidth) {
             x = BORDER + 8 + random.nextFloat() * (panelWidth - 2 * BORDER - 16);
             y = 0;
@@ -182,6 +231,7 @@ public final class PanelArt {
             maxLength = 40 + random.nextFloat() * 110;
         }
 
+        /** Crawls a tick further, or starts over once it is long enough or reaches the bottom of the face. */
         public void tick(RandomSource random, int panelWidth, int panelHeight) {
             // Ooze slows as it stretches, then lets go and a new run starts somewhere else.
             y += speed * Math.max(0.25F, 1.0F - y / maxLength);
@@ -190,21 +240,22 @@ public final class PanelArt {
             }
         }
 
+        /** Draws the run hanging from the top of the panel's face, at originX and originY. */
         public void render(GuiGraphics graphics, int originX, int originY) {
             int px = originX + Math.round(x);
             int top = originY;
             int bottom = originY + Math.round(y);
-            int w = Math.round(width);
+            int runWidth = Math.round(width);
             if (bottom <= top) {
                 return;
             }
             // Glow, body, highlight, blob.
-            graphics.fill(px - 1, top, px + w + 1, bottom + 1, 0x2240FF20);
-            graphics.fillGradient(px, top, px + w, bottom, 0x6050E030, 0xCC7CFF3A);
+            graphics.fill(px - 1, top, px + runWidth + 1, bottom + 1, 0x2240FF20);
+            graphics.fillGradient(px, top, px + runWidth, bottom, 0x6050E030, 0xCC7CFF3A);
             graphics.fill(px, top, px + 1, bottom - 2, 0x40CFFFB0);
-            int blob = w + 2;
-            graphics.fill(px - 1, bottom - 1, px + w + 1, bottom + blob - 1, 0xE07CFF3A);
-            graphics.fill(px, bottom + blob - 1, px + w, bottom + blob, 0xE07CFF3A);
+            int blob = runWidth + 2;
+            graphics.fill(px - 1, bottom - 1, px + runWidth + 1, bottom + blob - 1, 0xE07CFF3A);
+            graphics.fill(px, bottom + blob - 1, px + runWidth, bottom + blob, 0xE07CFF3A);
             graphics.fill(px, bottom, px + 1, bottom + 1, 0x90E8FFD8);
         }
     }
@@ -214,12 +265,15 @@ public final class PanelArt {
      * widget calls, which 1.21.9 and 26.1 renamed.
      */
     public abstract static class PanelButton extends AbstractButton {
+        /** A button at x and y of the given size; message is what narration reads out. */
         protected PanelButton(int x, int y, int width, int height, Component message) {
             super(x, y, width, height, message);
         }
 
+        /** What the button does when clicked or activated from the keyboard. */
         protected abstract void press();
 
+        /** Draws the button where it is, lit while hovered or focused as it sees fit. */
         protected abstract void draw(GuiGraphics graphics, float partialTick);
 
         @Override
@@ -248,11 +302,109 @@ public final class PanelArt {
         }
     }
 
+    /** The colour of an armed bomb's status readout, blinking, or of a safe one's. */
+    static int statusColor(boolean armed, int ticks) {
+        return !armed ? COLOR_GREEN_DARK : (ticks / 10) % 2 == 0 ? COLOR_RED : COLOR_RED_DARK;
+    }
+
+    /**
+     * A switch that reads like an indicator lamp, lit while its option is on: a toggle, a checkbox or a radio button.
+     * It may carry a picture as well as its label, so a panel works for players who cannot read yet.
+     */
+    static final class LampButton extends PanelButton {
+        /** The picture beside the label, or null for none. */
+        @Nullable
+        private final ItemStack icon;
+        /** Whether its option is on, asked each frame. */
+        private final BooleanSupplier on;
+        /** The label, asked each frame so it can change with the option. */
+        private final Supplier<Component> label;
+        /** What a click does: flips or picks the option. */
+        private final Runnable onPress;
+
+        /** A lamp 20 pixels high at x and y, with an optional item for its picture. */
+        LampButton(int x, int y, int width, @Nullable Item icon, BooleanSupplier on, Supplier<Component> label, Runnable onPress) {
+            super(x, y, width, 20, Component.empty());
+            this.icon = icon != null ? new ItemStack(icon) : null;
+            this.on = on;
+            this.label = label;
+            this.onPress = onPress;
+        }
+
+        @Override
+        protected void press() {
+            onPress.run();
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.LEVER_CLICK, 0.8F, 0.6F));
+        }
+
+        @Override
+        protected void draw(GuiGraphics graphics, float partialTick) {
+            boolean lit = on.getAsBoolean();
+            int x0 = getX();
+            int y0 = getY();
+            graphics.fill(x0, y0, x0 + width, y0 + height, isHoveredOrFocused() ? COLOR_PANEL_LIGHT : 0xFF0B0F11);
+            graphics.fill(x0, y0, x0 + width, y0 + 1, COLOR_EDGE);
+            graphics.fill(x0, y0 + height - 1, x0 + width, y0 + height, COLOR_EDGE);
+            graphics.fill(x0 + 6, y0 + 6, x0 + 14, y0 + 14, 0xFF05080A);
+            graphics.fill(x0 + 7, y0 + 7, x0 + 13, y0 + 13, lit ? COLOR_GREEN : 0xFF2A3A2E);
+            if (lit) {
+                graphics.fill(x0 + 8, y0 + 8, x0 + 10, y0 + 10, 0xFFE2FFCF);
+            }
+            int textX = x0 + 20;
+            if (icon != null) {
+                graphics.renderItem(icon, x0 + 18, y0 + 2);
+                textX = x0 + 37;
+            }
+            graphics.drawString(Minecraft.getInstance().font, label.get(), textX, y0 + (height - 8) / 2, lit ? COLOR_TEXT : COLOR_DIM, true);
+        }
+    }
+
+    /**
+     * The big red one: arms the bomb when it is safe, aborts the countdown when it is armed. `arm` says whether it did
+     * anything (a seeker with nothing to hunt does not), and only then does the lever click.
+     */
+    static final class LaunchButton extends PanelButton {
+        /** Whether the bomb is counting down. */
+        private final BooleanSupplier armed;
+        /** Arms the bomb; false if there was nothing to arm. */
+        private final BooleanSupplier arm;
+        /** Aborts the countdown. */
+        private final Runnable abort;
+        /** The screen's tick count, for the armed button's pulse. */
+        private final IntSupplier ticks;
+
+        /** The button at x and y, the disc as large as fits its width and height. */
+        LaunchButton(int x, int y, int width, int height, BooleanSupplier armed, BooleanSupplier arm, Runnable abort, IntSupplier ticks) {
+            super(x, y, width, height, Component.empty());
+            this.armed = armed;
+            this.arm = arm;
+            this.abort = abort;
+            this.ticks = ticks;
+        }
+
+        @Override
+        protected void press() {
+            if (armed.getAsBoolean()) {
+                abort.run();
+                Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BEACON_DEACTIVATE, 0.7F, 1.3F));
+            } else if (arm.getAsBoolean()) {
+                Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.LEVER_CLICK, 1.0F, 0.5F));
+            }
+        }
+
+        @Override
+        protected void draw(GuiGraphics graphics, float partialTick) {
+            drawLaunchDisc(graphics, getX() + width / 2, getY() + height / 2, Math.min(width, height) / 2,
+                isHoveredOrFocused(), armed.getAsBoolean(), ticks.getAsInt() + partialTick);
+        }
+    }
+
     /** The small "x" in a panel's title bar. */
     public static final class CloseButton extends PanelButton {
-        private static final int COLOR_RED_DARK = 0xFF7A1611;
+        /** What closing does: usually closes the screen. */
         private final Runnable onClose;
 
+        /** A 12 by 12 button at x and y. */
         public CloseButton(int x, int y, Runnable onClose) {
             super(x, y, 12, 12, Component.literal("x"));
             this.onClose = onClose;
@@ -273,18 +425,22 @@ public final class PanelArt {
 
     /** A slider drawn as a dark channel with a toxic green fill and a steel knob, all greyed out while inactive. */
     public abstract static class Slider extends AbstractSliderButton {
+        /** A slider 20 pixels high at x and y, set to value from 0 to 1. */
         protected Slider(int x, int y, int width, double value) {
             super(x, y, width, 20, Component.empty(), Mth.clamp(value, 0.0, 1.0));
             updateMessage();
         }
 
+        /** The text on the slider for its current value, such as the name of the setting and what it is set to. */
         protected abstract Component label();
 
+        /** Shows the label for the current value; the game calls this whenever the value moves. */
         @Override
         protected void updateMessage() {
             setMessage(label());
         }
 
+        /** The channel, the green fill up to the value, the knob and the label. */
         @Override
         //? if >=26.1 {
         /*public void extractWidgetRenderState(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {

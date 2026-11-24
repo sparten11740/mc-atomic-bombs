@@ -7,7 +7,6 @@ import dev.atomicbombs.entity.SeekerBomb;
 import dev.atomicbombs.network.PanelRequests;
 import dev.atomicbombs.util.Interactions;
 import java.util.function.BiConsumer;
-import java.util.function.Consumer;
 import java.util.function.Function;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -57,12 +56,6 @@ public final class SeekerBlock extends HorizontalDirectionalBlock implements Bom
 
     /** How much further than a player's reach the seeker may be when its panel's request arrives: none, it is one block. */
     public static final double PANEL_REACH = 1.0;
-    /** Opens the control panel screen; installed by the client at startup so this class never touches client code. */
-    private static Consumer<BlockPos> panelOpener = pos -> {};
-
-    public static void setPanelOpener(Consumer<BlockPos> opener) {
-        panelOpener = opener;
-    }
 
     public SeekerBlock(BlockBehaviour.Properties properties) {
         super(properties);
@@ -90,7 +83,7 @@ public final class SeekerBlock extends HorizontalDirectionalBlock implements Bom
             return InteractionResult.PASS;
         }
         if (level.isClientSide()) {
-            panelOpener.accept(pos);
+            BombPanels.open(this, pos);
         }
         return Interactions.success(level);
     }

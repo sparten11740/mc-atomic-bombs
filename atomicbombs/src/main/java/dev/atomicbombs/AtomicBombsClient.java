@@ -1,18 +1,16 @@
 package dev.atomicbombs;
 
 import com.mojang.logging.LogUtils;
-import dev.atomicbombs.block.CreativeNukeBlock;
-import dev.atomicbombs.block.SeekerBlock;
 import dev.atomicbombs.block.SundialBlock;
 import dev.atomicbombs.client.BlastEffectsClient;
 import dev.atomicbombs.client.BlastFogClient;
 import dev.atomicbombs.client.BlastGloomClient;
 import dev.atomicbombs.client.ClientParticles;
-import dev.atomicbombs.client.CreativeNukeClient;
 import dev.atomicbombs.client.DevAutoJoin;
 import dev.atomicbombs.client.FireballClient;
 import dev.atomicbombs.client.FlyingNukeRenderer;
 import dev.atomicbombs.client.NuclearWinterClient;
+import dev.atomicbombs.client.Panels;
 import dev.atomicbombs.client.SeekerBombRenderer;
 import dev.atomicbombs.client.ShockFrontClient;
 import dev.atomicbombs.client.SirenClient;
@@ -78,9 +76,7 @@ public final class AtomicBombsClient {
     }
 
     public static void init() {
-        CreativeNukeBlock.setPanelOpener(CreativeNukeClient::openPanel);
-        SeekerBlock.setPanelOpener(CreativeNukeClient::openSeekerPanel);
-        SundialBlock.setPanelOpener(CreativeNukeClient::openSundialPanel);
+        Panels.install();
         SundialBlock.setClientTicker(SundialCountdownClient::onSundialTick);
         ModNetwork.onClient(BlastEffectsPayload.TYPE, BlastEffectsClient::receive);
         ModNetwork.onClient(BlastEffectsPayload.TYPE, SundialQuakeClient::receive);

@@ -1,82 +1,59 @@
 package dev.atomicbombs.client;
 
 import static dev.atomicbombs.client.PanelArt.BORDER;
-import static dev.atomicbombs.client.PanelArt.drawFrame;
-import static dev.atomicbombs.client.PanelArt.drawLaunchDisc;
-import static dev.atomicbombs.client.PanelArt.drawTitleBar;
+import static dev.atomicbombs.client.PanelArt.COLOR_DIM;
 
-import dev.atomicbombs.block.CreativeNukeBlock;
 import dev.atomicbombs.block.CreativeNukeBlockEntity;
-import dev.atomicbombs.client.PanelArt.CloseButton;
-import dev.atomicbombs.client.PanelArt.Drip;
-import dev.atomicbombs.client.PanelArt.PanelButton;
+import dev.atomicbombs.client.PanelArt.LampButton;
+import dev.atomicbombs.client.PanelArt.LaunchButton;
 import dev.atomicbombs.client.PanelArt.Slider;
 import dev.atomicbombs.detonation.BlastScale;
 import dev.atomicbombs.detonation.NukeSettings;
 import dev.atomicbombs.network.CreativeNukePayload;
 import dev.atomicbombs.network.PanelAction;
 import dev.atomicbombs.platform.ClientPlatform;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.DoubleConsumer;
 import java.util.function.Supplier;
+import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.RandomSource;
 
 /**
  * The creative Fat Man's control panel: a modal overlay with a yield slider and the other detonation settings,
  * a big launch button, and enough radioactive set dressing to feel like a bad idea.
  */
 public final class CreativeNukeScreen extends PanelScreen {
-    private static final int PANEL_W = 312;
-    private static final int PANEL_H = 214;
+    /** The sliders' width, leaving room for the launch button beside them. */
     private static final int SLIDER_WIDTH = 196;
 
-    private static final int COLOR_PANEL = 0xF00C1012;
-    private static final int COLOR_PANEL_LIGHT = 0xFF171D20;
-    private static final int COLOR_EDGE = 0xFF2B343A;
-    private static final int COLOR_TEXT = 0xFFD2DDCB;
-    private static final int COLOR_DIM = 0xFF6F7D74;
-    private static final int COLOR_GREEN = 0xFF7CFF3A;
-    private static final int COLOR_GREEN_DARK = 0xFF2E6B19;
-    private static final int COLOR_RED = 0xFFFF3B2F;
-    private static final int COLOR_RED_DARK = 0xFF7A1611;
-    private static final int COLOR_YELLOW = 0xFFE8C83C;
-
+    /** The bomb's anchor, which holds its settings. */
     private final BlockPos anchor;
-    private final RandomSource random = RandomSource.create();
-    private final List<Drip> drips = new ArrayList<>();
+    /** The settings as the panel shows them; read from the bomb when the panel opens. */
     private NukeSettings settings = NukeSettings.DEFAULT;
+    /** Seconds left on the countdown, as the bomb last said; 0 while it is safe. */
     private int remainingSeconds;
-    private int ticks;
-    private int panelX;
-    private int panelY;
-    private LaunchButton launchButton;
-    private GeigerLoopSound geiger;
 
+    /** The panel for the creative bomb at an anchor. */
     public CreativeNukeScreen(BlockPos anchor) {
-        super(Component.translatable("screen.atomicbombs.creative_nuke"));
+        super(Component.translatable("screen.atomicbombs.creative_nuke"), 7, true);
         this.anchor = anchor;
     }
 
-    // --- lifecycle --------------------------------------------------------------------------------------------
+    @Override
+    protected Component panelTitle() {
+        return Component.translatable("screen.atomicbombs.creative_nuke.title");
+    }
 
     @Override
-    protected void init() {
-        panelX = (width - PANEL_W) / 2;
-        panelY = (height - PANEL_H) / 2;
+    protected void addControls() {
         CreativeNukeBlockEntity entity = entity();
         if (entity != null) {
             settings = entity.getSettings();
             remainingSeconds = entity.getRemainingSeconds();
         }
-
         int left = panelX + 18;
         double yieldRange = NukeSettings.MAX_YIELD - NukeSettings.MIN_YIELD;
         addSlider(54, (settings.yield() - NukeSettings.MIN_YIELD) / yieldRange,
@@ -92,22 +69,12 @@ public final class CreativeNukeScreen extends PanelScreen {
                 ? Component.translatable("screen.atomicbombs.creative_nuke.fallout_off")
                 : Component.translatable("screen.atomicbombs.creative_nuke.fallout", settings.falloutMinutes()),
             value -> update(settings.withFalloutMinutes((int) Math.round(value * NukeSettings.MAX_FALLOUT))));
-        addRenderableWidget(new ThemedToggle(left, panelY + 146, 94, () -> settings.fires(),
-            "screen.atomicbombs.creative_nuke.fires", () -> update(settings.withFires(!settings.fires()))));
-        addRenderableWidget(new ThemedToggle(left + 102, panelY + 146, 94, () -> settings.crater(),
-            "screen.atomicbombs.creative_nuke.crater", () -> update(settings.withCrater(!settings.crater()))));
-        launchButton = addRenderableWidget(new LaunchButton(panelX + PANEL_W - 18 - 76, panelY + 54, 76, 112));
-        addRenderableWidget(new CloseButton(panelX + PANEL_W - BORDER - 16, panelY + BORDER + 2, this::onClose));
-
-        if (drips.isEmpty()) {
-            for (int i = 0; i < 7; i++) {
-                drips.add(Drip.spawn(random, PANEL_W));
-            }
-        }
-        if (geiger == null) {
-            geiger = new GeigerLoopSound();
-            Minecraft.getInstance().getSoundManager().play(geiger);
-        }
+        addToggle(left, () -> settings.fires(), "screen.atomicbombs.creative_nuke.fires",
+            () -> update(settings.withFires(!settings.fires())));
+        addToggle(left + 102, () -> settings.crater(), "screen.atomicbombs.creative_nuke.crater",
+            () -> update(settings.withCrater(!settings.crater())));
+        addRenderableWidget(new LaunchButton(panelX + PANEL_W - 18 - 76, panelY + 54, 76, 112, this::armed,
+            () -> send(PanelAction.ARM), () -> send(PanelAction.ABORT), () -> ticks));
     }
 
     /** A slider in the panel's left column: its label is re-read as it moves, and each step goes through onChange. */
@@ -125,167 +92,74 @@ public final class CreativeNukeScreen extends PanelScreen {
         });
     }
 
+    /** An on/off switch under the sliders, its label saying which. */
+    private void addToggle(int x, BooleanSupplier on, String key, Runnable onToggle) {
+        addRenderableWidget(new LampButton(x, panelY + 146, 94, null, on, () -> Component.translatable(key, Component.translatable(
+            on.getAsBoolean() ? "screen.atomicbombs.creative_nuke.on" : "screen.atomicbombs.creative_nuke.off")), onToggle));
+    }
+
+    /** The bomb is gone, most likely because it went off. */
     @Override
-    public void tick() {
-        ticks++;
+    protected boolean bombPresent() {
+        return entity() != null;
+    }
+
+    /** Follows the countdown, for the status readout and the launch button. */
+    @Override
+    protected void tickPanel() {
         CreativeNukeBlockEntity entity = entity();
-        if (entity == null) {
-            // The bomb is gone, most likely because it went off.
-            onClose();
-            return;
-        }
-        remainingSeconds = entity.getRemainingSeconds();
-        for (Drip drip : drips) {
-            drip.tick(random, PANEL_W, PANEL_H);
+        if (entity != null) {
+            remainingSeconds = entity.getRemainingSeconds();
         }
     }
 
-    @Override
-    public void removed() {
-        if (geiger != null) {
-            geiger.requestStop();
-            geiger = null;
-        }
-        super.removed();
-    }
-
+    /** The bomb's block entity, or null once the bomb is gone. */
+    @Nullable
     private CreativeNukeBlockEntity entity() {
         Minecraft minecraft = Minecraft.getInstance();
         return minecraft.level != null && minecraft.level.getBlockEntity(anchor) instanceof CreativeNukeBlockEntity entity ? entity : null;
     }
 
+    /** Whether the bomb is counting down. */
     private boolean armed() {
         return remainingSeconds > 0;
     }
 
+    /** Stores a changed setting; a slider moving within one step changes nothing, and sends nothing. */
     private void update(NukeSettings updated) {
+        if (updated.equals(settings)) {
+            return;
+        }
         settings = updated;
         send(PanelAction.SAVE);
     }
 
-    private void send(PanelAction action) {
+    /** Sends the panel's settings and what to do; true, as the request always goes. */
+    private boolean send(PanelAction action) {
         ClientPlatform.sendToServer(new CreativeNukePayload(anchor, settings, action));
+        return true;
     }
 
-    // --- rendering --------------------------------------------------------------------------------------------
-
     @Override
-    protected void renderPanel(GuiGraphics graphics, float partialTick) {
-        int x0 = panelX;
-        int y0 = panelY;
-        int x1 = panelX + PANEL_W;
-        int y1 = panelY + PANEL_H;
-
-        drawFrame(graphics, x0, y0, x1, y1, ticks, partialTick);
-        drawTitleBar(graphics, font, Component.translatable("screen.atomicbombs.creative_nuke.title"), x0, y0, x1);
-
-        // Section labels.
-        graphics.drawString(font, Component.translatable("screen.atomicbombs.creative_nuke.section_yield"), x0 + 18, y0 + 44, COLOR_DIM, false);
-
-        // Toxic ooze working its way down from the top edge, behind the controls.
-        for (Drip drip : drips) {
-            drip.render(graphics, x0, y0 + BORDER);
-        }
+    protected void renderLabels(GuiGraphics graphics) {
+        graphics.drawString(font, Component.translatable("screen.atomicbombs.creative_nuke.section_yield"), panelX + 18, panelY + 44, COLOR_DIM, false);
     }
 
     @Override
     protected void renderOverlay(GuiGraphics graphics) {
-        int x0 = panelX;
-        int y0 = panelY;
-
-        // Status readout under the title, mirroring the bomb's display.
-        String status;
-        int color;
-        if (armed()) {
-            boolean blink = (ticks / 10) % 2 == 0;
-            status = Component.translatable("screen.atomicbombs.creative_nuke.armed", remainingSeconds).getString();
-            color = blink ? COLOR_RED : COLOR_RED_DARK;
-        } else {
-            status = Component.translatable("screen.atomicbombs.creative_nuke.safe").getString();
-            color = COLOR_GREEN_DARK;
-        }
-        // Right-aligned in the title bar, clear of the title and of the close button.
-        int statusX = x0 + PANEL_W - BORDER - 24 - font.width(status);
-        graphics.drawString(font, status, statusX, y0 + BORDER + 8, color, true);
+        // Status readout in the title bar, mirroring the bomb's display, clear of the title and of the close button.
+        boolean armed = armed();
+        String status = (armed
+            ? Component.translatable("screen.atomicbombs.creative_nuke.armed", remainingSeconds)
+            : Component.translatable("screen.atomicbombs.creative_nuke.safe")).getString();
+        int statusX = panelX + PANEL_W - BORDER - 24 - font.width(status);
+        graphics.drawString(font, status, statusX, panelY + BORDER + 8, PanelArt.statusColor(armed, ticks), true);
 
         // Footer: what this yield actually does, in blocks.
         String footer = Component.translatable("screen.atomicbombs.creative_nuke.footer",
             (int) Math.round(BlastScale.CRATER_RADIUS * settings.yield()), (int) Math.round(BlastScale.CRATER_DEPTH * settings.yield()),
             (int) Math.round(BlastScale.BLAST_WAVE_RADIUS * settings.yield()), (int) Math.round(BlastScale.THERMAL_RADIUS * settings.yield())).getString();
-        graphics.drawString(font, footer, x0 + 18, y0 + PANEL_H - BORDER - 24, COLOR_DIM, false);
-        String hint = Component.translatable("screen.atomicbombs.creative_nuke.hint").getString();
-        graphics.drawString(font, hint, x0 + 18, y0 + PANEL_H - BORDER - 13, 0xFF3F4A44, false);
-    }
-
-    // --- widgets ----------------------------------------------------------------------------------------------
-
-    /** An on/off switch that reads like an indicator lamp. */
-    private static final class ThemedToggle extends PanelButton {
-        private final BooleanSupplier state;
-        private final String key;
-        private final Runnable onToggle;
-
-        ThemedToggle(int x, int y, int width, BooleanSupplier state, String key, Runnable onToggle) {
-            super(x, y, width, 20, Component.empty());
-            this.state = state;
-            this.key = key;
-            this.onToggle = onToggle;
-        }
-
-        @Override
-        protected void press() {
-            onToggle.run();
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.LEVER_CLICK, 0.8F, 0.6F));
-        }
-
-        @Override
-        protected void draw(GuiGraphics graphics, float partialTick) {
-            boolean on = state.getAsBoolean();
-            boolean hot = isHoveredOrFocused();
-            int x0 = getX();
-            int y0 = getY();
-            graphics.fill(x0, y0, x0 + width, y0 + height, hot ? COLOR_PANEL_LIGHT : 0xFF0B0F11);
-            graphics.fill(x0, y0, x0 + width, y0 + 1, COLOR_EDGE);
-            graphics.fill(x0, y0 + height - 1, x0 + width, y0 + height, COLOR_EDGE);
-            // Indicator lamp.
-            int lamp = on ? COLOR_GREEN : 0xFF2A3A2E;
-            graphics.fill(x0 + 6, y0 + 6, x0 + 14, y0 + 14, 0xFF05080A);
-            graphics.fill(x0 + 7, y0 + 7, x0 + 13, y0 + 13, lamp);
-            if (on) {
-                graphics.fill(x0 + 8, y0 + 8, x0 + 10, y0 + 10, 0xFFE2FFCF);
-            }
-            Component text = Component.translatable(key, Component.translatable(on
-                ? "screen.atomicbombs.creative_nuke.on" : "screen.atomicbombs.creative_nuke.off"));
-            graphics.drawString(Minecraft.getInstance().font, text, x0 + 20, y0 + (height - 8) / 2, on ? COLOR_TEXT : COLOR_DIM, true);
-        }
-    }
-
-    /** The big red one. Launches when safe, aborts when armed. */
-    private final class LaunchButton extends PanelButton {
-        LaunchButton(int x, int y, int width, int height) {
-            super(x, y, width, height, Component.empty());
-        }
-
-        @Override
-        protected void press() {
-            if (armed()) {
-                send(PanelAction.ABORT);
-                Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BEACON_DEACTIVATE, 0.7F, 1.3F));
-            } else {
-                send(PanelAction.ARM);
-                Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.LEVER_CLICK, 1.0F, 0.5F));
-            }
-        }
-
-        @Override
-        protected void draw(GuiGraphics graphics, float partialTick) {
-            boolean hot = isHoveredOrFocused();
-            boolean abort = armed();
-            int cx = getX() + width / 2;
-            int cy = getY() + height / 2;
-            int radius = Math.min(width, height) / 2;
-
-            drawLaunchDisc(graphics, cx, cy, radius, hot, abort, ticks + partialTick);
-        }
+        graphics.drawString(font, footer, panelX + 18, panelY + PANEL_H - BORDER - 24, COLOR_DIM, false);
+        drawHint(graphics, Component.translatable("screen.atomicbombs.creative_nuke.hint"));
     }
 }

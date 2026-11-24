@@ -7,7 +7,6 @@ import dev.atomicbombs.network.PanelAction;
 import dev.atomicbombs.network.PanelRequests;
 import dev.atomicbombs.util.Interactions;
 import java.util.function.BiConsumer;
-import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -36,15 +35,9 @@ public final class CreativeNukeBlock extends NukeBlock implements EntityBlock {
 
     /** How much further than a player's reach the anchor may be: the panel is on the tail, a block or two from it. */
     public static final double PANEL_REACH = 3.0;
-    /** Opens the control panel screen; installed by the client at startup so this class never touches client code. */
-    private static Consumer<BlockPos> panelOpener = anchor -> {};
 
     public CreativeNukeBlock(BlockBehaviour.Properties properties) {
         super(properties);
-    }
-
-    public static void setPanelOpener(Consumer<BlockPos> opener) {
-        panelOpener = opener;
     }
 
     //? if <26.3 {
@@ -100,7 +93,7 @@ public final class CreativeNukeBlock extends NukeBlock implements EntityBlock {
             return InteractionResult.PASS;
         }
         if (level.isClientSide()) {
-            panelOpener.accept(anchorPos(pos, state));
+            BombPanels.open(this, anchorPos(pos, state));
         }
         return Interactions.success(level);
     }
