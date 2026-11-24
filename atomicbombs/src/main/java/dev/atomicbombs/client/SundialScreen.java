@@ -10,6 +10,7 @@ import dev.atomicbombs.client.PanelArt.CloseButton;
 import dev.atomicbombs.client.PanelArt.Drip;
 import dev.atomicbombs.client.PanelArt.PanelButton;
 import dev.atomicbombs.client.PanelArt.Slider;
+import dev.atomicbombs.network.PanelAction;
 import dev.atomicbombs.network.SundialPanelPayload;
 import dev.atomicbombs.platform.ClientPlatform;
 import dev.atomicbombs.util.ClientClock;
@@ -77,7 +78,7 @@ public final class SundialScreen extends PanelScreen {
                 if (seconds != countdownSeconds) {
                     // Kept on the bomb straight away, so a redstone signal arms it with this countdown too.
                     countdownSeconds = seconds;
-                    send(SundialPanelPayload.Action.SAVE);
+                    send(PanelAction.SAVE);
                 }
             }
         });
@@ -106,7 +107,7 @@ public final class SundialScreen extends PanelScreen {
         }
     }
 
-    private void send(SundialPanelPayload.Action action) {
+    private void send(PanelAction action) {
         ClientPlatform.sendToServer(new SundialPanelPayload(anchor, countdownSeconds, action));
     }
 
@@ -173,7 +174,7 @@ public final class SundialScreen extends PanelScreen {
         @Override
         protected void press() {
             boolean abort = armed();
-            send(abort ? SundialPanelPayload.Action.ABORT : SundialPanelPayload.Action.ARM);
+            send(abort ? PanelAction.ABORT : PanelAction.ARM);
             Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(
                 abort ? SoundEvents.BEACON_DEACTIVATE : SoundEvents.LEVER_CLICK, abort ? 0.7F : 1.0F, abort ? 1.3F : 0.4F));
         }

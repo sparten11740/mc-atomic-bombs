@@ -11,6 +11,7 @@ import dev.atomicbombs.block.SeekerTarget;
 import dev.atomicbombs.client.PanelArt.CloseButton;
 import dev.atomicbombs.client.PanelArt.Drip;
 import dev.atomicbombs.client.PanelArt.PanelButton;
+import dev.atomicbombs.network.PanelAction;
 import dev.atomicbombs.network.SeekerPanelPayload;
 import dev.atomicbombs.platform.ClientPlatform;
 import java.util.ArrayList;
@@ -133,14 +134,14 @@ public final class SeekerScreen extends PanelScreen {
         target = newTarget;
         mode = newMode;
         selfDestruct = newSelfDestruct;
-        ClientPlatform.sendToServer(new SeekerPanelPayload(pos, target, mode, selfDestruct, false));
+        ClientPlatform.sendToServer(new SeekerPanelPayload(pos, target, mode, selfDestruct, PanelAction.SAVE));
     }
 
     private void arm() {
         if (target.isNone()) {
             return;
         }
-        ClientPlatform.sendToServer(new SeekerPanelPayload(pos, target, mode, selfDestruct, true));
+        ClientPlatform.sendToServer(new SeekerPanelPayload(pos, target, mode, selfDestruct, PanelAction.ARM));
         onClose();
     }
 

@@ -28,6 +28,7 @@ stonecutter parameters {
     rename("1.21.5", "level.getForcedChunks()", "level.getForceLoadedChunks()")
     rename("1.21.5", "bolt.moveTo(", "bolt.snapTo(")
     rename("1.21.11", "ResourceLocation", "Identifier")
+    rename("1.21.11", "player.canInteractWithBlock(", "player.isWithinBlockInteractionRange(")
     rename("1.21.11", "world.entity.vehicle.MinecartTNT", "world.entity.vehicle.minecart.MinecartTNT")
     rename("1.21.11", "projectile.ThrowableItemProjectile", "projectile.throwableitemprojectile.ThrowableItemProjectile")
     rename("1.21.11", "world.entity.monster.Skeleton;", "world.entity.monster.skeleton.Skeleton;")

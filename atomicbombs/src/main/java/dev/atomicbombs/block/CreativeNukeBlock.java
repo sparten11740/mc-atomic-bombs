@@ -3,20 +3,17 @@ package dev.atomicbombs.block;
 //? if <26.3
 import com.mojang.serialization.MapCodec;
 import dev.atomicbombs.detonation.NukeSettings;
+import dev.atomicbombs.network.PanelAction;
+import dev.atomicbombs.network.PanelRequests;
 import dev.atomicbombs.util.Interactions;
-import io.netty.buffer.ByteBuf;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
-import java.util.function.IntFunction;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.ByIdMap;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -37,15 +34,8 @@ public final class CreativeNukeBlock extends NukeBlock implements EntityBlock {
     //? if <26.3
     public static final MapCodec<CreativeNukeBlock> CREATIVE_CODEC = simpleCodec(CreativeNukeBlock::new);
 
-    /** What the control panel asks the server to do with the settings it sends. */
-    public enum PanelAction {
-        SAVE, LAUNCH, ABORT;
-
-        private static final IntFunction<PanelAction> BY_ID = ByIdMap.continuous(Enum::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
-        /** Unknown ids from a mismatched client read as SAVE, which only stores the settings. */
-        public static final StreamCodec<ByteBuf, PanelAction> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, Enum::ordinal);
-    }
-
+    /** How much further than a player's reach the anchor may be: the panel is on the tail, a block or two from it. */
+    public static final double PANEL_REACH = 3.0;
     /** Opens the control panel screen; installed by the client at startup so this class never touches client code. */
     private static Consumer<BlockPos> panelOpener = anchor -> {};
 
@@ -106,7 +96,7 @@ public final class CreativeNukeBlock extends NukeBlock implements EntityBlock {
     /** The panel sits where the regular bomb has its lever; clicking it opens the control screen. */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-        if (!isArmingConsoleHit(state, pos, hitResult.getLocation())) {
+        if (!isArmingConsoleHit(state, pos, hitResult.getLocation()) || !PanelRequests.mayUse(player, true)) {
             return InteractionResult.PASS;
         }
         if (level.isClientSide()) {
@@ -124,7 +114,7 @@ public final class CreativeNukeBlock extends NukeBlock implements EntityBlock {
         }
         entity.setSettings(settings);
         switch (action) {
-            case LAUNCH -> {
+            case ARM -> {
                 if (state.getValue(FUSE) == 0) {
                     level.playSound(null, anchor, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.7F, 0.5F);
                     ignite(level, anchor, state);

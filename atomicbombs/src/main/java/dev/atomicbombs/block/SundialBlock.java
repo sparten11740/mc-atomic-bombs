@@ -2,6 +2,7 @@ package dev.atomicbombs.block;
 
 //? if <26.3
 import com.mojang.serialization.MapCodec;
+import dev.atomicbombs.network.PanelRequests;
 import dev.atomicbombs.registry.ModBlockEntities;
 import dev.atomicbombs.util.Interactions;
 import java.util.ArrayList;
@@ -58,6 +59,8 @@ public final class SundialBlock extends HorizontalDirectionalBlock implements En
 
     /** Opens the control panel; installed by the client at startup so this class never touches client code. */
     private static Consumer<BlockPos> panelOpener = anchor -> {};
+    /** How much further than a player's reach the anchor may be: the panel opens from any block of the bomb. */
+    public static final double PANEL_REACH = 13.0;
     /** Runs every client tick for each loaded anchor: the last seconds of the countdown; installed by the client. */
     private static Consumer<SundialBlockEntity> clientTicker = entity -> {};
 
@@ -234,9 +237,12 @@ public final class SundialBlock extends HorizontalDirectionalBlock implements En
         }
     }
 
-    /** Any block of the bomb opens its control panel. */
+    /** Any block of the bomb opens its control panel, for creative players. */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
+        if (!PanelRequests.mayUse(player, true)) {
+            return InteractionResult.PASS;
+        }
         if (level.isClientSide()) {
             panelOpener.accept(anchorPos(pos, state));
         }

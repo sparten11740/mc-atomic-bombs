@@ -4,6 +4,7 @@ package dev.atomicbombs.block;
 import com.mojang.serialization.MapCodec;
 import dev.atomicbombs.detonation.NukeDetonation;
 import dev.atomicbombs.entity.SeekerBomb;
+import dev.atomicbombs.network.PanelRequests;
 import dev.atomicbombs.util.Interactions;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -54,6 +55,8 @@ public final class SeekerBlock extends HorizontalDirectionalBlock implements Bom
     private static final VoxelShape NORTH_SOUTH = Block.box(4, 0, 0, 12, 8, 16);
     private static final VoxelShape EAST_WEST = Block.box(0, 0, 4, 16, 8, 12);
 
+    /** How much further than a player's reach the seeker may be when its panel's request arrives: none, it is one block. */
+    public static final double PANEL_REACH = 1.0;
     /** Opens the control panel screen; installed by the client at startup so this class never touches client code. */
     private static Consumer<BlockPos> panelOpener = pos -> {};
 
@@ -83,6 +86,9 @@ public final class SeekerBlock extends HorizontalDirectionalBlock implements Bom
     /** The panel opens on any click, on the client; the choices come back through SeekerPanelPayload. */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
+        if (!PanelRequests.mayUse(player, false)) {
+            return InteractionResult.PASS;
+        }
         if (level.isClientSide()) {
             panelOpener.accept(pos);
         }

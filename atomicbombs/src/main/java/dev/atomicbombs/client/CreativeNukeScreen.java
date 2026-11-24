@@ -14,6 +14,7 @@ import dev.atomicbombs.client.PanelArt.Slider;
 import dev.atomicbombs.detonation.BlastScale;
 import dev.atomicbombs.detonation.NukeSettings;
 import dev.atomicbombs.network.CreativeNukePayload;
+import dev.atomicbombs.network.PanelAction;
 import dev.atomicbombs.platform.ClientPlatform;
 import java.util.ArrayList;
 import java.util.List;
@@ -159,10 +160,10 @@ public final class CreativeNukeScreen extends PanelScreen {
 
     private void update(NukeSettings updated) {
         settings = updated;
-        send(CreativeNukeBlock.PanelAction.SAVE);
+        send(PanelAction.SAVE);
     }
 
-    private void send(CreativeNukeBlock.PanelAction action) {
+    private void send(PanelAction action) {
         ClientPlatform.sendToServer(new CreativeNukePayload(anchor, settings, action));
     }
 
@@ -268,10 +269,10 @@ public final class CreativeNukeScreen extends PanelScreen {
         @Override
         protected void press() {
             if (armed()) {
-                send(CreativeNukeBlock.PanelAction.ABORT);
+                send(PanelAction.ABORT);
                 Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BEACON_DEACTIVATE, 0.7F, 1.3F));
             } else {
-                send(CreativeNukeBlock.PanelAction.LAUNCH);
+                send(PanelAction.ARM);
                 Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.LEVER_CLICK, 1.0F, 0.5F));
             }
         }
