@@ -59,7 +59,7 @@ public final class SundialRenderer implements BlockEntityRenderer<SundialBlockEn
         SundialBlockEntity entity, State state, float partialTicks, Vec3 cameraPosition, ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress
     ) {
         BlockEntityRenderer.super.extractRenderState(entity, state, partialTicks, cameraPosition, breakProgress);
-        state.pose = entity.getLevel() != null ? SundialModels.pose(entity, (float) ClientClock.time(entity.getLevel(), partialTicks)) : null;
+        state.pose = entity.getLevel() != null ? SundialModels.pose(entity, ClientClock.time(entity.getLevel(), partialTicks)) : null;
     }
 
     @Override

@@ -32,7 +32,7 @@ public final class SundialRenderer implements BlockEntityRenderer<SundialBlockEn
         if (entity.getLevel() == null) {
             return;
         }
-        SundialModels.Pose pose = SundialModels.pose(entity, (float) ClientClock.time(entity.getLevel(), partialTick));
+        SundialModels.Pose pose = SundialModels.pose(entity, ClientClock.time(entity.getLevel(), partialTick));
         poseStack.pushPose();
         SundialModels.faceAnchor(poseStack, pose);
         poseStack.pushPose();

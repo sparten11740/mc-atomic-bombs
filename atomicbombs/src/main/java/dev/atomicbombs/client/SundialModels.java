@@ -37,22 +37,28 @@ public final class SundialModels {
     public static final List<ResourceLocation> ALL = Stream.of(
         List.of(BOMB, HULL, RINGS.get(0).model(), RINGS.get(0).litModel(), RINGS.get(1).model(), RINGS.get(1).litModel()),
         COUNTDOWN_DIGITS.get(0), COUNTDOWN_DIGITS.get(1)).flatMap(List::stream).toList();
+    /** How far away the bomb is still drawn, in blocks, further than a block entity's usual: it is a landmark. */
     public static final int VIEW_DISTANCE = 256;
-    /** Must match SUNDIAL_SHRINK and SUNDIAL_OFFSET in export_nuke_models.mjs. */
+    /** How much the models are shrunk; must match SUNDIAL_SHRINK in export_nuke_models.mjs. */
     private static final float SHRINK = 0.25F;
+    /** How far up the shrunk bomb model is moved, in model px; must match SUNDIAL_OFFSET there. */
     private static final float OFFSET_Y = 16.0F;
     /** Where the anchor block starts along z, in model px. */
     private static final float ANCHOR_Z = 112.0F;
+    /** Where the sphere's vertical axis stands along x, in model px. */
     private static final float AXIS_X = 64.0F;
+    /** Where the sphere's vertical axis stands along z, in model px. */
     private static final float AXIS_Z = 64.0F;
     /**
-     * Ring speed in degrees per tick at the start of the countdown and at its end. Much faster and a frame turns the
-     * ring so far that it seems to judder or run backwards rather than spin.
+     * Ring speed in degrees per tick at the start of the countdown. Much faster than the speed at its end and a frame
+     * turns the ring so far that it seems to judder or run backwards rather than spin.
      */
     private static final float RING_SPEED_START = 1.5F;
+    /** Ring speed in degrees per tick at the end of the countdown. */
     private static final float RING_SPEED_END = 9.0F;
-    /** Lamp blink period in ticks at the start of the countdown and at its end: a slow warning beat, never a strobe. */
+    /** Lamp blink period in ticks at the start of the countdown: a slow warning beat, never a strobe. */
     private static final float BLINK_START = 40.0F;
+    /** Lamp blink period in ticks at the end of the countdown. */
     private static final float BLINK_END = 14.0F;
 
     /**
@@ -65,10 +71,12 @@ public final class SundialModels {
     private SundialModels() {
     }
 
+    /** The id of one of Sundial's block models. */
     private static ResourceLocation model(String name) {
         return AtomicBombs.id("block/" + name);
     }
 
+    /** The lit digit models for one place of the countdown, indexed by digit. */
     private static List<ResourceLocation> digits(String place) {
         return IntStream.rangeClosed(0, 9).mapToObj(digit -> model("sundial_countdown_" + place + "_" + digit)).toList();
     }
@@ -82,7 +90,8 @@ public final class SundialModels {
     public record Pose(Direction facing, float ringAngle, boolean lampsLit, int secondsLeft, boolean bursting) {
     }
 
-    public static Pose pose(SundialBlockEntity entity, float time) {
+    /** The bomb's pose at a game time, in ticks with the frame's fraction; a double, as a float loses the fraction past ~10 days. */
+    public static Pose pose(SundialBlockEntity entity, double time) {
         Direction facing = entity.getBlockState().getValue(SundialBlock.FACING);
         if (entity.hasFired()) {
             return new Pose(facing, 0.0F, true, 0, true);
@@ -90,13 +99,14 @@ public final class SundialModels {
         if (!entity.isArmed()) {
             return new Pose(facing, 0.0F, false, -1, false);
         }
-        long ticksLeft = entity.remainingTicks((long) time);
-        float remaining = Math.max(0.0F, ticksLeft - (time - (long) time));
+        long whole = (long) Math.floor(time);
+        long ticksLeft = entity.remainingTicks(whole);
+        float remaining = Math.max(0.0F, ticksLeft - (float) (time - whole));
         float countdown = entity.countdownTicks();
         float elapsed = countdown - remaining;
         float progress = elapsed / countdown;
         float blink = BLINK_START + (BLINK_END - BLINK_START) * progress;
-        int secondsLeft = (int) Math.min(99, (ticksLeft + 19) / 20);
+        int secondsLeft = Math.min(99, entity.remainingSeconds(whole));
         return new Pose(facing, ringAngle(elapsed, progress), (elapsed % blink) < blink / 2.0F, secondsLeft, false);
     }
 
