@@ -6,6 +6,8 @@ build/
 # Development worlds, logs, and generated launch files
 run/
 run-*/
+# Game logs the unit tests leave in each version's folder
+atomicbombs/versions/*/logs/
 .minecraft/
 
 # Editor-local settings
