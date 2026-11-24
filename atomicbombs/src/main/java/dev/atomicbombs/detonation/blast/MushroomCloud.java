@@ -201,7 +201,7 @@ public final class MushroomCloud {
                 emitSparks(level);
             }
             if (age >= LIGHTNING_START_TICKS && age <= LIGHTNING_END_TICKS
-                && random.nextDouble() < LIGHTNING_CHANCE_PER_TICK * Math.sqrt(scale)) {
+                && random.nextDouble() < LIGHTNING_CHANCE_PER_TICK * Math.sqrt(cloudScale)) {
                 strikeLightning(level, random);
             }
 
@@ -218,14 +218,14 @@ public final class MushroomCloud {
 
         /** 0..1 progress of the column's rise, eased out so it surges early and slows near full height. */
         private double riseFraction() {
-            double t = Math.min(1.0, age / (double) RISE_TICKS);
-            return 1.0 - (1.0 - t) * (1.0 - t);
+            double share = Math.min(1.0, age / (double) RISE_TICKS);
+            return 1.0 - (1.0 - share) * (1.0 - share);
         }
 
         /** Current rise speed of the column top in blocks per tick (derivative of riseFraction). */
         private double riseSpeed() {
-            double t = Math.min(1.0, age / (double) RISE_TICKS);
-            return columnHeight() * 2.0 * (1.0 - t) / RISE_TICKS;
+            double share = Math.min(1.0, age / (double) RISE_TICKS);
+            return columnHeight() * 2.0 * (1.0 - share) / RISE_TICKS;
         }
 
         /** Where the column starts: just above the crater floor, so the cloud climbs out of the hole. */
@@ -254,8 +254,8 @@ public final class MushroomCloud {
         }
 
         private double capRadius() {
-            double t = Mth.clamp((age - CAP_START_TICKS) / (double) (CAP_FULL_TICKS - CAP_START_TICKS), 0.0, 1.0);
-            return CAP_RADIUS * cloudScale * t * (2.0 - t);
+            double growth = Mth.clamp((age - CAP_START_TICKS) / (double) (CAP_FULL_TICKS - CAP_START_TICKS), 0.0, 1.0);
+            return CAP_RADIUS * cloudScale * growth * (2.0 - growth);
         }
 
         private void emitPuff(ServerLevel level, RandomSource random) {
@@ -309,18 +309,18 @@ public final class MushroomCloud {
 
         private void emitStemPuff(ServerLevel level, RandomSource random, double top) {
             // Half the puffs feed the rising front so the column visibly climbs; the rest keep the shaft filled.
-            double f = random.nextBoolean() ? 0.82 + 0.18 * random.nextDouble() : random.nextDouble();
-            double radius = Mth.lerp(f, BlastScale.STEM_RADIUS, STEM_RADIUS_TOP) * cloudScale * (0.7 + 0.3 * random.nextDouble());
+            double up = random.nextBoolean() ? 0.82 + 0.18 * random.nextDouble() : random.nextDouble();
+            double radius = Mth.lerp(up, BlastScale.STEM_RADIUS, STEM_RADIUS_TOP) * cloudScale * (0.7 + 0.3 * random.nextDouble());
             double angle = random.nextDouble() * Mth.TWO_PI;
             double cos = Math.cos(angle);
             double sin = Math.sin(angle);
-            double upward = 0.02 + 0.09 * f;
+            double upward = 0.02 + 0.09 * up;
             double swirl = 0.012;
             // The lower stem keeps glowing well after the fireball has lifted, so the column reads as a pillar of
             // fire that only slowly chokes into smoke.
-            boolean glowing = age < FIREBALL_TICKS * 3 && f < 0.4;
+            boolean glowing = age < FIREBALL_TICKS * 3 && up < 0.4;
             ParticleOptions type;
-            if (submerged && f < 0.6) {
+            if (submerged && up < 0.6) {
                 // The lower column of an underwater burst is water and steam thrown up, not fire.
                 type = ModParticles.NUKE_STEAM.get();
             } else if (!glowing && wet > 0.3 && random.nextDouble() < wet * 0.5) {
@@ -329,7 +329,7 @@ public final class MushroomCloud {
                 type = glowing ? fire() : smoke();
             }
             send(type,
-                center.x + cos * radius, columnBase() + top * f, center.z + sin * radius,
+                center.x + cos * radius, columnBase() + top * up, center.z + sin * radius,
                 cos * 0.006 - sin * swirl, upward, sin * 0.006 + cos * swirl);
         }
 
@@ -352,9 +352,9 @@ public final class MushroomCloud {
             if (random.nextDouble() < 0.6) {
                 // Crown: a rounded dome over the whole cap, sqrt-sampled for even coverage.
                 distance = radius * Math.sqrt(random.nextDouble());
-                double n = distance / radius;
-                y = capY + capHeight * Math.pow(Math.max(0.0, 1.0 - n * n), 0.8);
-                outward = 0.015 + 0.03 * n;
+                double out = distance / radius;
+                y = capY + capHeight * Math.pow(Math.max(0.0, 1.0 - out * out), 0.8);
+                outward = 0.015 + 0.03 * out;
                 vy = lift + 0.012;
             } else {
                 // Roll: the lower half of a torus around the rim, which curls out and down as it drifts.
@@ -460,7 +460,7 @@ public final class MushroomCloud {
             double z;
             if (random.nextDouble() < 0.6) {
                 // Stem: a bolt rising from the ground just outside the glowing column.
-                double radius = BlastScale.STEM_RADIUS * scale + 4.0 + random.nextDouble() * 6.0;
+                double radius = BlastScale.STEM_RADIUS * cloudScale + 4.0 + random.nextDouble() * 6.0;
                 x = center.x + Math.cos(angle) * radius;
                 z = center.z + Math.sin(angle) * radius;
                 y = surfaceY(level, x, z);
@@ -488,7 +488,7 @@ public final class MushroomCloud {
 
         private void emitSparks(ServerLevel level) {
             double grow = age / (double) FIREBALL_TICKS;
-            double radius = (4.0 + 8.0 * grow) * scale;
+            double radius = (4.0 + 8.0 * grow) * cloudScale;
             double fireballY = fireballY(columnHeight() * riseFraction());
             sendBatch(ParticleTypes.FLAME,
                 center.x, fireballY + radius * 0.4, center.z, 20, radius * 0.5, radius * 0.35, 0.10);

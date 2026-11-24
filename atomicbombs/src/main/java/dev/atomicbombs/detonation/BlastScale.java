@@ -40,14 +40,14 @@ public final class BlastScale {
 
     /** 0..1 progress of the blast wave's front at an age, eased out: it tears away fast and slows as it spreads. */
     public static double waveProgress(int age) {
-        double t = Math.min(1.0, age / (double) BLAST_WAVE_TICKS);
-        return 1.0 - (1.0 - t) * (1.0 - t);
+        double share = Math.min(1.0, age / (double) BLAST_WAVE_TICKS);
+        return 1.0 - (1.0 - share) * (1.0 - share);
     }
 
     /** Derivative of {@link #waveProgress} per tick, for launching things at the front's current speed. */
     public static double waveProgressPerTick(int age) {
-        double t = Math.min(1.0, age / (double) BLAST_WAVE_TICKS);
-        return 2.0 * (1.0 - t) / BLAST_WAVE_TICKS;
+        double share = Math.min(1.0, age / (double) BLAST_WAVE_TICKS);
+        return 2.0 * (1.0 - share) / BLAST_WAVE_TICKS;
     }
 
     /** Ticks the sound of the blast takes to reach a listener this far away. */
