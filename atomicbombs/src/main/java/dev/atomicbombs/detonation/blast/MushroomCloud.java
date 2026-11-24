@@ -6,13 +6,9 @@ import dev.atomicbombs.detonation.LevelTasks;
 import dev.atomicbombs.detonation.NukeSettings;
 import dev.atomicbombs.detonation.terrain.CraterDestruction;
 import dev.atomicbombs.registry.ModParticles;
-import dev.atomicbombs.registry.ModSounds;
 import dev.atomicbombs.util.Particles;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
-import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
@@ -21,7 +17,6 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBundlePacket;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
-import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -47,9 +42,6 @@ import net.minecraft.world.phys.Vec3;
  * client only tracks a few thousand particles.
  */
 public final class MushroomCloud {
-    /** How the push on players grows with the blast's size: a Fat Man's as before, Sundial's (five times) about 3.6 times as hard. */
-    private static final double PUSH_SCALING = 0.8;
-
     // Timeline in ticks. The column takes RISE_TICKS to reach full height and emission stops at EMIT_TICKS, dwindling
     // over the last FADE_TICKS (Sundial's at its own, much later); smoke puffs then live another 21-38 s on the
     // client, so the cloud lingers well past the end of emission. SkyPlumeClient's cloud rises and spreads its cap on
@@ -155,7 +147,6 @@ public final class MushroomCloud {
         private final double wet;
         /** An underwater burst throws up a spray column instead of a fire stem, like Crossroads Baker. */
         private final boolean submerged;
-        private final Set<UUID> pushedPlayers = new HashSet<>();
         /** Particle packets queued during this tick, sent as one bundle per viewer by {@link #flush}. */
         private final List<ClientboundLevelParticlesPacket> outgoing = new ArrayList<>();
         /** When emission stops, and how long before that it starts to thin out. */
@@ -199,7 +190,6 @@ public final class MushroomCloud {
             RandomSource random = level.getRandom();
             if (age <= BlastScale.BLAST_WAVE_TICKS) {
                 emitShockwave(level, random);
-                pushPlayers(level, viewers);
             }
             if (age >= WILSON_START_TICKS && age <= WILSON_END_TICKS) {
                 emitWilsonCloud(level, random);
@@ -595,36 +585,6 @@ public final class MushroomCloud {
         /** A surface height from {@link #surfaceAt}, clamped around the detonation point; unloaded is its height. */
         private double clampHeight(int surface, double down, double up) {
             return surface == Integer.MIN_VALUE ? center.y : Mth.clamp(surface, center.y - down, center.y + up);
-        }
-
-        private void pushPlayers(ServerLevel level, List<ServerPlayer> viewers) {
-            double waveRadius = waveRadius();
-            double reach = BlastScale.BLAST_WAVE_RADIUS * scale;
-            for (ServerPlayer player : viewers) {
-                double distance = player.position().distanceTo(center);
-                if (player.isSpectator() || distance >= reach || distance > waveRadius || !pushedPlayers.add(player.getUUID())) {
-                    continue;
-                }
-                double falloff = 1.0 - distance / reach;
-                // The front arrives: wind roars past, louder the closer they stood.
-                player.connection.send(new ClientboundSoundPacket(
-                    ModSounds.NUKE_WIND.holder(), SoundSource.WEATHER, player.getX(), player.getEyeY(), player.getZ(),
-                    (float) (0.5 + 0.7 * falloff), 0.85F + level.getRandom().nextFloat() * 0.3F, level.getRandom().nextLong()
-                ));
-                if (distance <= BlastScale.WAVE_DEAD_ZONE) {
-                    continue;
-                }
-                double dx = player.getX() - center.x;
-                double dz = player.getZ() - center.z;
-                double horizontalDistance = Math.hypot(dx, dz);
-                if (horizontalDistance < 0.001) {
-                    continue;
-                }
-                // Bigger blasts throw harder, not just further: Sundial's slams players into whatever stands behind them.
-                double force = falloff * Math.pow(scale, PUSH_SCALING);
-                double push = 2.8 * force;
-                BlastEffects.fling(player, new Vec3(dx / horizontalDistance * push, 0.65 * force, dz / horizontalDistance * push));
-            }
         }
 
         /** Count 0 is vanilla's "one particle with exactly this velocity" mode; used for every puff. */
