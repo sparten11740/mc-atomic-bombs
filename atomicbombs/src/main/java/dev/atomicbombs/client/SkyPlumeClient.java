@@ -50,7 +50,6 @@ public final class SkyPlumeClient {
     /** How far toward embers the fog turns, looking straight at a blast whose cloud glows its brightest. */
     private static final float HORIZON_GLOW = 0.55F;
     private static final List<Plume> PLUMES = new ArrayList<>();
-    private static ClientLevel activeLevel;
 
     private SkyPlumeClient() {
     }
@@ -259,18 +258,19 @@ public final class SkyPlumeClient {
         }
     }
 
-    /** The level the plumes belong to; switching worlds or dimensions drops them, and burned-out ones go too. */
+    /** The client's level (see ClientLevels), with the plumes that have burned out dropped. */
     private static ClientLevel currentLevel() {
-        ClientLevel level = Minecraft.getInstance().level;
-        if (level != activeLevel) {
-            PLUMES.clear();
-            activeLevel = level;
-        }
+        ClientLevel level = ClientLevels.current();
         if (level != null) {
             long now = ClientClock.ticks(level);
             PLUMES.removeIf(plume -> now - plume.started > plume.profile.lifetimeTicks);
         }
         return level;
+    }
+
+    /** Drops every plume as the player leaves the level. */
+    public static void forget() {
+        PLUMES.clear();
     }
 
     /**

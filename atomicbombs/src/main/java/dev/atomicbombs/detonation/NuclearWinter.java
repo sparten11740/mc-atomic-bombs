@@ -253,12 +253,6 @@ public final class NuclearWinter {
         clientEnded = 0;
     }
 
-    /** The level the client last heard of a winter in, so the client notices leaving it. */
-    @Nullable
-    public static Level clientLevel() {
-        return clientLevel;
-    }
-
     public static void onServerStopped() {
         serverSnowing = false;
     }

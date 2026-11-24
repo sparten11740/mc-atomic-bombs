@@ -5,6 +5,7 @@ import dev.atomicbombs.block.SundialBlock;
 import dev.atomicbombs.client.BlastEffectsClient;
 import dev.atomicbombs.client.BlastFogClient;
 import dev.atomicbombs.client.BlastGloomClient;
+import dev.atomicbombs.client.ClientLevels;
 import dev.atomicbombs.client.ClientParticles;
 import dev.atomicbombs.client.DevAutoJoin;
 import dev.atomicbombs.client.FireballClient;
@@ -87,6 +88,16 @@ public final class AtomicBombsClient {
         ModNetwork.onClient(SkyPlumePayload.TYPE, FireballClient::receive);
         ModNetwork.onClient(ShockFrontPayload.TYPE, ShockFrontClient::receive);
         ModNetwork.onClient(SirenPayload.TYPE, SirenClient::receive);
+        // Everything that belongs to one level lets go of it as the player leaves.
+        ClientLevels.onChange(BlastEffectsClient::forget);
+        ClientLevels.onChange(BlastFogClient::forget);
+        ClientLevels.onChange(BlastGloomClient::forget);
+        ClientLevels.onChange(FireballClient::forget);
+        ClientLevels.onChange(NuclearWinterClient::forget);
+        ClientLevels.onChange(ShockFrontClient::forget);
+        ClientLevels.onChange(SirenClient::forget);
+        ClientLevels.onChange(SkyPlumeClient::forget);
+        ClientLevels.onChange(SundialCountdownClient::forget);
         if (Platform.isModLoaded(BlockpilotCommands.MOD_ID)) {
             registerBlockpilotCommands();
         }
@@ -126,6 +137,7 @@ public final class AtomicBombsClient {
 
     /** At the end of each client tick. */
     public static void onClientTick() {
+        ClientLevels.current();
         BlastGloomClient.onClientTick();
         NuclearWinterClient.onClientTick();
         ShockFrontClient.onClientTick();

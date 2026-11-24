@@ -43,25 +43,31 @@ public final class NuclearWinterClient {
     }
 
     public static void receive(NuclearWinterPayload payload) {
-        ClientLevel level = Minecraft.getInstance().level;
+        ClientLevel level = ClientLevels.current();
         if (level != null) {
             NuclearWinter.receive(level, payload);
         }
     }
 
     private static float strength() {
-        ClientLevel level = Minecraft.getInstance().level;
+        ClientLevel level = ClientLevels.current();
         return level != null ? NuclearWinter.strength(level) : 0.0F;
+    }
+
+    /**
+     * Forgets the winter, its wind and the days counted as the player leaves the level: the server tells the next one's
+     * winter, if any, within a few seconds.
+     */
+    public static void forget() {
+        NuclearWinter.forgetClient();
+        wind = null;
+        daysShown = 0;
+        dayShownAt = Long.MIN_VALUE;
     }
 
     public static void onClientTick() {
         Minecraft minecraft = Minecraft.getInstance();
-        ClientLevel level = minecraft.level;
-        if (level != NuclearWinter.clientLevel()) {
-            // A new world or dimension: the server tells this one's winter, if any, within a few seconds.
-            NuclearWinter.forgetClient();
-            return;
-        }
+        ClientLevel level = ClientLevels.current();
         if (level == null || minecraft.player == null || minecraft.isPaused()) {
             return;
         }

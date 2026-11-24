@@ -63,8 +63,6 @@ public final class BlastEffectsClient {
     private static final List<Effect> EFFECTS = new ArrayList<>();
     private static Effect burn;
 
-    /** The level the effects belong to; see {@link #currentLevel}. */
-    private static ClientLevel activeLevel;
     /** 0..1 strength of the flash this frame; the lightmap hook blows the world out white with it. */
     private static float currentFlash;
     private static long deafUntil;
@@ -74,7 +72,7 @@ public final class BlastEffectsClient {
     }
 
     public static void receive(BlastEffectsPayload payload) {
-        ClientLevel level = currentLevel();
+        ClientLevel level = ClientLevels.current();
         if (level == null) {
             return;
         }
@@ -109,7 +107,7 @@ public final class BlastEffectsClient {
      * wind that never stops, a record that plays on after its jukebox is gone). Returns the sound to play instead.
      */
     public static SoundInstance onPlaySound(SoundInstance sound) {
-        ClientLevel level = currentLevel();
+        ClientLevel level = ClientLevels.current();
         if (level == null || deafUntil <= ClientClock.ticks(level)) {
             return sound;
         }
@@ -142,7 +140,7 @@ public final class BlastEffectsClient {
     }
 
     public static CameraShake cameraShake(double partialTick) {
-        ClientLevel level = currentLevel();
+        ClientLevel level = ClientLevels.current();
         if (level == null) {
             return CameraShake.NONE;
         }
@@ -186,7 +184,7 @@ public final class BlastEffectsClient {
 
     /** Drawn over the rest of the HUD. */
     public static void onRenderGui(GuiGraphics graphics, DeltaTracker deltaTracker) {
-        ClientLevel level = currentLevel();
+        ClientLevel level = ClientLevels.current();
         if (level == null) {
             return;
         }
@@ -322,17 +320,12 @@ public final class BlastEffectsClient {
         }
     }
 
-    /** The level the effects belong to; switching worlds or dimensions drops them, deafness included. */
-    private static ClientLevel currentLevel() {
-        ClientLevel level = Minecraft.getInstance().level;
-        if (level != activeLevel) {
-            EFFECTS.clear();
-            burn = null;
-            deafUntil = 0;
-            deafStrength = 0;
-            activeLevel = level;
-        }
-        return level;
+    /** Drops every effect, deafness included, as the player leaves the level. */
+    public static void forget() {
+        EFFECTS.clear();
+        burn = null;
+        deafUntil = 0;
+        deafStrength = 0;
     }
 
     private record Effect(long started, float intensity, float flash, boolean heavy) {

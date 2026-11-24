@@ -26,29 +26,29 @@ public final class BlastGloomClient {
     private static final int FADE_OUT_TICKS = 400;
     private static final float MAX_GLOOM = 0.7F;
     private static final List<Gloom> ACTIVE = new ArrayList<>();
-    private static ClientLevel activeLevel;
     private static float current;
 
     private BlastGloomClient() {
     }
 
+    /** Lifts the gloom as the player leaves the level. */
+    public static void forget() {
+        ACTIVE.clear();
+        current = 0;
+    }
+
     public static void receive(BlastGloomPayload payload) {
-        ClientLevel level = Minecraft.getInstance().level;
+        ClientLevel level = ClientLevels.current();
         if (level == null) {
             return;
-        }
-        if (activeLevel != level) {
-            ACTIVE.clear();
-            activeLevel = level;
         }
         ACTIVE.add(new Gloom(new Vec3(payload.x(), payload.y(), payload.z()), payload.yield(), ClientClock.ticks(level), payload.durationTicks()));
     }
 
     /** Gloom at the camera, 0..MAX_GLOOM; also refreshes the cached value the lightmap hook reads. */
     public static float strength(Vec3 camera) {
-        ClientLevel level = Minecraft.getInstance().level;
-        if (level == null || level != activeLevel) {
-            ACTIVE.clear();
+        ClientLevel level = ClientLevels.current();
+        if (level == null) {
             current = 0;
             return 0;
         }

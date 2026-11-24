@@ -31,6 +31,13 @@ public final class SundialCountdownClient {
     }
 
     /** Every client tick for every loaded Sundial anchor (SundialBlock's client ticker). */
+    /** Forgets the silence and the heartbeat's rhythm as the player leaves the level, whose clock they were set by. */
+    public static void forget() {
+        silentLevel = null;
+        silentUntil = Long.MIN_VALUE;
+        nextBeat = Long.MIN_VALUE;
+    }
+
     public static void onSundialTick(SundialBlockEntity entity) {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;

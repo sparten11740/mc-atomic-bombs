@@ -69,7 +69,6 @@ public final class FireballClient {
 
     /** The fire round the player; only the strongest counts. */
     private static Fire fire;
-    private static ClientLevel activeLevel;
 
     private FireballClient() {
     }
@@ -94,7 +93,7 @@ public final class FireballClient {
     }
 
     public static void receive(SkyPlumePayload payload) {
-        ClientLevel level = currentLevel();
+        ClientLevel level = ClientLevels.current();
         Minecraft minecraft = Minecraft.getInstance();
         if (level == null || minecraft.player == null) {
             return;
@@ -118,13 +117,13 @@ public final class FireballClient {
 
     /** 0..1 how much fire is round the player right now. */
     public static float presence() {
-        ClientLevel level = currentLevel();
+        ClientLevel level = ClientLevels.current();
         return fire == null || level == null ? 0.0F : fire.presence(ClientClock.ticks(level));
     }
 
     public static void onClientTick() {
         Minecraft minecraft = Minecraft.getInstance();
-        ClientLevel level = currentLevel();
+        ClientLevel level = ClientLevels.current();
         if (fire == null || level == null || minecraft.isPaused()) {
             return;
         }
@@ -162,7 +161,7 @@ public final class FireballClient {
 
     /** How close the fire draws the fog in this frame, given the far plane the game would use; null without fire. */
     public static BlastFogClient.FogRange onRenderFog(Camera camera, FogType type, float farPlaneDistance) {
-        ClientLevel level = currentLevel();
+        ClientLevel level = ClientLevels.current();
         if (type != FogType.NONE || fire == null || level == null) {
             return null;
         }
@@ -179,7 +178,7 @@ public final class FireballClient {
 
     /** Pulls the fog colour (red, green and blue in x, y and z) toward the fire's as it cools. */
     public static void onFogColor(Camera camera, Vector3f color) {
-        ClientLevel level = currentLevel();
+        ClientLevel level = ClientLevels.current();
         if (fire == null || camera.getFluidInCamera() != FogType.NONE || level == null) {
             return;
         }
@@ -192,13 +191,8 @@ public final class FireballClient {
         color.set(Mth.lerp(presence, color.x(), hot[0]), Mth.lerp(presence, color.y(), hot[1]), Mth.lerp(presence, color.z(), hot[2]));
     }
 
-    /** The level the fire belongs to; switching worlds or dimensions puts it out. */
-    private static ClientLevel currentLevel() {
-        ClientLevel level = Minecraft.getInstance().level;
-        if (level != activeLevel) {
-            fire = null;
-            activeLevel = level;
-        }
-        return level;
+    /** Puts the fire out as the player leaves the level. */
+    public static void forget() {
+        fire = null;
     }
 }

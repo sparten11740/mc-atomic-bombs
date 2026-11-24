@@ -51,7 +51,6 @@ public final class ShockFrontClient {
     /** How long the dust hangs round the player after the front has rolled over them, before it clears. */
     private static final int ENGULF_TICKS = 80;
     private static final List<Front> FRONTS = new ArrayList<>();
-    private static ClientLevel activeLevel;
 
     private ShockFrontClient() {
     }
@@ -72,7 +71,7 @@ public final class ShockFrontClient {
     }
 
     public static void receive(ShockFrontPayload payload) {
-        ClientLevel level = currentLevel();
+        ClientLevel level = ClientLevels.current();
         if (level != null) {
             FRONTS.add(new Front(new Vec3(payload.x(), payload.y(), payload.z()), ClientClock.ticks(level)));
         }
@@ -80,7 +79,7 @@ public final class ShockFrontClient {
 
     public static void onClientTick() {
         Minecraft minecraft = Minecraft.getInstance();
-        ClientLevel level = currentLevel();
+        ClientLevel level = ClientLevels.current();
         if (level == null || minecraft.player == null || minecraft.isPaused() || FRONTS.isEmpty()) {
             return;
         }
@@ -205,13 +204,8 @@ public final class ShockFrontClient {
         front.engulfedSince = now;
     }
 
-    /** The level the fronts belong to; switching worlds or dimensions drops them. */
-    private static ClientLevel currentLevel() {
-        ClientLevel level = Minecraft.getInstance().level;
-        if (level != activeLevel) {
-            FRONTS.clear();
-            activeLevel = level;
-        }
-        return level;
+    /** Drops every front as the player leaves the level. */
+    public static void forget() {
+        FRONTS.clear();
     }
 }

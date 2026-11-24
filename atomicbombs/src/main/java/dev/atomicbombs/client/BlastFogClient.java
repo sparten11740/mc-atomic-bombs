@@ -6,7 +6,6 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import net.minecraft.client.Camera;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
@@ -29,9 +28,13 @@ public final class BlastFogClient {
     /** Dust that rolls in with a shock front arrives at once. */
     private static final int ENGULF_FADE_IN_TICKS = 3;
     private static final Map<BlockPos, Fog> ACTIVE = new HashMap<>();
-    private static ClientLevel activeLevel;
 
     private BlastFogClient() {
+    }
+
+    /** Clears the dust as the player leaves the level. */
+    public static void forget() {
+        ACTIVE.clear();
     }
 
     /** A blast's own dust, from the server: it holds off for a moment, then thickens. */
@@ -45,13 +48,9 @@ public final class BlastFogClient {
     }
 
     private static void receive(BlastFogPayload payload, int holdTicks, int fadeInTicks) {
-        ClientLevel level = Minecraft.getInstance().level;
+        ClientLevel level = ClientLevels.current();
         if (level == null) {
             return;
-        }
-        if (activeLevel != level) {
-            ACTIVE.clear();
-            activeLevel = level;
         }
         BlockPos center = new BlockPos(payload.x(), payload.y(), payload.z());
         if (payload.active()) {
@@ -122,9 +121,8 @@ public final class BlastFogClient {
     }
 
     private static Sample sample(Vec3 camera) {
-        ClientLevel level = Minecraft.getInstance().level;
-        if (level == null || level != activeLevel) {
-            ACTIVE.clear();
+        ClientLevel level = ClientLevels.current();
+        if (level == null) {
             return Sample.NONE;
         }
         long now = ClientClock.ticks(level);
