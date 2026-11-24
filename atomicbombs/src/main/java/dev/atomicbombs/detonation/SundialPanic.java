@@ -133,7 +133,7 @@ public final class SundialPanic {
             if (creature && entity instanceof LivingEntity living) {
                 // Blast damage: vanilla's own panic counts it as a reason to run, so animals bolt on their own too.
                 living.hurt(level.damageSources().explosion(null, null), DAMAGE_BASE + DAMAGE_PER_STRENGTH * strength);
-                if (living instanceof PathfinderMob mob && mob.isAlive() && flees(mob)) {
+                if (living instanceof PathfinderMob mob && mob.isAlive() && flees(mob) && canRun(level, mob)) {
                     runFrom(mob, center, random);
                 }
             }
