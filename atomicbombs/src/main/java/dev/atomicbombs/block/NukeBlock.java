@@ -60,7 +60,7 @@ import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.redstone.Orientation;
 *///?}
 
-public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWaterloggedBlock {
+public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWaterloggedBlock, Bomb {
     // 26.3 does away with block codecs.
     //? if <26.3
     public static final MapCodec<NukeBlock> CODEC = simpleCodec(NukeBlock::new);
@@ -299,7 +299,7 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
         // Wider than a trident (exactly 0.5) or faster than any arrow: that is ordnance.
         boolean heavy = projectile.getBbWidth() > 0.5F || speed >= SHELL_SPEED;
         if (heavy) {
-            detonateNow(serverLevel, pos, state);
+            detonateNow(serverLevel, anchorPos(pos, state));
         } else if (projectile.isOnFire()) {
             ignite(level, pos, state);
         }
@@ -391,20 +391,43 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
         level.scheduleTick(pos, this, 20);
     }
 
-    /**
-     * Sympathetic detonation: a bomb caught in another blast goes off at once, countdown or not. Incomplete
-     * assemblies are left alone (there is nothing to detonate).
-     */
-    public void detonateNow(ServerLevel level, BlockPos pos, BlockState state) {
-        BlockPos anchor = anchorPos(pos, state);
+    /** Goes off at once, countdown or not; an incomplete assembly has nothing to detonate and is left alone. */
+    @Override
+    public void detonateNow(ServerLevel level, BlockPos anchor) {
         BlockState anchorState = level.getBlockState(anchor);
-        if (!anchorState.is(this) || !isComplete(level, anchor, anchorState.getValue(FACING))) {
-            return;
+        if (anchorState.is(this) && isComplete(level, anchor, anchorState.getValue(FACING))) {
+            detonate(level, anchor, anchorState);
         }
-        if (anchorState.getValue(FUSE) > 0) {
-            stopSiren(level, anchor);
+    }
+
+    @Override
+    public BlockPos anchor(BlockPos pos, BlockState state) {
+        return anchorPos(pos, state);
+    }
+
+    @Override
+    public boolean isArmed(Level level, BlockPos anchor) {
+        BlockState anchorState = level.getBlockState(anchor);
+        return anchorState.is(this) && anchorState.getValue(FUSE) > 0;
+    }
+
+    @Override
+    public int secondsLeft(Level level, BlockPos anchor) {
+        return remainingSeconds(level, anchor, level.getBlockState(anchor));
+    }
+
+    @Override
+    public boolean arm(ServerLevel level, BlockPos anchor) {
+        BlockState anchorState = level.getBlockState(anchor);
+        if (anchorState.is(this)) {
+            ignite(level, anchor, anchorState);
         }
-        detonate(level, anchor, anchorState);
+        return isArmed(level, anchor);
+    }
+
+    @Override
+    public void disarm(ServerLevel level, BlockPos anchor) {
+        disarm(level, anchor, level.getBlockState(anchor));
     }
 
     private void detonate(ServerLevel level, BlockPos anchor, BlockState state) {

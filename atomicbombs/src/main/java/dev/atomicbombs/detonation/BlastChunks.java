@@ -1,7 +1,6 @@
 package dev.atomicbombs.detonation;
 
-import dev.atomicbombs.block.NukeBlock;
-import dev.atomicbombs.block.SundialBlockEntity;
+import dev.atomicbombs.block.Bomb;
 import dev.atomicbombs.detonation.terrain.CraterDestruction;
 import dev.atomicbombs.util.ChunkBlocks;
 import dev.atomicbombs.util.Nbt;
@@ -13,19 +12,17 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 
 /**
  * Keeps a bomb's world running with nobody near it. Blocks only tick around a player, so without this a countdown
- * stops the moment everyone walks away; and terrain work skips what is not loaded, so a blast with nobody around
- * leaves a crater cut off at the chunk borders.
+ * stops the moment everyone walks away; and a crater digs the ground that is loaded at once, leaving the rest until it
+ * loads, so the blast's footprint is kept loaded too.
  *
- * <p>An armed bomb's own chunk is force-loaded, and let go of once nothing in it is armed. That is checked here rather
- * than at every way a bomb can stop being armed (disarmed, detonated, broken, swept up by another blast, replaced by a
- * command), and it covers several bombs sharing a chunk. A chunk already forced by something else, such as /forceload,
- * is left as it is. The blast's footprint around it only has to stay loaded, which a ticket that runs out by itself
+ * <p>An armed bomb's own chunk is force-loaded, and let go of once no bomb in it needs it (see {@link Bomb#holdsChunk}).
+ * That is checked here rather than at every way a bomb can stop being armed (disarmed, detonated, broken, swept up by
+ * another blast, replaced by a command), and it covers several bombs sharing a chunk. A chunk already forced by
+ * something else, such as /forceload, is left as it is. The blast's footprint around it only has to stay loaded, which a ticket that runs out by itself
  * does: nothing has to remember to release it.
  */
 public final class BlastChunks {
@@ -50,7 +47,7 @@ public final class BlastChunks {
                 return false;
             }
             LevelChunk chunk = level.getChunkSource().getChunkNow(chunkX, chunkZ);
-            if (chunk == null || hasArmedBomb(chunk)) {
+            if (chunk == null || holdsChunk(level, chunk)) {
                 return false;
             }
             level.setChunkForced(chunkX, chunkZ, false);
@@ -97,19 +94,15 @@ public final class BlastChunks {
         return Math.min(MAX_FOOTPRINT_CHUNKS, SectionPos.blockToSectionCoord(CraterDestruction.reach(settings)) + 1);
     }
 
-    private static boolean hasArmedBomb(LevelChunk chunk) {
-        for (BlockEntity entity : chunk.getBlockEntities().values()) {
-            if (entity instanceof SundialBlockEntity sundial && sundial.isArmed()) {
-                return true;
+    /** Whether any bomb anchored in the chunk still needs it ticking. */
+    private static boolean holdsChunk(ServerLevel level, LevelChunk chunk) {
+        boolean[] holds = {false};
+        ChunkBlocks.forEach(chunk, state -> state.getBlock() instanceof Bomb, (pos, state) -> {
+            if (!holds[0] && state.getBlock() instanceof Bomb bomb && bomb.anchor(pos, state).equals(pos) && bomb.holdsChunk(level, pos)) {
+                holds[0] = true;
             }
-        }
-        boolean[] armed = {false};
-        ChunkBlocks.forEach(chunk, BlastChunks::isArmedFatMan, (pos, state) -> armed[0] = true);
-        return armed[0];
-    }
-
-    private static boolean isArmedFatMan(BlockState state) {
-        return state.getBlock() instanceof NukeBlock && state.getValue(NukeBlock.FUSE) > 0;
+        });
+        return holds[0];
     }
 
     /** The level's held chunks, for {@link BlastSavedData}: forced chunks persist, so who forced them must too. */

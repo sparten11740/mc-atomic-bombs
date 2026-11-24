@@ -7,6 +7,7 @@ import dev.atomicbombs.util.Interactions;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -42,7 +43,7 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>Segments count forward along the facing, columns to the right of it, layers up.
  */
-public final class SundialBlock extends HorizontalDirectionalBlock implements EntityBlock {
+public final class SundialBlock extends HorizontalDirectionalBlock implements EntityBlock, Bomb {
     // 26.3 does away with block codecs.
     //? if <26.3
     public static final MapCodec<SundialBlock> CODEC = simpleCodec(SundialBlock::new);
@@ -87,6 +88,57 @@ public final class SundialBlock extends HorizontalDirectionalBlock implements En
     @Override
     protected RenderShape getRenderShape(BlockState state) {
         return RenderShape.INVISIBLE;
+    }
+
+    @Override
+    public BlockPos anchor(BlockPos pos, BlockState state) {
+        return anchorPos(pos, state);
+    }
+
+    @Override
+    public boolean isArmed(Level level, BlockPos anchor) {
+        return level.getBlockEntity(anchor) instanceof SundialBlockEntity entity && entity.isArmed();
+    }
+
+    @Override
+    public int secondsLeft(Level level, BlockPos anchor) {
+        return level.getBlockEntity(anchor) instanceof SundialBlockEntity entity ? entity.remainingSeconds(level.getGameTime()) : 0;
+    }
+
+    /** Once Gnomon has gone off the bomb still has to stand its last second and take Sundial with it. */
+    @Override
+    public boolean holdsChunk(Level level, BlockPos anchor) {
+        return level.getBlockEntity(anchor) instanceof SundialBlockEntity entity && (entity.isArmed() || entity.hasFired());
+    }
+
+    @Override
+    public boolean arm(ServerLevel level, BlockPos anchor) {
+        if (!(level.getBlockEntity(anchor) instanceof SundialBlockEntity entity)) {
+            return false;
+        }
+        entity.arm(level);
+        return entity.isArmed();
+    }
+
+    @Override
+    public void disarm(ServerLevel level, BlockPos anchor) {
+        if (level.getBlockEntity(anchor) instanceof SundialBlockEntity entity) {
+            entity.disarm(level);
+        }
+    }
+
+    /** Another blast does not set Sundial off: only its own trigger can, armed from its panel or by redstone. */
+    @Override
+    public void detonateNow(ServerLevel level, BlockPos anchor) {
+    }
+
+    /** Takes a script's countdown, in seconds, as the panel's slider would; ignored while one is running. */
+    @Override
+    public void configure(ServerLevel level, BlockPos anchor, Function<String, String> settings) {
+        String countdown = settings.apply("countdown");
+        if (countdown != null && level.getBlockEntity(anchor) instanceof SundialBlockEntity entity) {
+            entity.setCountdownSeconds(Integer.parseInt(countdown));
+        }
     }
 
     public static boolean isAnchor(BlockState state) {

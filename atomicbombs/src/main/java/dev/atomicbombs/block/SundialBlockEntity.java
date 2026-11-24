@@ -70,6 +70,11 @@ public final class SundialBlockEntity extends BlockEntity {
         return firedAt > 0;
     }
 
+    /** Whole seconds left on the countdown at a game time, rounded up as the displays show them; 0 while safe. */
+    public int remainingSeconds(long gameTime) {
+        return (int) ((remainingTicks(gameTime) + 19) / 20);
+    }
+
     /** Ticks left on the countdown at a game time; 0 while safe. */
     public long remainingTicks(long gameTime) {
         return isArmed() ? Math.max(0, detonatesAt - gameTime) : 0;

@@ -2,9 +2,12 @@ package dev.atomicbombs.block;
 
 //? if <26.3
 import com.mojang.serialization.MapCodec;
+import dev.atomicbombs.detonation.NukeDetonation;
 import dev.atomicbombs.entity.SeekerBomb;
 import dev.atomicbombs.util.Interactions;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -23,6 +26,7 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -32,7 +36,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * both), its mode and whether it self-destructs after a minute; the red button arms it, which turns the block into a
  * {@link SeekerBomb}.
  */
-public final class SeekerBlock extends HorizontalDirectionalBlock {
+public final class SeekerBlock extends HorizontalDirectionalBlock implements Bomb {
     // 26.3 does away with block codecs.
     //? if <26.3
     public static final MapCodec<SeekerBlock> CODEC = simpleCodec(SeekerBlock::new);
@@ -83,6 +87,90 @@ public final class SeekerBlock extends HorizontalDirectionalBlock {
             panelOpener.accept(pos);
         }
         return Interactions.success(level);
+    }
+
+    /** A single block, so its own anchor. */
+    @Override
+    public BlockPos anchor(BlockPos pos, BlockState state) {
+        return pos;
+    }
+
+    /** A seeker armed leaves its block to hunt, so the block itself is never counting down. */
+    @Override
+    public boolean isArmed(Level level, BlockPos anchor) {
+        return false;
+    }
+
+    /** Never counting down, so no seconds left. */
+    @Override
+    public int secondsLeft(Level level, BlockPos anchor) {
+        return 0;
+    }
+
+    /** Sends it hunting as its panel is set, if the panel has something for it to hunt. */
+    @Override
+    public boolean arm(ServerLevel level, BlockPos anchor) {
+        BlockState state = level.getBlockState(anchor);
+        if (!state.is(this)) {
+            return false;
+        }
+        SeekerTarget target = new SeekerTarget(state.getValue(TARGET));
+        applyPanelRequest(level, anchor, state, target, state.getValue(MODE), state.getValue(SELF_DESTRUCT), true);
+        return !target.isNone();
+    }
+
+    /** Nothing to cancel: the block is never counting down. */
+    @Override
+    public void disarm(ServerLevel level, BlockPos anchor) {
+    }
+
+    /** Goes off where it sits, with the blast it would have carried to its target. */
+    @Override
+    public void detonateNow(ServerLevel level, BlockPos anchor) {
+        if (level.getBlockState(anchor).is(this)) {
+            level.removeBlock(anchor, false);
+            NukeDetonation.detonate(level, Vec3.atCenterOf(anchor), SeekerBomb.BLAST);
+        }
+    }
+
+    /**
+     * Takes a script's target (players, mobs or both), mode (by its name) and self_destruct (on or off), as the panel
+     * would set them; whatever is not given stays as set.
+     */
+    @Override
+    public void configure(ServerLevel level, BlockPos anchor, Function<String, String> settings) {
+        BlockState state = level.getBlockState(anchor);
+        if (!state.is(this)) {
+            return;
+        }
+        SeekerTarget target = new SeekerTarget(state.getValue(TARGET));
+        String targetName = settings.apply("target");
+        if (targetName != null) {
+            target = SeekerTarget.byName(targetName);
+            if (target == null) {
+                throw new IllegalArgumentException("no target called " + targetName);
+            }
+        }
+        String modeName = settings.apply("mode");
+        SeekerMode mode = modeName != null ? SeekerMode.byName(modeName, null) : state.getValue(MODE);
+        if (mode == null) {
+            throw new IllegalArgumentException("no mode called " + modeName);
+        }
+        String selfDestruct = settings.apply("self_destruct");
+        if (selfDestruct != null && !selfDestruct.equals("on") && !selfDestruct.equals("off")) {
+            throw new IllegalArgumentException("self_destruct is on or off, not " + selfDestruct);
+        }
+        applyPanelRequest(level, anchor, state, target, mode,
+            selfDestruct != null ? selfDestruct.equals("on") : state.getValue(SELF_DESTRUCT), false);
+    }
+
+    @Override
+    public void describe(Level level, BlockPos anchor, BiConsumer<String, Object> fields) {
+        BlockState state = level.getBlockState(anchor);
+        if (state.is(this)) {
+            fields.accept("target", new SeekerTarget(state.getValue(TARGET)).name());
+            fields.accept("mode", state.getValue(MODE).getSerializedName());
+        }
     }
 
     /** Applies a request from the control panel; called on the server after validation. */

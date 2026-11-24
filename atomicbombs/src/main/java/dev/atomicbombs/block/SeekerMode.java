@@ -31,6 +31,17 @@ public enum SeekerMode implements StringRepresentable {
         return motor.get();
     }
 
+    /** The mode by its serialized name, or the fallback for a name that is none of them. */
+    public static SeekerMode byName(String name, SeekerMode fallback) {
+        for (SeekerMode mode : values()) {
+            if (mode.name.equals(name)) {
+                return mode;
+            }
+        }
+        return fallback;
+    }
+
+    /** The mode by its ordinal, as the panel's packet sends it; one out of range reads as BOUNCER. */
     public static SeekerMode byOrdinal(int ordinal) {
         SeekerMode[] values = values();
         return ordinal >= 0 && ordinal < values.length ? values[ordinal] : BOUNCER;

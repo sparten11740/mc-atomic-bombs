@@ -1,6 +1,5 @@
 package dev.atomicbombs.detonation;
 
-import dev.atomicbombs.block.NukeBlock;
 import dev.atomicbombs.detonation.blast.BlastAftereffects;
 import dev.atomicbombs.detonation.blast.BlastDebris;
 import dev.atomicbombs.detonation.blast.BlastEffects;
@@ -12,15 +11,11 @@ import dev.atomicbombs.network.SkyPlumePayload;
 import dev.atomicbombs.platform.Platform;
 import dev.atomicbombs.radiation.FalloutGeiger;
 import dev.atomicbombs.registry.ModSounds;
-import dev.atomicbombs.util.ChunkBlocks;
 import dev.atomicbombs.util.Nbt;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
-import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -35,8 +30,6 @@ import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Marker;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -45,7 +38,7 @@ import net.minecraft.world.phys.Vec3;
 public final class NukeDetonation {
     private static final float BASE_EXPLOSION_POWER = 12.0F;
     private static final double GLOOM_SEND_RADIUS = 360.0;
-    /** Other nukes within this radius (the crater and a margin) detonate sympathetically. */
+    /** Other bombs within this radius (the crater and a margin) go off with this one (SympatheticDetonation). */
     private static final double CHAIN_RADIUS = 72.0;
     private static final int GLOOM_BASE_TICKS = 20 * 90;
     private static final int GLOOM_PER_YIELD_TICKS = 20 * 30;
@@ -213,6 +206,8 @@ public final class NukeDetonation {
         level.playSound(null, center.x, center.y, center.z, ModSounds.NUKE_BLAST.holder(), SoundSource.BLOCKS, 4.0F,
             (1.0F + (level.getRandom().nextFloat() - level.getRandom().nextFloat()) * 0.2F) * 0.7F);
         level.gameEvent(null, GameEvent.EXPLODE, center);
+        // Before the fireball, so a seeker out hunting inside it goes off rather than vanishing with everything else.
+        SympatheticDetonation.trigger(level, center, settings.scale(CHAIN_RADIUS));
         vaporizeAndIgnite(level, center, settings);
         BlockPos block = BlockPos.containing(center);
         BlastAftereffects.start(level, center, settings);
@@ -231,7 +226,6 @@ public final class NukeDetonation {
         }
         FalloutGeiger.start(level, center, settings);
         darkenSky(level, center, settings);
-        chainReaction(level, center, settings);
         if (environment.wet()) {
             // The sea around ground zero flashes to steam.
             level.playSound(null, center.x, center.y, center.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 6.0F, 0.5F);
@@ -276,44 +270,6 @@ public final class NukeDetonation {
     /** Invisible helper entities that maps and command setups rely on; the fireball is not meant to wipe those. */
     private static boolean isTechnical(Entity entity) {
         return entity instanceof Marker || entity instanceof Display || entity instanceof Interaction;
-    }
-
-    /**
-     * Any other nuke inside the crater zone goes off with this one. Only chunk sections whose palette can hold a
-     * nuke block are searched, so this is cheap even for the largest yields.
-     */
-    private static void chainReaction(ServerLevel level, Vec3 center, NukeSettings settings) {
-        double reach = settings.scale(CHAIN_RADIUS);
-        List<BlockPos> found = new ArrayList<>();
-        int chunkX0 = SectionPos.blockToSectionCoord((int) Math.floor(center.x - reach));
-        int chunkX1 = SectionPos.blockToSectionCoord((int) Math.floor(center.x + reach));
-        int chunkZ0 = SectionPos.blockToSectionCoord((int) Math.floor(center.z - reach));
-        int chunkZ1 = SectionPos.blockToSectionCoord((int) Math.floor(center.z + reach));
-        for (int chunkX = chunkX0; chunkX <= chunkX1; chunkX++) {
-            for (int chunkZ = chunkZ0; chunkZ <= chunkZ1; chunkZ++) {
-                LevelChunk chunk = level.getChunkSource().getChunkNow(chunkX, chunkZ);
-                if (chunk != null) {
-                    collectNukes(chunk, center, reach, found);
-                }
-            }
-        }
-        // Each bomb removes its own sixteen blocks as it is set off, so later entries for the same bomb find air
-        // and skip; its blast is queued (see QUEUED) rather than run inside this one.
-        for (BlockPos pos : found) {
-            BlockState state = level.getBlockState(pos);
-            if (state.getBlock() instanceof NukeBlock nuke) {
-                nuke.detonateNow(level, pos, state);
-            }
-        }
-    }
-
-    /** Adds every nuke block in a chunk that lies within reach of the centre. */
-    private static void collectNukes(LevelChunk chunk, Vec3 center, double reach, List<BlockPos> found) {
-        ChunkBlocks.forEach(chunk, state -> state.getBlock() instanceof NukeBlock, (pos, state) -> {
-            if (Vec3.atCenterOf(pos).distanceToSqr(center) <= reach * reach) {
-                found.add(pos);
-            }
-        });
     }
 
     /** The cloud blots out the sun: clients dim the world around ground zero, and a storm rolls in after a while. */

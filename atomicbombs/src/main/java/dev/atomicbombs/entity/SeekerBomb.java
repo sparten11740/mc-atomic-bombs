@@ -362,6 +362,11 @@ public class SeekerBomb extends Entity {
         setXRot(getXRot() * keep);
     }
 
+    /** Goes off where it is, as when it reaches its target or another blast catches it. */
+    public void detonateNow(ServerLevel level) {
+        detonate(level);
+    }
+
     private void detonate(ServerLevel level) {
         Vec3 at = position().add(0.0, 0.3, 0.0);
         discard();

@@ -12,12 +12,8 @@ import dev.blockpilot.api.Position;
 import dev.blockpilot.api.Result;
 import dev.blockpilot.api.Row;
 import dev.atomicbombs.AtomicBombs;
-import dev.atomicbombs.block.CreativeNukeBlock;
-import dev.atomicbombs.block.NukeBlock;
-import dev.atomicbombs.block.SeekerBlock;
+import dev.atomicbombs.block.Bomb;
 import dev.atomicbombs.block.SeekerMode;
-import dev.atomicbombs.block.SeekerTarget;
-import dev.atomicbombs.block.SundialBlock;
 import dev.atomicbombs.block.SundialBlockEntity;
 import dev.atomicbombs.detonation.NuclearWinter;
 import dev.atomicbombs.detonation.NukeDetonation;
@@ -35,6 +31,7 @@ import dev.atomicbombs.registry.ModEffects;
 import dev.atomicbombs.util.ChunkBlocks;
 import dev.atomicbombs.util.WorldBounds;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -89,7 +86,8 @@ public final class BlockpilotCommands {
         BlockpilotApi.register(AtomicBombs.MOD_ID, CommandSpec.action("arm", BlockpilotCommands::arm)
             .onServer().group(GROUP).arg("pos", ArgType.POSITION)
             .option("target", "a seeker's prey, by default what its panel is set to", List.of("players", "mobs", "both"))
-            .option("mode", "how a seeker travels, by default what its panel is set to", List.of("bouncer", "burrower"))
+            .option("mode", "how a seeker travels, by default what its panel is set to",
+                Arrays.stream(SeekerMode.values()).map(SeekerMode::getSerializedName).toList())
             .option("self_destruct", "whether a seeker blows a minute after arming or hunts until it finds a target, by default "
                 + "what its panel is set to", List.of("on", "off"))
             .option("countdown", "Sundial's countdown in seconds, " + SundialBlockEntity.MIN_COUNTDOWN_SECONDS + " to "
@@ -119,6 +117,7 @@ public final class BlockpilotCommands {
             .field("active", "the sum of all the above")
             .field("fallout", "fallout zones ticking; lasts minutes, so not part of active")
             .field("ruins", "Sundial ruin zones; never end, so not part of active")
+            .field("lingering", "finished craters waiting for ground that was not loaded; wait on players, so not part of active")
             .field("dose", "the player's radiation dose").field("stage", "radiation sickness stage, 0 for none")
             .field("winter", "how far the nuclear winter has darkened the sky, 0 to 1")
             .field("days", "days the winter has lasted, -1 without one")
@@ -149,48 +148,33 @@ public final class BlockpilotCommands {
         ServerLevel level = level(player());
         BlockPos pos = blockPos(context, args, level);
         BlockState state = level.getBlockState(pos);
-        Block block = state.getBlock();
-        Fields fields = new Fields().put("bomb", id(block));
-        if (block instanceof NukeBlock nuke) {
-            nuke.ignite(level, pos, state);
-            BlockPos anchor = NukeBlock.anchorPos(pos, state);
-            BlockState anchorState = level.getBlockState(anchor);
-            if (!anchorState.is(block) || anchorState.getValue(NukeBlock.FUSE) == 0) {
-                throw new CommandException("incomplete", id(block) + " at " + pos.toShortString());
-            }
-            return done(fields.put("fuse", nuke.remainingSeconds(level, anchor, anchorState)));
+        if (!(state.getBlock() instanceof Bomb bomb)) {
+            throw new CommandException("no_bomb", pos.toShortString());
         }
-        if (block instanceof SundialBlock) {
-            SundialBlockEntity sundial = sundial(level, SundialBlock.anchorPos(pos, state));
-            sundial.setCountdownSeconds(args.intOption("countdown", sundial.countdownSeconds()));
-            sundial.arm(level);
-            return done(fields.put("fuse", seconds(sundial.remainingTicks(level.getGameTime()))));
+        BlockPos anchor = bomb.anchor(pos, state);
+        // Each bomb takes the settings it has (a countdown, what to hunt) the way its panel would, before arming.
+        try {
+            bomb.configure(level, anchor, name -> args.hasOption(name) ? args.option(name) : null);
+        } catch (IllegalArgumentException exception) {
+            throw new CommandException("bad_option", exception.getMessage());
         }
-        if (block instanceof SeekerBlock seeker) {
-            SeekerTarget target = target(args, new SeekerTarget(state.getValue(SeekerBlock.TARGET)));
-            if (target.isNone()) {
-                throw new CommandException("no_target", "set target=players|mobs|both");
-            }
-            seeker.applyPanelRequest(level, pos, state, target, mode(args, state.getValue(SeekerBlock.MODE)),
-                switchOption(args, "self_destruct", state.getValue(SeekerBlock.SELF_DESTRUCT)), true);
-            return done(fields);
+        if (!bomb.arm(level, anchor)) {
+            throw new CommandException("not_armed", id(state.getBlock()) + " at " + pos.toShortString()
+                + " is incomplete or has nothing set to hunt");
         }
-        throw new CommandException("no_bomb", pos.toShortString());
+        Fields fields = new Fields().put("bomb", id(state.getBlock()));
+        return done(bomb.isArmed(level, anchor) ? fields.put("fuse", bomb.secondsLeft(level, anchor)) : fields);
     }
 
     private static Action disarm(CommandContext context, Args args) throws CommandException {
         ServerLevel level = level(player());
         BlockPos pos = blockPos(context, args, level);
         BlockState state = level.getBlockState(pos);
-        Block block = state.getBlock();
-        if (block instanceof NukeBlock nuke) {
-            nuke.disarm(level, pos, state);
-        } else if (block instanceof SundialBlock) {
-            sundial(level, SundialBlock.anchorPos(pos, state)).disarm(level);
-        } else {
+        if (!(state.getBlock() instanceof Bomb bomb)) {
             throw new CommandException("no_bomb", pos.toShortString());
         }
-        return done(new Fields().put("bomb", id(block)));
+        bomb.disarm(level, bomb.anchor(pos, state));
+        return done(new Fields().put("bomb", id(state.getBlock())));
     }
 
     private static Result bombs(CommandContext context, Args args) throws CommandException {
@@ -208,10 +192,11 @@ public final class BlockpilotCommands {
             for (int chunkZ = chunkZ0; chunkZ <= chunkZ1; chunkZ++) {
                 LevelChunk chunk = level.getChunkSource().getChunkNow(chunkX, chunkZ);
                 if (chunk != null) {
-                    ChunkBlocks.forEach(chunk, BlockpilotCommands::isBomb, (pos, state) -> {
+                    ChunkBlocks.forEach(chunk, state -> state.getBlock() instanceof Bomb, (pos, state) -> {
                         double distance = Vec3.atCenterOf(pos).distanceTo(from);
-                        if (distance <= radius && isWholeBomb(state)) {
-                            found.add(block(level, pos, state, distance));
+                        // A multiblock is listed once, by its anchor.
+                        if (distance <= radius && state.getBlock() instanceof Bomb bomb && bomb.anchor(pos, state).equals(pos)) {
+                            found.add(block(level, pos, state, bomb, distance));
                         }
                     });
                 }
@@ -225,7 +210,7 @@ public final class BlockpilotCommands {
                     .put("entity", "e" + seeker.getId())
                     .put("pos", text(seeker.position()))
                     .put("armed", true)
-                    .put("target", text(seeker.getTarget()))
+                    .put("target", seeker.getTarget().name())
                     .put("mode", seeker.getMode().getSerializedName()))));
             }
         }
@@ -256,6 +241,7 @@ public final class BlockpilotCommands {
             .put("queued", queued)
             .put("fallout", FalloutGeiger.running(level))
             .put("ruins", WorldRuin.running(level))
+            .put("lingering", CraterDestruction.lingering(level))
             .put("dose", round(FalloutGeiger.dose(player)))
             .put("stage", radiation != null ? radiation.getAmplifier() + 1 : 0)
             .put("winter", round(NuclearWinter.strength(level)))
@@ -266,47 +252,22 @@ public final class BlockpilotCommands {
     private record Found(double distance, boolean armed, Row row) {
     }
 
-    private static boolean isBomb(BlockState state) {
-        Block block = state.getBlock();
-        return block instanceof NukeBlock || block instanceof SundialBlock || block instanceof SeekerBlock;
-    }
-
-    /** A multiblock is listed once, by its anchor. */
-    private static boolean isWholeBomb(BlockState state) {
-        Block block = state.getBlock();
-        return block instanceof SeekerBlock
-            || block instanceof NukeBlock && NukeBlock.isAnchor(state)
-            || block instanceof SundialBlock && SundialBlock.isAnchor(state);
-    }
-
-    private static Found block(ServerLevel level, BlockPos pos, BlockState state, double distance) {
-        Block block = state.getBlock();
-        Fields fields = new Fields().bare("bomb", id(block)).put("pos", pos.getX() + "," + pos.getY() + "," + pos.getZ());
-        boolean armed = false;
-        if (block instanceof NukeBlock nuke) {
-            int fuse = nuke.remainingSeconds(level, pos, state);
-            armed = state.getValue(NukeBlock.FUSE) > 0;
-            fields.put("armed", armed).put("fuse", armed ? fuse : null);
-            if (block instanceof CreativeNukeBlock) {
-                fields.put("yield", nuke.settings(level, pos).yield());
-            }
-        } else if (block instanceof SundialBlock && level.getBlockEntity(pos) instanceof SundialBlockEntity sundial) {
-            armed = sundial.isArmed();
-            fields.put("armed", armed).put("fuse", armed ? seconds(sundial.remainingTicks(level.getGameTime())) : null);
-        } else if (block instanceof SeekerBlock) {
-            fields.put("armed", false)
-                .put("target", text(new SeekerTarget(state.getValue(SeekerBlock.TARGET))))
-                .put("mode", state.getValue(SeekerBlock.MODE).getSerializedName());
-        }
+    private static Found block(ServerLevel level, BlockPos pos, BlockState state, Bomb bomb, double distance) {
+        boolean armed = bomb.isArmed(level, pos);
+        Fields fields = new Fields().bare("bomb", id(state.getBlock())).put("pos", pos.getX() + "," + pos.getY() + "," + pos.getZ())
+            .put("armed", armed).put("fuse", armed ? bomb.secondsLeft(level, pos) : null);
+        bomb.describe(level, pos, fields::put);
         return new Found(distance, armed, Row.of(pos.getX() + "," + pos.getY() + "," + pos.getZ(), fields));
     }
 
-    /** The player on the integrated server, whose level and position the commands act on. */
+    /**
+     * The player on the integrated server, whose level and position the commands act on. Found by the account the game
+     * runs as, which never changes, rather than through the client's own player, which the server thread must not read.
+     */
     private static ServerPlayer player() throws CommandException {
         Minecraft minecraft = Minecraft.getInstance();
         MinecraftServer server = minecraft.getSingleplayerServer();
-        ServerPlayer player = server == null || minecraft.player == null
-            ? null : server.getPlayerList().getPlayer(minecraft.player.getUUID());
+        ServerPlayer player = server == null ? null : server.getPlayerList().getPlayer(minecraft.getUser().getProfileId());
         if (player == null) {
             throw new CommandException("not_in_world");
         }
@@ -337,39 +298,8 @@ public final class BlockpilotCommands {
         }
     }
 
-    private static SundialBlockEntity sundial(ServerLevel level, BlockPos anchor) throws CommandException {
-        if (level.getBlockEntity(anchor) instanceof SundialBlockEntity sundial) {
-            return sundial;
-        }
-        throw new CommandException("incomplete", "sundial at " + anchor.toShortString());
-    }
-
     private static boolean switchOption(Args args, String name, boolean fallback) {
         return args.hasOption(name) ? args.option(name).equals("on") : fallback;
-    }
-
-    private static SeekerTarget target(Args args, SeekerTarget fallback) {
-        if (!args.hasOption("target")) {
-            return fallback;
-        }
-        return new SeekerTarget(switch (args.option("target")) {
-            case "players" -> SeekerTarget.PLAYERS;
-            case "mobs" -> SeekerTarget.MOBS;
-            default -> SeekerTarget.PLAYERS | SeekerTarget.MOBS;
-        });
-    }
-
-    private static SeekerMode mode(Args args, SeekerMode fallback) {
-        if (!args.hasOption("mode")) {
-            return fallback;
-        }
-        return args.option("mode").equals("burrower") ? SeekerMode.BURROWER : SeekerMode.BOUNCER;
-    }
-
-    private static String text(SeekerTarget target) {
-        boolean players = target.has(SeekerTarget.PLAYERS);
-        boolean mobs = target.has(SeekerTarget.MOBS);
-        return players && mobs ? "both" : players ? "players" : mobs ? "mobs" : "none";
     }
 
     private static String id(Block block) {
@@ -378,10 +308,6 @@ public final class BlockpilotCommands {
 
     private static String text(Vec3 pos) {
         return String.format(Locale.ROOT, "%.1f,%.1f,%.1f", pos.x, pos.y, pos.z);
-    }
-
-    private static long seconds(long ticks) {
-        return (ticks + 19) / 20;
     }
 
     private static double round(double value) {

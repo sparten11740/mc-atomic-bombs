@@ -5,6 +5,7 @@ import com.mojang.serialization.MapCodec;
 import dev.atomicbombs.detonation.NukeSettings;
 import dev.atomicbombs.util.Interactions;
 import io.netty.buffer.ByteBuf;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.IntFunction;
 import javax.annotation.Nullable;
@@ -73,6 +74,12 @@ public final class CreativeNukeBlock extends NukeBlock implements EntityBlock {
     @Nullable
     private static CreativeNukeBlockEntity entity(Level level, BlockPos anchor) {
         return level.getBlockEntity(anchor) instanceof CreativeNukeBlockEntity entity ? entity : null;
+    }
+
+    /** What the panel is set to. */
+    @Override
+    public void describe(Level level, BlockPos anchor, BiConsumer<String, Object> fields) {
+        fields.accept("yield", settings(level, anchor).yield());
     }
 
     @Override
