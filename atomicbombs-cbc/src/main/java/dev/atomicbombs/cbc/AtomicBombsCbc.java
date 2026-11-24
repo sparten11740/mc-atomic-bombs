@@ -1,5 +1,6 @@
 package dev.atomicbombs.cbc;
 
+import dev.atomicbombs.platform.Platform;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -9,7 +10,6 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.event.BlockEntityTypeAddBlocksEvent;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import rbasamoyai.createbigcannons.index.CBCMunitionPropertiesHandlers;
 import rbasamoyai.createbigcannons.munitions.config.MunitionPropertiesHandler;
 
@@ -28,7 +28,8 @@ public final class AtomicBombsCbc {
         CbcRegistry.register(modEventBus);
         modEventBus.addListener(AtomicBombsCbc::onAddBlockEntityBlocks);
         modEventBus.addListener(AtomicBombsCbc::onCommonSetup);
-        modEventBus.addListener(AtomicBombsCbc::onBuildCreativeTab);
+        // The core mod's platform puts it in the tab with the core's own items.
+        Platform.addToCreativeTab(CreativeModeTabs.COMBAT, CbcRegistry.NUCLEAR_SHELL_ITEM);
     }
 
     private static void onAddBlockEntityBlocks(BlockEntityTypeAddBlocksEvent event) {
@@ -39,11 +40,5 @@ public final class AtomicBombsCbc {
     private static void onCommonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> MunitionPropertiesHandler.registerProjectileHandler(
             CbcRegistry.NUCLEAR_SHELL_PROJECTILE.get(), CBCMunitionPropertiesHandlers.COMMON_SHELL_BIG_CANNON_PROJECTILE));
-    }
-
-    private static void onBuildCreativeTab(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == CreativeModeTabs.COMBAT) {
-            event.accept(CbcRegistry.NUCLEAR_SHELL_ITEM.get());
-        }
     }
 }
