@@ -12,9 +12,6 @@ import dev.atomicbombs.platform.Platform;
 import dev.atomicbombs.radiation.FalloutGeiger;
 import dev.atomicbombs.registry.ModSounds;
 import dev.atomicbombs.util.Nbt;
-import java.util.Collections;
-import java.util.IdentityHashMap;
-import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -77,7 +74,7 @@ public final class NukeDetonation {
         private final double yield;
         private final long started;
         private final int duration;
-        private final Set<ServerPlayer> informed = Collections.newSetFromMap(new IdentityHashMap<>());
+        private final NearbyPlayers informed = new NearbyPlayers();
 
         private Gloom(Vec3 center, double yield, long started, int duration) {
             this.center = center;
@@ -99,15 +96,9 @@ public final class NukeDetonation {
         }
 
         private void informNearby(ServerLevel level) {
-            // A player who left the level lost the gloom on their client; forgetting them gets it resent on return.
-            informed.removeIf(player -> player.isRemoved() || player.level() != level);
             int remaining = (int) (duration - (level.getGameTime() - started));
-            double reach = yield * GLOOM_SEND_RADIUS;
-            for (ServerPlayer player : level.players()) {
-                if (player.position().distanceToSqr(center) <= reach * reach && informed.add(player)) {
-                    Platform.sendToPlayer(player, new BlastGloomPayload(center.x, center.y, center.z, (float) yield, remaining));
-                }
-            }
+            informed.tellNewcomers(level, center, yield * GLOOM_SEND_RADIUS,
+                () -> new BlastGloomPayload(center.x, center.y, center.z, (float) yield, remaining));
         }
     }
 
@@ -243,7 +234,7 @@ public final class NukeDetonation {
         // The blast's own reach grows gently with yield, as the vanilla explosion it replaces did (twice its power).
         double blast = 2.0 * BASE_EXPLOSION_POWER * Math.sqrt(settings.yield());
         AABB reach = new AABB(center, center).inflate(thermal);
-        for (Entity entity : level.getEntities((Entity) null, reach, e -> !(e instanceof LightningBolt))) {
+        for (Entity entity : level.getEntities((Entity) null, reach, candidate -> !(candidate instanceof LightningBolt))) {
             double distance = entity.position().distanceTo(center);
             if (distance <= fireball) {
                 if (entity instanceof LivingEntity living) {
@@ -267,8 +258,8 @@ public final class NukeDetonation {
         }
     }
 
-    /** Invisible helper entities that maps and command setups rely on; the fireball is not meant to wipe those. */
-    private static boolean isTechnical(Entity entity) {
+    /** Invisible helper entities that maps and command setups rely on; no blast is meant to touch those. */
+    static boolean isTechnical(Entity entity) {
         return entity instanceof Marker || entity instanceof Display || entity instanceof Interaction;
     }
 

@@ -10,12 +10,9 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.Interaction;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Marker;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.TamableAnimal;
@@ -224,10 +221,7 @@ public final class SundialPanic {
         if (entity instanceof HangingEntity || entity instanceof Projectile || entity instanceof LightningBolt) {
             return false;
         }
-        if (entity instanceof Marker || entity instanceof Display || entity instanceof Interaction) {
-            return false;
-        }
-        return !(entity instanceof Mob mob && mob.isNoAi());
+        return !NukeDetonation.isTechnical(entity) && !(entity instanceof Mob mob && mob.isNoAi());
     }
 
     private static double horizontalDistance(Entity entity, Vec3 center) {
