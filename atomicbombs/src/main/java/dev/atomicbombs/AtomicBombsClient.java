@@ -20,7 +20,7 @@ import dev.atomicbombs.client.SundialCountdownClient;
 import dev.atomicbombs.client.SundialModels;
 import dev.atomicbombs.client.SundialQuakeClient;
 import dev.atomicbombs.client.SundialRenderer;
-import dev.atomicbombs.compat.blockpilot.BlockpilotCommands;
+import dev.atomicbombs.client.compat.BlockpilotCommands;
 import dev.atomicbombs.network.BlastEffectsPayload;
 import dev.atomicbombs.network.BlastFogPayload;
 import dev.atomicbombs.network.BlastGloomPayload;

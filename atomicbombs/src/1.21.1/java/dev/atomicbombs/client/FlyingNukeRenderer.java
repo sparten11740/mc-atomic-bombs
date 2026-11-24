@@ -3,7 +3,7 @@ package dev.atomicbombs.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.atomicbombs.AtomicBombs;
-import dev.atomicbombs.compat.supplementaries.FlyingNuke;
+import dev.atomicbombs.entity.FlyingNuke;
 import dev.atomicbombs.platform.ClientPlatform;
 import dev.atomicbombs.registry.ModBlocks;
 import java.util.List;

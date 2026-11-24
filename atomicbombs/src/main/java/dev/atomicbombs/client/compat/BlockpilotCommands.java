@@ -1,4 +1,4 @@
-package dev.atomicbombs.compat.blockpilot;
+package dev.atomicbombs.client.compat;
 
 import dev.blockpilot.api.Action;
 import dev.blockpilot.api.ArgType;

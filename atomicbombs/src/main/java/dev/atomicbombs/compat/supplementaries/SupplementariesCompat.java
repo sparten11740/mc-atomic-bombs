@@ -1,5 +1,6 @@
 package dev.atomicbombs.compat.supplementaries;
 
+import dev.atomicbombs.entity.FlyingNuke;
 import dev.atomicbombs.registry.ModBlocks;
 import dev.atomicbombs.registry.ModEntities;
 import net.mehvahdjukaar.supplementaries.common.block.fire_behaviors.IFireItemBehaviorRegistry;

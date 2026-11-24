@@ -1,6 +1,6 @@
 package dev.atomicbombs.registry;
 
-import dev.atomicbombs.compat.supplementaries.FlyingNuke;
+import dev.atomicbombs.entity.FlyingNuke;
 import dev.atomicbombs.entity.SeekerBomb;
 import dev.atomicbombs.platform.Platform;
 import dev.atomicbombs.platform.Registered;

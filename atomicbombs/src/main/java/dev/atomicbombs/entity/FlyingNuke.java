@@ -1,4 +1,4 @@
-package dev.atomicbombs.compat.supplementaries;
+package dev.atomicbombs.entity;
 
 import dev.atomicbombs.detonation.NukeDetonation;
 import dev.atomicbombs.detonation.NukeSettings;
