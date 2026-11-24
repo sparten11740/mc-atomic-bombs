@@ -2,8 +2,8 @@ plugins {
     id("dev.kikugie.stonecutter")
 }
 
-// The node the IDE shows and runs; switch with the "Set active project to ..." tasks. Only 1.21.1 and 26.2 nodes
-// work here: src/26.2 is written for 26.2 and not rewritten for the active node (version-sources.gradle.kts).
+// The node the IDE shows and runs; switch with the "Set active project to ..." tasks. Only a 1.21.1 or 26.2 node can be
+// active (see version-sources.gradle.kts).
 stonecutter active "1.21.1-neoforge"
 
 stonecutter parameters {

@@ -14,7 +14,7 @@ plugins {
 
 rootProject.name = "atomicbombs-monorepo"
 
-// The Fat Man mod itself is built once per Minecraft version and loader from the one source tree: each node is
+// Atomic Bombs itself is built once per Minecraft version and loader from the one source tree: each node is
 // named <minecraft>-<loader> and built by that loader's script. See atomicbombs/stonecutter.gradle.kts.
 stonecutter {
     create("atomicbombs") {

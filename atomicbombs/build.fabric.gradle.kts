@@ -1,7 +1,7 @@
 // Builds one Fabric node of the Stonecutter tree (versions/<minecraft>-fabric); see stonecutter.gradle.kts.
 plugins {
     `java-library`
-    // Applies Fabric Loom: the remapping variant up to 1.21.x, the plain one for the unobfuscated 26.x releases.
+    // The Fabric Loom variant this node needs (see the root build.gradle.kts).
     id("dev.kikugie.loom-back-compat")
 }
 
