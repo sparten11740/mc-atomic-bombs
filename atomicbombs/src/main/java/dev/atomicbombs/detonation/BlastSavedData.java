@@ -63,6 +63,7 @@ public final class BlastSavedData extends SavedData {
         WorldRuin.load(level, Nbt.getCompounds(tag, "ruins"));
         NuclearWinter.load(level, Nbt.getCompound(tag, "winter"));
         SundialPanic.load(level, Nbt.getCompounds(tag, "quakes"));
+        SundialDetonation.load(level, Nbt.getCompounds(tag, "sundials"));
         BlastChunks.load(level, Nbt.getCompounds(tag, "fuseChunks"));
         return this;
     }
@@ -74,6 +75,7 @@ public final class BlastSavedData extends SavedData {
         tag.put("ruins", WorldRuin.save(level));
         tag.put("winter", NuclearWinter.save(level));
         tag.put("quakes", SundialPanic.save(level));
+        tag.put("sundials", SundialDetonation.save(level));
         tag.put("fuseChunks", BlastChunks.save(level));
         return tag;
     }

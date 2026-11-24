@@ -6,8 +6,12 @@ import dev.atomicbombs.network.BlastEffectsPayload;
 import dev.atomicbombs.network.ShockFrontPayload;
 import dev.atomicbombs.platform.Platform;
 import dev.atomicbombs.registry.ModSounds;
+import dev.atomicbombs.util.Nbt;
+import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.network.protocol.game.ClientboundSoundEntityPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -49,6 +53,7 @@ public final class SundialDetonation {
     private static final float GNOMON_FLASH = 0.3F;
     private static final double GNOMON_BURST_VIEW = 160.0;
     private static final LevelTasks<Scheduled> SCHEDULED = LevelTasks.concurrent(Integer.MAX_VALUE);
+    private static final LevelTasks<Secondary> SECONDARIES = LevelTasks.concurrent(Integer.MAX_VALUE);
 
     /** Something to do at a later game time. */
     private record Scheduled(long due, Consumer<ServerLevel> action) implements LevelTasks.Task {
@@ -62,12 +67,48 @@ public final class SundialDetonation {
         }
     }
 
+    /**
+     * Sundial following Gnomon a second later. Unlike the sounds, it is saved with the level, so a server stopping in
+     * that second still has it go off when it starts again.
+     */
+    private record Secondary(Vec3 center, long due) implements LevelTasks.Task {
+        @Override
+        public boolean tick(ServerLevel level) {
+            if (level.getGameTime() < due) {
+                return false;
+            }
+            secondary(level, center);
+            return true;
+        }
+    }
+
     private SundialDetonation() {
     }
 
     /** How many of Sundial's delayed stages and sounds are still to come in a level. */
     public static int scheduled(ServerLevel level) {
-        return SCHEDULED.count(level);
+        return SCHEDULED.count(level) + SECONDARIES.count(level);
+    }
+
+    /** Sundial's second stages still to come, for BlastSavedData. */
+    public static ListTag save(ServerLevel level) {
+        ListTag list = new ListTag();
+        for (Secondary secondary : SECONDARIES.in(level)) {
+            CompoundTag tag = new CompoundTag();
+            tag.putDouble("x", secondary.center().x);
+            tag.putDouble("y", secondary.center().y);
+            tag.putDouble("z", secondary.center().z);
+            tag.putLong("due", secondary.due());
+            list.add(tag);
+        }
+        return list;
+    }
+
+    public static void load(ServerLevel level, List<CompoundTag> list) {
+        for (CompoundTag tag : list) {
+            Vec3 center = new Vec3(Nbt.getDouble(tag, "x"), Nbt.getDouble(tag, "y"), Nbt.getDouble(tag, "z"));
+            SECONDARIES.add(level, new Secondary(center, Nbt.getLong(tag, "due")));
+        }
     }
 
     public static void detonate(ServerLevel level, Vec3 center) {
@@ -90,7 +131,7 @@ public final class SundialDetonation {
                 }
             });
         }
-        schedule(level, SECONDARY_DELAY_TICKS, scheduled -> secondary(scheduled, center));
+        SECONDARIES.add(level, new Secondary(center, level.getGameTime() + SECONDARY_DELAY_TICKS));
     }
 
     private static void secondary(ServerLevel level, Vec3 center) {
