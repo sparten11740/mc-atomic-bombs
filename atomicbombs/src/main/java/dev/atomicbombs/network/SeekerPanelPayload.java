@@ -9,7 +9,6 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.state.BlockState;
@@ -22,7 +21,7 @@ import net.minecraft.world.phys.Vec3;
 public record SeekerPanelPayload(BlockPos pos, SeekerTarget target, SeekerMode mode, boolean selfDestruct, boolean arm)
     implements CustomPacketPayload {
     public static final Type<SeekerPanelPayload> TYPE =
-        new Type<>(ResourceLocation.fromNamespaceAndPath(AtomicBombs.MOD_ID, "seeker_panel"));
+        new Type<>(AtomicBombs.id("seeker_panel"));
     public static final StreamCodec<RegistryFriendlyByteBuf, SeekerPanelPayload> STREAM_CODEC = StreamCodec.composite(
         BlockPos.STREAM_CODEC, SeekerPanelPayload::pos,
         ByteBufCodecs.VAR_INT.map(SeekerTarget::new, SeekerTarget::mask), SeekerPanelPayload::target,

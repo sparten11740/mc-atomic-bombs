@@ -3,7 +3,6 @@ package dev.atomicbombs.radiation;
 import dev.atomicbombs.AtomicBombs;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffect;
@@ -25,7 +24,7 @@ import net.minecraft.world.level.Level;
  */
 public final class RadiationEffect extends MobEffect {
     private static final ResourceKey<DamageType> DAMAGE_TYPE =
-        ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(AtomicBombs.MOD_ID, "radiation"));
+        ResourceKey.create(Registries.DAMAGE_TYPE, AtomicBombs.id("radiation"));
 
     public RadiationEffect() {
         super(MobEffectCategory.HARMFUL, 0x7CFF3A);

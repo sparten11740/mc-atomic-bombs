@@ -58,7 +58,7 @@ public final class BlastEffectsClient {
     /** The blot's size as the burn first shows, as a share of the shorter screen edge; it spreads by half again. */
     private static final float BURN_SIZE = 0.4F;
     private static final ResourceLocation BURN_SPRITE =
-        ResourceLocation.fromNamespaceAndPath(AtomicBombs.MOD_ID, "textures/environment/celestial/sundial_fireball.png");
+        AtomicBombs.id("textures/environment/celestial/sundial_fireball.png");
     private static final int BURN_SPRITE_SIZE = 64;
     private static final List<Effect> EFFECTS = new ArrayList<>();
     private static Effect burn;

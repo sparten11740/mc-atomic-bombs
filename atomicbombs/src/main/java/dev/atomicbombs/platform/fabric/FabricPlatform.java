@@ -22,7 +22,6 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.CreativeModeTab;
@@ -54,7 +53,7 @@ final class FabricPlatform implements Platform.Services {
         *///?} else {
         Registry<R> target = (Registry<R>) BuiltInRegistries.REGISTRY.get(registry.location());
         //?}
-        ResourceKey<R> key = ResourceKey.create(registry, ResourceLocation.fromNamespaceAndPath(AtomicBombs.MOD_ID, name));
+        ResourceKey<R> key = ResourceKey.create(registry, AtomicBombs.id(name));
         T value = factory.apply(key);
         Holder<R> holder = Registry.registerForHolder(target, key, value);
         return new Registered<>() {

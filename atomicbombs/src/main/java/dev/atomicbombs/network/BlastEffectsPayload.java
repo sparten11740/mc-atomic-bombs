@@ -5,7 +5,6 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 
 /**
  * @param intensity 0..1 screen-shake strength, by distance.
@@ -14,7 +13,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param heavy     Sundial's: the shake lasts half a minute and swings far wider, and the flash lingers.
  */
 public record BlastEffectsPayload(float intensity, float flash, boolean heavy) implements CustomPacketPayload {
-    public static final Type<BlastEffectsPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(AtomicBombs.MOD_ID, "blast_effects"));
+    public static final Type<BlastEffectsPayload> TYPE = new Type<>(AtomicBombs.id("blast_effects"));
     public static final StreamCodec<RegistryFriendlyByteBuf, BlastEffectsPayload> STREAM_CODEC = StreamCodec.composite(
         ByteBufCodecs.FLOAT, BlastEffectsPayload::intensity,
         ByteBufCodecs.FLOAT, BlastEffectsPayload::flash,

@@ -31,9 +31,9 @@ import net.minecraft.util.Mth;
  */
 public final class SootSkyClient {
     private static final ResourceLocation CLOUDS_TEXTURE =
-        ResourceLocation.fromNamespaceAndPath(AtomicBombs.MOD_ID, "textures/environment/soot_clouds.png");
+        AtomicBombs.id("textures/environment/soot_clouds.png");
     private static final ResourceLocation SUN_TEXTURE =
-        ResourceLocation.fromNamespaceAndPath(AtomicBombs.MOD_ID, "textures/environment/soot_sun.png");
+        AtomicBombs.id("textures/environment/soot_sun.png");
     /** The sphere the sky is drawn on, in blocks round the camera: inside the far plane at the shortest render distance. */
     private static final float RADIUS = 100.0F;
     private static final int SEGMENTS = 48;

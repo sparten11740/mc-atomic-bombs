@@ -86,9 +86,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(SkyRenderer.class)
 abstract class SkyRendererMixin {
     @Unique
-    private static final Identifier atomicbombs$FIREBALL = Identifier.fromNamespaceAndPath(AtomicBombs.MOD_ID, "sundial_fireball");
+    private static final Identifier atomicbombs$FIREBALL = AtomicBombs.id("sundial_fireball");
     @Unique
-    private static final Identifier atomicbombs$PLUME = Identifier.fromNamespaceAndPath(AtomicBombs.MOD_ID, "sundial_plume");
+    private static final Identifier atomicbombs$PLUME = AtomicBombs.id("sundial_plume");
     /** The sun's pipeline with ordinary alpha blending in place of its additive one, for the smoke body. */
     @Unique
     private static final RenderPipeline atomicbombs$SMOKE =
@@ -248,7 +248,7 @@ abstract class SkyRendererMixin {
         //?} else {
         /*RenderPipeline.Builder builder = RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET);
         *///?}
-        builder.withLocation(Identifier.fromNamespaceAndPath(AtomicBombs.MOD_ID, location))
+        builder.withLocation(AtomicBombs.id(location))
             .withVertexShader(shader)
             .withFragmentShader(shader);
         if (textured) {

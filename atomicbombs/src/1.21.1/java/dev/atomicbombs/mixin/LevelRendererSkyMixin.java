@@ -42,10 +42,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class LevelRendererSkyMixin {
     @Unique
     private static final ResourceLocation atomicbombs$FIREBALL =
-        ResourceLocation.fromNamespaceAndPath(AtomicBombs.MOD_ID, "textures/environment/celestial/sundial_fireball.png");
+        AtomicBombs.id("textures/environment/celestial/sundial_fireball.png");
     @Unique
     private static final ResourceLocation atomicbombs$PLUME =
-        ResourceLocation.fromNamespaceAndPath(AtomicBombs.MOD_ID, "textures/environment/celestial/sundial_plume.png");
+        AtomicBombs.id("textures/environment/celestial/sundial_plume.png");
 
     @Shadow
     @Nullable

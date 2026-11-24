@@ -14,6 +14,7 @@ import dev.atomicbombs.registry.ModEntities;
 import dev.atomicbombs.registry.ModItems;
 import dev.atomicbombs.registry.ModParticles;
 import dev.atomicbombs.registry.ModSounds;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Explosion;
@@ -26,10 +27,16 @@ import org.slf4j.Logger;
  * loader that is.
  */
 public final class AtomicBombs {
+    /** The mod's id and the namespace of everything it registers. */
     public static final String MOD_ID = "atomicbombs";
     private static final Logger LOGGER = LogUtils.getLogger();
 
     private AtomicBombs() {
+    }
+
+    /** An id in the mod's namespace. */
+    public static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
     }
 
     public static void init() {

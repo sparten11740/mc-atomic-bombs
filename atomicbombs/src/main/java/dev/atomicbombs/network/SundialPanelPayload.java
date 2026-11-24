@@ -10,7 +10,6 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ByIdMap;
@@ -32,7 +31,7 @@ public record SundialPanelPayload(BlockPos anchor, int countdownSeconds, Action 
     }
 
     public static final Type<SundialPanelPayload> TYPE =
-        new Type<>(ResourceLocation.fromNamespaceAndPath(AtomicBombs.MOD_ID, "sundial_panel"));
+        new Type<>(AtomicBombs.id("sundial_panel"));
     public static final StreamCodec<RegistryFriendlyByteBuf, SundialPanelPayload> STREAM_CODEC = StreamCodec.composite(
         BlockPos.STREAM_CODEC, SundialPanelPayload::anchor,
         ByteBufCodecs.VAR_INT, SundialPanelPayload::countdownSeconds,

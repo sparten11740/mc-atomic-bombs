@@ -5,7 +5,6 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 
 /**
  * Tells a client that a blast has darkened the sky around a point for a while: the lightmap, fog and a vignette
@@ -14,7 +13,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param durationTicks how long the gloom lasts before fading out.
  */
 public record BlastGloomPayload(double x, double y, double z, float yield, int durationTicks) implements CustomPacketPayload {
-    public static final Type<BlastGloomPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(AtomicBombs.MOD_ID, "blast_gloom"));
+    public static final Type<BlastGloomPayload> TYPE = new Type<>(AtomicBombs.id("blast_gloom"));
     public static final StreamCodec<RegistryFriendlyByteBuf, BlastGloomPayload> STREAM_CODEC = StreamCodec.composite(
         ByteBufCodecs.DOUBLE, BlastGloomPayload::x,
         ByteBufCodecs.DOUBLE, BlastGloomPayload::y,

@@ -66,7 +66,7 @@ public final class SundialModels {
     }
 
     private static ResourceLocation model(String name) {
-        return ResourceLocation.fromNamespaceAndPath(AtomicBombs.MOD_ID, "block/" + name);
+        return AtomicBombs.id("block/" + name);
     }
 
     private static List<ResourceLocation> digits(String place) {

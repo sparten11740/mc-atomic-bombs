@@ -39,7 +39,7 @@ public final class FlyingNukeRenderer extends EntityRenderer<FlyingNuke> {
     }
 
     private static ResourceLocation model(String name) {
-        return ResourceLocation.fromNamespaceAndPath(AtomicBombs.MOD_ID, "block/" + name);
+        return AtomicBombs.id("block/" + name);
     }
 
     @Override

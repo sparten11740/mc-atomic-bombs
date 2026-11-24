@@ -8,7 +8,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.state.BlockState;
@@ -20,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
  * anchor within reach of the player.
  */
 public record CreativeNukePayload(BlockPos anchor, NukeSettings settings, CreativeNukeBlock.PanelAction action) implements CustomPacketPayload {
-    public static final Type<CreativeNukePayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(AtomicBombs.MOD_ID, "creative_nuke"));
+    public static final Type<CreativeNukePayload> TYPE = new Type<>(AtomicBombs.id("creative_nuke"));
     public static final StreamCodec<RegistryFriendlyByteBuf, CreativeNukePayload> STREAM_CODEC = StreamCodec.composite(
         BlockPos.STREAM_CODEC, CreativeNukePayload::anchor,
         NukeSettings.STREAM_CODEC, CreativeNukePayload::settings,

@@ -20,10 +20,10 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 /** Drawing helpers shared by the bombs' control panel screens: discs, rings and hazard stripes. */
 public final class PanelArt {
-    private static final ResourceLocation HAZARD = ResourceLocation.fromNamespaceAndPath(AtomicBombs.MOD_ID, "textures/gui/hazard.png");
+    private static final ResourceLocation HAZARD = AtomicBombs.id("textures/gui/hazard.png");
 
     public static final int BORDER = 6;
-    private static final ResourceLocation TREFOIL = ResourceLocation.fromNamespaceAndPath(AtomicBombs.MOD_ID, "textures/gui/trefoil.png");
+    private static final ResourceLocation TREFOIL = AtomicBombs.id("textures/gui/trefoil.png");
     private static final int COLOR_PANEL = 0xF00C1012;
     private static final int COLOR_PANEL_LIGHT = 0xFF171D20;
     private static final int COLOR_EDGE = 0xFF2B343A;

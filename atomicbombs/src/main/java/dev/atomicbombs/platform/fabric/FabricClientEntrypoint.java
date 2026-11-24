@@ -79,7 +79,7 @@ public final class FabricClientEntrypoint implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(minecraft -> AtomicBombsClient.onClientTick());
         //? if >=1.21.6 {
-        /*ResourceLocation layer = ResourceLocation.fromNamespaceAndPath(AtomicBombs.MOD_ID, "blast_effects");
+        /*ResourceLocation layer = AtomicBombs.id("blast_effects");
         HudElementRegistry.addLast(layer, AtomicBombsClient::onRenderGui);
         *///?} else {
         HudRenderCallback.EVENT.register(AtomicBombsClient::onRenderGui);

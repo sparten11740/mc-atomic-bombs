@@ -50,7 +50,7 @@ public final class FlyingNukeRenderer extends EntityRenderer<FlyingNuke, FlyingN
     }
 
     private static Identifier model(String name) {
-        return Identifier.fromNamespaceAndPath(AtomicBombs.MOD_ID, "block/" + name);
+        return AtomicBombs.id("block/" + name);
     }
 
     /** What a frame needs to know about the bomb. */
