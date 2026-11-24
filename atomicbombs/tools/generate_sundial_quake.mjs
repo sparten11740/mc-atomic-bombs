@@ -1,10 +1,5 @@
-import { fileURLToPath } from "node:url";
-import { spawnSync } from "node:child_process";
-import { mkdirSync } from "node:fs";
-import { resolve } from "node:path";
-
-// Paths are relative to the mod's folder (the one holding src/ and tools/), wherever this is run from.
-const MOD_ROOT = fileURLToPath(new URL("..", import.meta.url));
+import { encodePcmOgg } from "./ffmpeg.mjs";
+import { highPass, lowPass, render, seededRandom, whiteNoise } from "./synth.mjs";
 
 // Run from anywhere: node atomicbombs/tools/generate_sundial_quake.mjs
 // Synthesises sundial_quake.ogg, no recordings involved: the ground wave of Sundial's blast arriving under a player's
@@ -14,69 +9,9 @@ const MOD_ROOT = fileURLToPath(new URL("..", import.meta.url));
 // step with the camera's shake, surging and dying away over the half minute, so nothing of that is baked in here.
 
 const sampleRate = 22050;
-const folder = resolve(MOD_ROOT, "src/main/resources/assets/atomicbombs/sounds");
-mkdirSync(folder, { recursive: true });
-
-let seed = 0x7175616b;
-function random() {
-  seed = (seed + 0x6d2b79f5) | 0;
-  let value = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-  value = (value + Math.imul(value ^ (value >>> 7), 61 | value)) ^ value;
-  return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
-}
-const noise = () => random() * 2 - 1;
+const random = seededRandom(0x7175616b);
+const noise = whiteNoise(random);
 const between = (low, high) => low + random() * (high - low);
-
-/** One-pole low-pass whose cutoff can change per sample. */
-function lowPass() {
-  let state = 0;
-  return (input, cutoff) => {
-    const alpha = 1 - Math.exp((-2 * Math.PI * cutoff) / sampleRate);
-    state += alpha * (input - state);
-    return state;
-  };
-}
-function highPass() {
-  let previousInput = 0;
-  let state = 0;
-  return (input, cutoff) => {
-    const alpha = Math.exp((-2 * Math.PI * cutoff) / sampleRate);
-    state = alpha * (state + input - previousInput);
-    previousInput = input;
-    return state;
-  };
-}
-
-/** Renders a clip by calling `sample(time)` per sample, then peak-normalizes to -1 dB. */
-function render(durationSeconds, sample) {
-  const total = Math.floor(sampleRate * durationSeconds);
-  const samples = new Float64Array(total);
-  let peak = 0;
-  for (let i = 0; i < total; i++) {
-    samples[i] = sample(i / sampleRate);
-    peak = Math.max(peak, Math.abs(samples[i]));
-  }
-  const gain = peak > 0 ? 0.9 / peak : 1;
-  const buffer = Buffer.alloc(total * 2);
-  for (let i = 0; i < total; i++) {
-    buffer.writeInt16LE(Math.round(Math.max(-1, Math.min(1, samples[i] * gain)) * 32767), i * 2);
-  }
-  return buffer;
-}
-
-function encode(name, audio) {
-  const destination = resolve(folder, `${name}.ogg`);
-  const encoder = process.env.FFMPEG_PATH || "ffmpeg";
-  const result = spawnSync(encoder, [
-    "-hide_banner", "-loglevel", "error", "-y",
-    "-f", "s16le", "-ar", String(sampleRate), "-ac", "1", "-i", "pipe:0",
-    "-c:a", "libvorbis", "-q:a", "3", destination,
-  ], { input: audio });
-  if (result.error || result.status !== 0) {
-    throw new Error(`FFmpeg encoding failed for ${name}: ${result.error?.message ?? result.stderr.toString()}`);
-  }
-  console.log(`Generated ${destination}`);
-}
 
 const duration = 32;
 /** The body is held back from the hit, then fades out over the last seconds in case the clip ever runs to its end. */
@@ -101,20 +36,20 @@ for (let time = 1.2; time < duration - tailFade; time += between(0.5, 2.4)) {
 /** The phase of a tone sweeping linearly from one frequency to another over a length, at a time into it. */
 const sweepPhase = (time, length, from, to) => 2 * Math.PI * (from * time + ((to - from) * time * time) / (2 * length));
 
-const bodyLow = lowPass();
-const bodyHigh = highPass();
-const grindLow = lowPass();
-const grindHigh = highPass();
-const brightLow = lowPass();
-const brightHigh = highPass();
-const dullLow = lowPass();
-const dullHigh = highPass();
-const clapLow = lowPass();
-const clapHigh = highPass();
+const bodyLow = lowPass(sampleRate);
+const bodyHigh = highPass(sampleRate);
+const grindLow = lowPass(sampleRate);
+const grindHigh = highPass(sampleRate);
+const brightLow = lowPass(sampleRate);
+const brightHigh = highPass(sampleRate);
+const dullLow = lowPass(sampleRate);
+const dullHigh = highPass(sampleRate);
+const clapLow = lowPass(sampleRate);
+const clapHigh = highPass(sampleRate);
 let brown = 0;
 let subPhase = 0;
 
-encode("sundial_quake", render(duration, time => {
+encodePcmOgg("sundial_quake", render(sampleRate, duration, time => {
   // The hit: a thump whose pitch drops from a slap to a sub-bass boom in a tenth of a second, and the rock
   // splitting over it, a clap of bright noise with two more cracks hard behind it.
   const thumpSettle = 0.12;
@@ -156,4 +91,4 @@ encode("sundial_quake", render(duration, time => {
   // and down from there.
   const bodyLevel = 0.5 * Math.min(1, time / bodyFadeIn) * Math.min(1, (duration - time) / tailFade);
   return thump * 1.4 + clap * 1.1 + (ground * 0.5 + sub + grind * 0.35 + crackle * 0.5) * bodyLevel;
-}));
+}), sampleRate);

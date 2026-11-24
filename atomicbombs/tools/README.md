@@ -1,6 +1,12 @@
 # Asset tooling
 
-Everything here runs with Node 20+ from any folder and, for audio, FFmpeg on `PATH`.
+Everything here runs with Node 20+ from any folder and, for audio, an FFmpeg built with libvorbis: the one on `PATH`,
+or the one `FFMPEG_PATH` points to.
+
+The scripts share a few small modules: `paths.mjs` (where the mod's folders and the source recordings are),
+`bbmodel.mjs` (writing Blockbench models), `png.mjs` (the PNG writer), `palette.mjs` (the colours the textures and the
+icon share), `synth.mjs` (seeded random numbers, filters and rendering to PCM) and `ffmpeg.mjs` (running FFmpeg and
+encoding `.ogg` files).
 
 ## Fat Man model
 
@@ -25,7 +31,8 @@ Rules the model has to follow (the exporter fails with a message otherwise):
 - Group names carry meaning: cubes in `display` get the lit countdown digits; cubes in `lamp` are beacon
   lenses that blink on odd seconds. Both render fullbright during the countdown. `lever_off` and
   `lever_on` are the arming lever's two positions, shown depending on the fuse. `console` (the lever's
-  box) belongs to the regular bomb only, `panel` (the control screen) to the creative bomb only.
+  box) belongs to the regular bomb only, `panel` (the control screen) to the creative bomb only. `pedestal` is the
+  cradle, left off the flying model.
 - Face UVs use the 16x16 project resolution. Faces that get cut have their UVs sliced proportionally.
 
 The same model is exported twice: as `nuke` and as `creative_nuke`, the latter with the pink creative
@@ -42,7 +49,8 @@ for the live seeker), each with or without the burrower's drill (`_drill`), whic
 block itself, the nose toward -z and the long axis at x 8, y 4, where `SeekerBombRenderer` pitches the live seeker.
 
 `create_seeker_model.mjs` and `create_sundial_model.mjs` share their cube, texture and group helpers in
-`bbmodel.mjs`.
+`bbmodel.mjs`, which the exporter also imports its face layout and coordinate rounding from. The UUIDs in a generated
+model are derived from its name, so rebuilding it with `--force` leaves them as they were.
 
 ## Sundial model
 
@@ -74,15 +82,17 @@ mark the screens the countdown digits are laid over.
 ## Textures
 
 `generate_nuke_textures.mjs` writes the 16x16 block textures (casing, seams, steel, trefoil, hazard stripes, beacon
-lens, the ten countdown digit panels, the creative skin), the GUI textures for the creative control panel and the
-Plutonium Core's item sprite (`textures/item/plutonium_core`). It also writes Sundial's plating, paint, hazard stripes,
-trefoil placards, rings, pipes and cables, its lit countdown digits, the hull shards it bursts into
-(`textures/particle/hull_shard_*`), and the two glow sprites every blast's far-off cloud is drawn into the sky with
-(`textures/environment/celestial/sundial_*`), the tiling soot overcast and the dim sun of the sky after Sundial
-(`textures/environment/soot_*`; their `.mcmeta` files, which ask for smooth sampling, are written by hand), and the
-mod's replacement for the game's frost overlay
-(`assets/minecraft/textures/misc/powder_snow_outline.png`). The output is deterministic and seeded per texture, so
-regenerate freely; the textures are ordinary PNGs and can also just be painted by hand.
+lens, the lever's knob `nuke_knob`, the creative bomb's control panel face `nuke_panel`, the ten countdown digit
+panels, the creative skin), the Fat Man Seeker's casing and nose cone (`seeker_body`, `seeker_nose`) and the
+burrower's drill (`seeker_drill`), the GUI textures for the creative control panel, the radiation status effect icon
+(`textures/mob_effect/radiation`) and the Plutonium Core's item sprite (`textures/item/plutonium_core`). It also
+writes Sundial's plating, paint, hazard stripes, trefoil placards, rings, pipes and cables, its lit countdown digits,
+the hull shards it bursts into (`textures/particle/hull_shard_*`), and the two glow sprites every blast's far-off
+cloud is drawn into the sky with (`textures/environment/celestial/sundial_*`; the fireball is also the after-image
+the flash leaves), the tiling soot overcast and the dim sun of the sky after Sundial (`textures/environment/soot_*`;
+their `.mcmeta` files, which ask for smooth sampling, are written by hand), and the mod's replacement for the game's
+frost overlay (`assets/minecraft/textures/misc/powder_snow_outline.png`). The output is deterministic and seeded per
+texture, so regenerate freely; the textures are ordinary PNGs and can also just be painted by hand.
 
 ## Icon
 
@@ -99,3 +109,5 @@ winter's endless wind loop.
 `generate_sundial_blast.mjs` derives Sundial's 40-second double blast from the same recordings; its siren is the Fat
 Man's, pitched down in `sounds.json`. `generate_sundial_quake.mjs` synthesises the ground wave heard underfoot as its
 quake runs through. See `AUDIO_CREDITS.md` for the source recordings and licences.
+
+FFmpeg encodes every clip bit-exactly, so rerunning a script with the same FFmpeg and libvorbis writes the same bytes.

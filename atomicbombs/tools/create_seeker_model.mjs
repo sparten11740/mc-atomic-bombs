@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
-import { MOD_ROOT, SLAB_ANGLES, boxFaces, cube, embedTextures, refuseToOverwrite, round, writeBbmodel } from "./bbmodel.mjs";
+import { SLAB_ANGLES, boxFaces, cube, embedTextures, refuseToOverwrite, round, writeBbmodel } from "./bbmodel.mjs";
+import { TOOLS_DIR } from "./paths.mjs";
 
 // Run once from anywhere: node atomicbombs/tools/create_seeker_model.mjs [--force]
 //
@@ -14,7 +15,7 @@ import { MOD_ROOT, SLAB_ANGLES, boxFaces, cube, embedTextures, refuseToOverwrite
 // Model space is the block itself in px, facing north: the nose points toward -z and the long axis runs at x 8,
 // y 4, where SeekerBombRenderer pitches the live seeker. Groups: "cradle" (the skids) is left off the live seeker's
 // models, and "tip" (the lens and its bezel) is left off the burrower's, whose drill takes its place.
-const target = resolve(MOD_ROOT, "tools/seeker.bbmodel");
+const target = resolve(TOOLS_DIR, "seeker.bbmodel");
 refuseToOverwrite(target);
 
 const AX = 8;

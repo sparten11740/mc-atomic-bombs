@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { FACE_EXTENTS, MOD_ROOT, round } from "./bbmodel.mjs";
+import { basename, resolve } from "node:path";
+import { FACE_EXTENTS, round } from "./bbmodel.mjs";
+import { BLOCK_MODELS_DIR, BLOCK_TEXTURES_DIR, BLOCKSTATES_DIR, TOOLS_DIR } from "./paths.mjs";
 
 // Run from anywhere: node atomicbombs/tools/export_nuke_models.mjs
 //
@@ -22,6 +23,7 @@ import { FACE_EXTENTS, MOD_ROOT, round } from "./bbmodel.mjs";
 //            render while the fuse is 0 and the "on" cubes while it is counting down.
 //   console  The lever's breaker box. Regular bomb only.
 //   panel    The creative bomb's control panel, in the same place. Creative bomb only.
+//   pedestal The cradle the bomb rests on. Left off the flying model, the bomb in flight from a cannon.
 //
 // Two blocks are exported from the one model: "nuke" (the regular Fat Man) and "creative_nuke", which swaps the
 // casing textures for the pink creative skin and the lever for the panel. See VARIANTS.
@@ -30,10 +32,7 @@ import { FACE_EXTENTS, MOD_ROOT, round } from "./bbmodel.mjs";
 // They are only cut along their rotation axis; across the other two axes they stay whole in the block that
 // holds their centre and may reach into neighbouring blocks, which Minecraft allows up to 16 px.
 
-const source = resolve(MOD_ROOT, "tools/fat_man.bbmodel");
-const modelsDir = resolve(MOD_ROOT, "src/main/resources/assets/atomicbombs/models/block");
-const texturesDir = resolve(MOD_ROOT, "src/main/resources/assets/atomicbombs/textures/block");
-const blockstatesDir = resolve(MOD_ROOT, "src/main/resources/assets/atomicbombs/blockstates");
+const source = resolve(TOOLS_DIR, "fat_man.bbmodel");
 
 const VARIANTS = [
   { prefix: "nuke", exclude: new Set(["panel"]), textures: {} },
@@ -74,81 +73,94 @@ const AXIS_INDEX = { x: 0, y: 1, z: 2 };
 const LOW_FACE = ["west", "down", "north"];
 const HIGH_FACE = ["east", "up", "south"];
 
-const bbmodel = JSON.parse(readFileSync(source, "utf8"));
 const warnings = [];
 
-// --- textures -------------------------------------------------------------------------------------------
-const textureKeys = new Map(); // bbmodel texture uuid / index -> model texture key ("body", "display", ...)
-bbmodel.textures.forEach((texture, index) => {
-  const key = texture.name.replace(/\.png$/, "").replace(/^nuke_/, "");
-  textureKeys.set(texture.uuid, key);
-  textureKeys.set(String(index), key);
-  if (!existsSync(resolve(texturesDir, `nuke_${key}.png`))) {
+// --- reading a Blockbench model ---------------------------------------------------------------------------
+/**
+ * The cubes of a Blockbench model, each with its top-level group and its faces' texture keys (the file name without
+ * .png or a leading "nuke_"), and the key of each of the model's textures. Throws on a rotation Minecraft cannot do
+ * and on a face whose texture the model does not have.
+ */
+function loadModel(path) {
+  const model = JSON.parse(readFileSync(path, "utf8"));
+  const file = basename(path);
+  const textureKeys = model.textures.map(texture => texture.name.replace(/\.png$/, "").replace(/^nuke_/, ""));
+  const keyOf = new Map(); // texture uuid / index -> key
+  model.textures.forEach((texture, index) => {
+    keyOf.set(texture.uuid, textureKeys[index]);
+    keyOf.set(String(index), textureKeys[index]);
+  });
+
+  // Blockbench 5 keeps group data in `groups` and only the tree in `outliner`; older files inline the name.
+  const groupNames = new Map((model.groups ?? []).map(group => [group.uuid, group.name]));
+  const groupOf = new Map();
+  const walk = (nodes, topGroup) => {
+    for (const node of nodes) {
+      if (typeof node === "string") groupOf.set(node, topGroup);
+      else walk(node.children ?? [], topGroup ?? node.name ?? groupNames.get(node.uuid));
+    }
+  };
+  walk(model.outliner ?? [], undefined);
+
+  const parseElement = element => {
+    const rotation = element.rotation ?? [0, 0, 0];
+    const axes = ["x", "y", "z"].filter((_, index) => Math.abs(rotation[index]) > 1e-6);
+    if (axes.length > 1) {
+      throw new Error(`${file}: cube "${element.name}" rotates about more than one axis; Minecraft only allows one`);
+    }
+    let rot = null;
+    if (axes.length === 1) {
+      const angle = rotation[AXIS_INDEX[axes[0]]];
+      if (![-45, -22.5, 22.5, 45].includes(angle)) {
+        throw new Error(`${file}: cube "${element.name}" rotates by ${angle} deg; only +-22.5 and +-45 are allowed`);
+      }
+      rot = { axis: axes[0], angle, origin: [...element.origin] };
+    }
+    const faces = {};
+    for (const direction of DIRECTIONS) {
+      const face = element.faces?.[direction];
+      if (!face || face.texture === false || face.texture === null || face.texture === undefined) continue;
+      const key = keyOf.get(String(face.texture));
+      if (!key) throw new Error(`${file}: cube "${element.name}" face ${direction} uses an unknown texture`);
+      faces[direction] = { uv: [...face.uv], texture: key, rotation: face.rotation ?? 0 };
+    }
+    return {
+      name: element.name,
+      group: groupOf.get(element.uuid),
+      from: [...element.from],
+      to: [...element.to],
+      rot,
+      faces,
+      shade: element.shade !== false,
+    };
+  };
+
+  // Viewport visibility is ignored on purpose: hiding the lever_on group in Blockbench to see the resting
+  // lever must not drop it from the export. Only the explicit "export" flag excludes a cube.
+  const cubes = model.elements.filter(element => element.type === "cube" && element.export !== false).map(parseElement);
+  return { cubes, textureKeys };
+}
+
+// --- the Fat Man's cubes and textures -----------------------------------------------------------------
+const fatMan = loadModel(source);
+const cubes = fatMan.cubes;
+for (const key of fatMan.textureKeys) {
+  if (!existsSync(resolve(BLOCK_TEXTURES_DIR, `nuke_${key}.png`))) {
     warnings.push(`texture nuke_${key}.png referenced by the model does not exist`);
   }
-});
+}
 for (const variant of VARIANTS) {
   for (const file of Object.values(variant.textures)) {
-    if (!existsSync(resolve(texturesDir, `${file}.png`))) warnings.push(`variant texture ${file}.png does not exist`);
+    if (!existsSync(resolve(BLOCK_TEXTURES_DIR, `${file}.png`))) {
+      warnings.push(`variant texture ${file}.png does not exist`);
+    }
   }
 }
 const textureLocation = (key, variant) => `atomicbombs:block/${variant.textures[key] ?? `nuke_${key}`}`;
 
-// --- outliner: top-level group of every cube ------------------------------------------------------------
-// Blockbench 5 keeps group data in `groups` and only the tree in `outliner`; older files inline the name.
-const groupNames = new Map((bbmodel.groups ?? []).map(group => [group.uuid, group.name]));
-const groupOf = new Map();
-function walk(nodes, topGroup) {
-  for (const node of nodes) {
-    if (typeof node === "string") {
-      groupOf.set(node, topGroup);
-    } else {
-      walk(node.children ?? [], topGroup ?? node.name ?? groupNames.get(node.uuid));
-    }
-  }
-}
-walk(bbmodel.outliner ?? [], undefined);
-
-// --- cubes ----------------------------------------------------------------------------------------------
-function parseElement(element) {
-  const rotation = element.rotation ?? [0, 0, 0];
-  const axes = ["x", "y", "z"].filter((_, index) => Math.abs(rotation[index]) > 1e-6);
-  if (axes.length > 1) {
-    throw new Error(`cube "${element.name}" rotates about more than one axis; Minecraft only allows one`);
-  }
-  let rot = null;
-  if (axes.length === 1) {
-    const angle = rotation[AXIS_INDEX[axes[0]]];
-    if (![-45, -22.5, 22.5, 45].includes(angle)) {
-      throw new Error(`cube "${element.name}" rotates by ${angle} deg; only +-22.5 and +-45 are allowed`);
-    }
-    rot = { axis: axes[0], angle, origin: [...element.origin] };
-  }
-  const faces = {};
-  for (const direction of DIRECTIONS) {
-    const face = element.faces?.[direction];
-    if (!face || face.texture === false || face.texture === null || face.texture === undefined) continue;
-    const key = textureKeys.get(String(face.texture));
-    if (!key) throw new Error(`cube "${element.name}" face ${direction} uses an unknown texture`);
-    faces[direction] = { uv: [...face.uv], texture: key, rotation: face.rotation ?? 0 };
-  }
-  return {
-    name: element.name,
-    group: groupOf.get(element.uuid),
-    from: [...element.from],
-    to: [...element.to],
-    rot,
-    faces,
-    shade: element.shade !== false,
-  };
-}
-
-// Viewport visibility is ignored on purpose: hiding the lever_on group in Blockbench to see the resting
-// lever must not drop it from the export. Only the explicit "export" flag excludes a cube.
-const cubes = bbmodel.elements
-  .filter(element => element.type === "cube" && element.export !== false)
-  .map(parseElement);
 const LEVER_GROUPS = { lever_off: "off", lever_on: "on" };
+// The flying model is the bomb alone: the lever at rest, and no pedestal, which stays with the placed block.
+const FLYING_DROPPED_GROUPS = new Set(["lever_on", "pedestal"]);
 
 // --- cutting --------------------------------------------------------------------------------------------
 /** Re-maps the uv of a face when its cube is cut along `axis` from [o1,o2] down to [n1,n2]. */
@@ -287,11 +299,11 @@ const retexture = (piece, from, to) => ({
     [direction, { ...face, texture: face.texture === from ? to : face.texture }])),
 });
 
-mkdirSync(modelsDir, { recursive: true });
-mkdirSync(blockstatesDir, { recursive: true });
-for (const file of readdirSync(modelsDir)) {
+mkdirSync(BLOCK_MODELS_DIR, { recursive: true });
+mkdirSync(BLOCKSTATES_DIR, { recursive: true });
+for (const file of readdirSync(BLOCK_MODELS_DIR)) {
   if (/^(creative_)?nuke_(segment|countdown|lever)_.*\.json$|^(creative_)?nuke_(inventory|flying)\.json$/.test(file)) {
-    unlinkSync(resolve(modelsDir, file));
+    unlinkSync(resolve(BLOCK_MODELS_DIR, file));
   }
 }
 
@@ -334,11 +346,12 @@ function exportVariant(variant) {
 
   for (const tile of allTiles) {
     const elements = baseElements.get(tileName(tile));
-    writeFileSync(resolve(modelsDir, `${prefix}_${tileName(tile)}.json`), modelJson(elements, keysOf(elements)));
+    writeFileSync(resolve(BLOCK_MODELS_DIR, `${prefix}_${tileName(tile)}.json`), modelJson(elements, keysOf(elements)));
   }
   for (const [state, perTile] of Object.entries(leverElements)) {
     for (const [name, elements] of perTile) {
-      writeFileSync(resolve(modelsDir, `${prefix}_lever_${state}_${name}.json`), modelJson(elements, keysOf(elements)));
+      writeFileSync(resolve(BLOCK_MODELS_DIR, `${prefix}_lever_${state}_${name}.json`),
+        modelJson(elements, keysOf(elements)));
     }
   }
 
@@ -363,7 +376,8 @@ function exportVariant(variant) {
       }
     }
     for (const [name, elements] of perTile) {
-      writeFileSync(resolve(modelsDir, `${prefix}_countdown_${seconds}_${name}.json`), modelJson(elements, keysOf(elements)));
+      writeFileSync(resolve(BLOCK_MODELS_DIR, `${prefix}_countdown_${seconds}_${name}.json`),
+        modelJson(elements, keysOf(elements)));
     }
   }
 
@@ -379,7 +393,7 @@ function exportVariant(variant) {
     if (cube.rot) piece.rot = { ...cube.rot, origin: scale(cube.rot.origin) };
     return toElement(piece, { right: false, upper: false, segment: 0 });
   });
-  writeFileSync(resolve(modelsDir, `${prefix}_inventory.json`), modelJson(inventoryElements, usedTextures, {
+  writeFileSync(resolve(BLOCK_MODELS_DIR, `${prefix}_inventory.json`), modelJson(inventoryElements, usedTextures, {
     gui: { rotation: [25, 225, 0], translation: [0, 0.25, 0], scale: [0.72, 0.72, 0.72] },
     ground: { translation: [0, 3, 0], scale: [0.3, 0.3, 0.3] },
     fixed: { rotation: [0, 180, 0], scale: [0.5, 0.5, 0.5] },
@@ -390,7 +404,7 @@ function exportVariant(variant) {
   // --- flying model: the bomb in flight (fired from a cannon), half size, without its cradle -------------------
   // One model centred on the block, nose toward -z; FlyingNukeRenderer turns it along the flight path.
   const FLYING_SCALE = 0.5;
-  const flyingElements = include.filter(cube => cube.group !== "lever_on" && cube.group !== "pedestal").map(cube => {
+  const flyingElements = include.filter(cube => !FLYING_DROPPED_GROUPS.has(cube.group)).map(cube => {
     const scale = value => [
       8 + (value[0] - 16) * FLYING_SCALE,
       8 + (value[1] - 17.5) * FLYING_SCALE,
@@ -400,7 +414,7 @@ function exportVariant(variant) {
     if (cube.rot) piece.rot = { ...cube.rot, origin: scale(cube.rot.origin) };
     return toElement(piece, { right: false, upper: false, segment: 0 });
   });
-  writeFileSync(resolve(modelsDir, `${prefix}_flying.json`), modelJson(flyingElements, keysOf(flyingElements)));
+  writeFileSync(resolve(BLOCK_MODELS_DIR, `${prefix}_flying.json`), modelJson(flyingElements, keysOf(flyingElements)));
 
   // --- blockstate -------------------------------------------------------------------------------------------
   const rotations = { north: 0, east: 90, south: 180, west: 270 };
@@ -419,12 +433,12 @@ function exportVariant(variant) {
       }
       if (!overlayTiles.has(tileName(tile))) continue;
       for (let seconds = 1; seconds <= 10; seconds++) {
-        if (!existsSync(resolve(modelsDir, `${prefix}_countdown_${seconds}_${tileName(tile)}.json`))) continue;
+        if (!existsSync(resolve(BLOCK_MODELS_DIR, `${prefix}_countdown_${seconds}_${tileName(tile)}.json`))) continue;
         multipart.push({ when: { ...when, fuse: String(seconds) }, apply: apply(`${prefix}_countdown_${seconds}_${tileName(tile)}`) });
       }
     }
   }
-  writeFileSync(resolve(blockstatesDir, `${prefix}.json`), `${JSON.stringify({ multipart }, null, 2)}\n`);
+  writeFileSync(resolve(BLOCKSTATES_DIR, `${prefix}.json`), `${JSON.stringify({ multipart }, null, 2)}\n`);
 
   const elementCount = [...baseElements.values()].reduce((sum, elements) => sum + elements.length, 0);
   console.log(`${prefix}: ${include.length} cubes as ${elementCount} elements across ${allTiles.length} block models, `
@@ -443,10 +457,12 @@ const blockTexture = prefix => key => `atomicbombs:block/${key.startsWith(prefix
  */
 function writeBlockModel(name, pieces, { location, particle, display = null }) {
   const elements = pieces.map(piece => toElement(piece, { right: false, upper: false, segment: 0 }));
-  const keys = [...new Set(elements.flatMap(element => Object.values(element.faces).map(face => face.texture.slice(1))))];
+  const keys = [...keysOf(elements)];
   for (const key of [particle, ...keys]) {
     const file = location(key).replace("atomicbombs:block/", "");
-    if (!existsSync(resolve(texturesDir, `${file}.png`))) warnings.push(`texture ${file}.png referenced by ${name} does not exist`);
+    if (!existsSync(resolve(BLOCK_TEXTURES_DIR, `${file}.png`))) {
+      warnings.push(`texture ${file}.png referenced by ${name} does not exist`);
+    }
   }
   const model = {
     parent: "minecraft:block/block",
@@ -455,7 +471,7 @@ function writeBlockModel(name, pieces, { location, particle, display = null }) {
     ...(display ? { display } : {}),
     elements,
   };
-  writeFileSync(resolve(modelsDir, `${name}.json`), `${JSON.stringify(model, null, 2)}\n`);
+  writeFileSync(resolve(BLOCK_MODELS_DIR, `${name}.json`), `${JSON.stringify(model, null, 2)}\n`);
   return elements.length;
 }
 
@@ -464,7 +480,7 @@ function writeBlockModel(name, pieces, { location, particle, display = null }) {
 // one block, in block space, its nose toward -z. Each mode gets two models: on its cradle (the placed block; the
 // "cradle" group) and bare (the live seeker, bouncing or burrowing). The burrower's drill takes the place of the
 // "tip" group, on the tip's axis and reaching forward from its back.
-const SEEKER_SOURCE = resolve(MOD_ROOT, "tools/seeker.bbmodel");
+const SEEKER_SOURCE = resolve(TOOLS_DIR, "seeker.bbmodel");
 const SEEKER_PARTICLE = "seeker_body";
 // The drill's tapering stages, back to front: half their width and their length, in px.
 const DRILL_STAGES = [[1.35, 1.5], [1.0, 1.1], [0.65, 1.0], [0.3, 0.9]];
@@ -505,7 +521,7 @@ const SEEKER_MODES = {
 function exportSeeker() {
   const location = blockTexture("seeker_");
   const modelName = (cradle, mode) => `nuke_seeker${cradle ? "" : "_bare"}${SEEKER_MODES[mode].suffix}`;
-  const seeker = loadModel(SEEKER_SOURCE);
+  const seeker = loadModel(SEEKER_SOURCE).cubes;
   for (const cradle of [true, false]) {
     for (const [mode, { drop, add }] of Object.entries(SEEKER_MODES)) {
       const body = seeker.filter(cube => (cradle || cube.group !== "cradle") && !drop.includes(cube.group));
@@ -525,7 +541,7 @@ function exportSeeker() {
       }
     }
   }
-  writeFileSync(resolve(blockstatesDir, "nuke_seeker.json"), `${JSON.stringify({ variants }, null, 2)}\n`);
+  writeFileSync(resolve(BLOCKSTATES_DIR, "nuke_seeker.json"), `${JSON.stringify({ variants }, null, 2)}\n`);
   const count = 2 * Object.keys(SEEKER_MODES).length;
   console.log(`nuke_seeker: ${seeker.length} cubes, ${count} models (cradle / bare for each mode).`);
 }
@@ -537,15 +553,15 @@ exportSeeker();
 // Its model space is true size, facing north: block (column c, layer l, segment s) of the 8x8x9 multiblock is
 // x 16c..16c+16, y 16l..16l+16, z 112-16s..128-16s, the anchor being the back left block at the foot, and the
 // device stands on a vertical axis at x 64, z 64. Block models may only reach -16..32 px, so it is written shrunk
-// by SUNDIAL_SHRINK and SundialRenderer scales it back up: true = model / SUNDIAL_SHRINK + SUNDIAL_OFFSET. Keep
-// both in step with SundialModels.
+// by SUNDIAL_SHRINK and SundialModels scales it back up: true = model / SUNDIAL_SHRINK + SUNDIAL_OFFSET. Keep
+// both in step with its SHRINK and OFFSET_Y.
 //
 // Top-level groups: "ring_upper" and "ring_lower" are the rings that turn round the sphere when it is armed. Each
 // is written as a model of its own, centred on the model block (on the axis, at the ring's middle height), with a
 // "_lit" overlay of just its lamps, lit, drawn over it fullbright while they blink. The sphere, crown, hatch,
 // detonator and placards are the hull, written apart as sundial_hull since Gnomon bursts it first; everything else
 // is the device.
-const SUNDIAL_SOURCE = resolve(MOD_ROOT, "tools/sundial.bbmodel");
+const SUNDIAL_SOURCE = resolve(TOOLS_DIR, "sundial.bbmodel");
 const SUNDIAL_SHRINK = 0.25;
 const SUNDIAL_OFFSET = [0, 16, 0];
 const SUNDIAL_AXIS = [64, 64];
@@ -604,45 +620,6 @@ function digitOver(screen, [u0, u1], texture) {
   };
 }
 
-/** The cubes of a Blockbench model, each with its top-level group and its faces' texture keys. */
-function loadModel(path) {
-  const model = JSON.parse(readFileSync(path, "utf8"));
-  const keys = new Map();
-  model.textures.forEach((texture, index) => {
-    const key = texture.name.replace(/\.png$/, "").replace(/^nuke_/, "");
-    keys.set(texture.uuid, key);
-    keys.set(String(index), key);
-  });
-  const names = new Map((model.groups ?? []).map(group => [group.uuid, group.name]));
-  const topGroup = new Map();
-  (function walkModel(nodes, top) {
-    for (const node of nodes) {
-      if (typeof node === "string") topGroup.set(node, top);
-      else walkModel(node.children ?? [], top ?? node.name ?? names.get(node.uuid));
-    }
-  })(model.outliner ?? [], undefined);
-  return model.elements.filter(element => element.type === "cube" && element.export !== false).map(element => {
-    const rotation = element.rotation ?? [0, 0, 0];
-    const axes = ["x", "y", "z"].filter((_, index) => Math.abs(rotation[index]) > 1e-6);
-    if (axes.length > 1) throw new Error(`cube "${element.name}" rotates about more than one axis`);
-    const faces = {};
-    for (const direction of DIRECTIONS) {
-      const face = element.faces?.[direction];
-      if (!face || face.texture === false || face.texture === null || face.texture === undefined) continue;
-      faces[direction] = { uv: [...face.uv], texture: keys.get(String(face.texture)), rotation: face.rotation ?? 0 };
-    }
-    return {
-      name: element.name,
-      group: topGroup.get(element.uuid),
-      from: [...element.from],
-      to: [...element.to],
-      rot: axes.length ? { axis: axes[0], angle: rotation[AXIS_INDEX[axes[0]]], origin: [...element.origin] } : null,
-      faces,
-      shade: element.shade !== false,
-    };
-  });
-}
-
 function exportSundial() {
   const location = blockTexture("sundial_");
   const transform = (cube, map) => ({
@@ -654,7 +631,7 @@ function exportSundial() {
   const write = (name, pieces, display = null) =>
     writeBlockModel(name, pieces, { location, particle: SUNDIAL_PARTICLE, display });
 
-  const all = loadModel(SUNDIAL_SOURCE);
+  const all = loadModel(SUNDIAL_SOURCE).cubes;
   const bomb = all.filter(cube => !SUNDIAL_RINGS.includes(cube.group) && !SUNDIAL_HULL.includes(cube.group));
   const hull = all.filter(cube => SUNDIAL_HULL.includes(cube.group));
   const shrink = cube => transform(cube, point =>
@@ -699,9 +676,9 @@ function exportSundial() {
   });
 
   // Every block of the multiblock is invisible (SundialRenderer draws the bomb); this model only gives it particles.
-  writeFileSync(resolve(modelsDir, "sundial_particle.json"),
+  writeFileSync(resolve(BLOCK_MODELS_DIR, "sundial_particle.json"),
     `${JSON.stringify({ textures: { particle: location(SUNDIAL_PARTICLE) } }, null, 2)}\n`);
-  writeFileSync(resolve(blockstatesDir, "sundial.json"),
+  writeFileSync(resolve(BLOCKSTATES_DIR, "sundial.json"),
     `${JSON.stringify({ variants: { "": { model: "atomicbombs:block/sundial_particle" } } }, null, 2)}\n`);
   console.log(`sundial: ${bomb.length + hull.length} cubes as ${count} elements, the hull apart, ${SUNDIAL_RINGS.length} rings, `
     + "inventory and particle models.");

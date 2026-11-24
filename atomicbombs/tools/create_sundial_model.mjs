@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
-import { MOD_ROOT, SLAB_ANGLES, boxFaces, cube, embedTextures, refuseToOverwrite, round, writeBbmodel } from "./bbmodel.mjs";
+import { SLAB_ANGLES, boxFaces, cube, embedTextures, refuseToOverwrite, round, writeBbmodel } from "./bbmodel.mjs";
+import { TOOLS_DIR } from "./paths.mjs";
 
 // Run once from anywhere: node atomicbombs/tools/create_sundial_model.mjs [--force]
 //
@@ -22,7 +23,7 @@ import { MOD_ROOT, SLAB_ANGLES, boxFaces, cube, embedTextures, refuseToOverwrite
 // Model space is true size in px, facing north: block (column c, layer l, segment s) of the 8x8x9 multiblock is
 // x 16c..16c+16, y 16l..16l+16, z 112-16s..128-16s, the anchor being the back left block at the foot. The axis is
 // vertical at x 64, z 64. The groups "ring_upper" and "ring_lower" are exported as models of their own.
-const target = resolve(MOD_ROOT, "tools/sundial.bbmodel");
+const target = resolve(TOOLS_DIR, "sundial.bbmodel");
 refuseToOverwrite(target);
 
 const AX = 64;
@@ -68,17 +69,6 @@ function slice(name, radius, y0, y1, texture, { top = null, bottom = null } = {}
         angle ? { rotation: [0, angle, 0], origin: [AX, 0, AZ] } : { origin: [AX, 0, AZ] }));
     }
   });
-  return cubes;
-}
-
-/** A 16-sided prism, cut into slices of at most 16 px so textures tile; capped at the ends asked for. */
-function prism(name, radius, y0, y1, texture, { top = null, bottom = null } = {}) {
-  const cubes = [];
-  for (let y = y0; y < y1; y += 16) {
-    const end = Math.min(y1, y + 16);
-    cubes.push(...slice(`${name}_${y}`, radius, y, end, texture,
-      { top: end === y1 ? top : null, bottom: y === y0 ? bottom : null }));
-  }
   return cubes;
 }
 

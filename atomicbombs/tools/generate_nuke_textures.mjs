@@ -1,23 +1,19 @@
-import { fileURLToPath } from "node:url";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { deflateSync } from "node:zlib";
-
-// Paths are relative to the mod's folder (the one holding src/ and tools/), wherever this is run from.
-const MOD_ROOT = fileURLToPath(new URL("..", import.meta.url));
+import { BLACK, YELLOW } from "./palette.mjs";
+import { BLOCK_TEXTURES_DIR, TEXTURES_DIR, VANILLA_TEXTURES_DIR } from "./paths.mjs";
+import { encodePngRows } from "./png.mjs";
+import { seededRandom } from "./synth.mjs";
 
 // Run from anywhere: node atomicbombs/tools/generate_nuke_textures.mjs
-// Writes the 16x16 textures used by tools/fat_man.bbmodel. Colours follow the real Fat Man casing: mustard
-// yellow paint with black sealant along the casing seams, dark steel fittings and a black trefoil decal.
-const blockOutput = resolve(MOD_ROOT, "src/main/resources/assets/atomicbombs/textures/block");
-const guiOutput = resolve(MOD_ROOT, "src/main/resources/assets/atomicbombs/textures/gui");
-mkdirSync(blockOutput, { recursive: true });
-mkdirSync(guiOutput, { recursive: true });
+// Writes the mod's generated textures: the 16x16 block textures of the Fat Man (after the real casing: mustard yellow
+// paint with black sealant along the casing seams, dark steel fittings and a black trefoil decal) and its creative
+// skin, of the Fat Man Seeker and of Sundial; the creative control panel's GUI art, the radiation effect icon and the
+// Plutonium Core's item sprite; Sundial's hull shards and lit countdown digits; the glows every blast's far-off cloud
+// is drawn with, the soot sky after Sundial, and the frost overlay that replaces the game's own.
 
 const SIZE = 16;
-const YELLOW = [0xc8, 0xa2, 0x35];
 const YELLOW_DARK = [0xb3, 0x8f, 0x2c];
-const BLACK = [0x18, 0x17, 0x14];
 // The creative variant borrows the look Create (and Create Propulsion's creative thruster) use for creative-only
 // blocks: 8 px tiles of concentric square frames, dark purple outside, a magenta ring, dark purple heart.
 // Colours sampled from createpropulsion's creative_thruster.png.
@@ -43,63 +39,25 @@ const LED_DIM = [0x3a, 0x15, 0x14];
 
 // Deterministic noise so regenerating the textures is reproducible. Each texture reseeds from its own name,
 // so adding or removing a texture never changes the pixels of the others.
-let seed = 0x4661744d;
-function reseed(name) {
-  seed = 0x4661744d;
+const BASE_SEED = 0x4661744d;
+let random = seededRandom(BASE_SEED);
+/** The seed a texture's noise starts from: its name folded into the base seed. */
+function seedFor(name) {
+  let seed = BASE_SEED;
   for (const char of name) seed = Math.imul(seed ^ char.charCodeAt(0), 0x01000193) | 0;
-}
-function random() {
-  seed = (seed + 0x6d2b79f5) | 0;
-  let value = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-  value = (value + Math.imul(value ^ (value >>> 7), 61 | value)) ^ value;
-  return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+  return seed;
 }
 
-const crcTable = Array.from({ length: 256 }, (_, n) => {
-  let c = n;
-  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-  return c >>> 0;
-});
-function crc32(buffer) {
-  let crc = 0xffffffff;
-  for (const byte of buffer) crc = crcTable[(crc ^ byte) & 0xff] ^ (crc >>> 8);
-  return (crc ^ 0xffffffff) >>> 0;
-}
-function chunk(type, data) {
-  const length = Buffer.alloc(4);
-  length.writeUInt32BE(data.length);
-  const typeAndData = Buffer.concat([Buffer.from(type, "ascii"), data]);
-  const crc = Buffer.alloc(4);
-  crc.writeUInt32BE(crc32(typeAndData));
-  return Buffer.concat([length, typeAndData, crc]);
-}
-function encodePng(pixels) {
-  const height = pixels.length;
-  const width = pixels[0].length;
-  const header = Buffer.alloc(13);
-  header.writeUInt32BE(width, 0);
-  header.writeUInt32BE(height, 4);
-  header[8] = 8; // bit depth
-  header[9] = 6; // RGBA
-  const raw = Buffer.alloc((width * 4 + 1) * height);
-  for (let y = 0; y < height; y++) {
-    raw[y * (width * 4 + 1)] = 0; // filter: none
-    for (let x = 0; x < width; x++) {
-      const [r, g, b, a = 255] = pixels[y][x];
-      raw.set([r, g, b, a], y * (width * 4 + 1) + 1 + x * 4);
-    }
-  }
-  return Buffer.concat([
-    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    chunk("IHDR", header),
-    chunk("IDAT", deflateSync(raw, { level: 9 })),
-    chunk("IEND", Buffer.alloc(0)),
-  ]);
-}
-
-const clamp = value => Math.max(0, Math.min(255, Math.round(value)));
-const shade = (color, amount) => color.map(channel => clamp(channel + amount));
-const mix = (a, b, t) => a.map((channel, i) => clamp(channel + (b[i] - channel) * t));
+/** A colour channel rounded and held to 0..255. */
+const toByte = value => Math.max(0, Math.min(255, Math.round(value)));
+/** A colour lightened (or, given a negative amount, darkened) by `amount` per channel. */
+const shade = (color, amount) => color.map(channel => toByte(channel + amount));
+/** The colour `t` of the way from `a` to `b`, channels rounded to bytes. */
+const mix = (a, b, t) => a.map((channel, i) => toByte(channel + (b[i] - channel) * t));
+/** The smoothstep curve over 0..1: flat at both ends. */
+const smooth = t => t * t * (3 - 2 * t);
+/** Where `value` falls between `low` and `high`, eased by smooth and held to 0..1 outside them. */
+const smoothstep = (low, high, value) => smooth(Math.max(0, Math.min(1, (value - low) / (high - low))));
 
 /** Flat colour with gentle per-pixel noise so large surfaces do not look like plastic. */
 function noisy(color, spread, blotchColor = null, blotchChance = 0) {
@@ -188,12 +146,6 @@ function screenPanel() {
   return pixels;
 }
 
-/** Diagonal yellow/black stripes at an arbitrary size, for the GUI frame. */
-function hazardStrip(width, height) {
-  return Array.from({ length: height }, (_, y) => Array.from({ length: width }, (_, x) =>
-    shade(Math.floor(((x + y) % 8) / 4) === 0 ? YELLOW : BLACK, (random() - 0.5) * 6)));
-}
-
 const glyphs = {
   0: ["111", "101", "101", "101", "111"],
   1: ["010", "110", "010", "010", "111"],
@@ -263,9 +215,9 @@ function litDigit(digit) {
   return pixels;
 }
 
-/** Diagonal hazard stripes for the cradle. */
-function hazard(light = YELLOW, dark = BLACK) {
-  return Array.from({ length: SIZE }, (_, y) => Array.from({ length: SIZE }, (_, x) =>
+/** Diagonal hazard stripes 4 px wide, yellow and black unless told otherwise: the cradle's, and the GUI frame's. */
+function hazard({ light = YELLOW, dark = BLACK, width = SIZE, height = SIZE } = {}) {
+  return Array.from({ length: height }, (_, y) => Array.from({ length: width }, (_, x) =>
     shade(Math.floor(((x + y) % 8) / 4) === 0 ? light : dark, (random() - 0.5) * 6)));
 }
 
@@ -341,12 +293,11 @@ function plutoniumCore() {
 // --- Sundial ------------------------------------------------------------------------------------------------
 // A test device, not a weapon anyone painted for show: weathered, riveted steel plate, safety-yellow paint worn
 // through to the steel, hazard stripes, stencilled trefoil placards, and steel rings with amber warning lamps.
-/** Smooth value noise in 0..1 over a grid of the given cell size, from the current seed. */
-function valueNoise(width, height, cell) {
-  const columns = Math.ceil(width / cell) + 2;
-  const rows = Math.ceil(height / cell) + 2;
-  const grid = Array.from({ length: rows }, () => Array.from({ length: columns }, () => random()));
-  const smooth = t => t * t * (3 - 2 * t);
+/**
+ * Smooth noise at pixel (x, y) from random values on the corners of `cell` px cells, `corner(column, row)` giving
+ * each: eased between the four round the pixel.
+ */
+function latticeNoise(cell, corner) {
   return (x, y) => {
     const gx = x / cell;
     const gy = y / cell;
@@ -354,15 +305,23 @@ function valueNoise(width, height, cell) {
     const y0 = Math.floor(gy);
     const tx = smooth(gx - x0);
     const ty = smooth(gy - y0);
-    const top = grid[y0][x0] + (grid[y0][x0 + 1] - grid[y0][x0]) * tx;
-    const bottom = grid[y0 + 1][x0] + (grid[y0 + 1][x0 + 1] - grid[y0 + 1][x0]) * tx;
+    const top = corner(x0, y0) + (corner(x0 + 1, y0) - corner(x0, y0)) * tx;
+    const bottom = corner(x0, y0 + 1) + (corner(x0 + 1, y0 + 1) - corner(x0, y0 + 1)) * tx;
     return top + (bottom - top) * ty;
   };
 }
 
+/** Smooth value noise in 0..1 over a grid of the given cell size, from the current seed. */
+function valueNoise(width, height, cell) {
+  const columns = Math.ceil(width / cell) + 2;
+  const rows = Math.ceil(height / cell) + 2;
+  const grid = Array.from({ length: rows }, () => Array.from({ length: columns }, () => random()));
+  return latticeNoise(cell, (column, row) => grid[row][column]);
+}
+
 /** A glow as grey levels: brightness in the colour, the same in alpha; black is clear. */
 const glow = value => {
-  const level = clamp(255 * Math.max(0, Math.min(1, value)));
+  const level = toByte(255 * Math.max(0, Math.min(1, value)));
   return [level, level, level, level];
 };
 
@@ -449,7 +408,8 @@ function yellowPaint() {
 
 /** Hazard stripes, the paint worn through to bare steel in places. */
 function wornHazard() {
-  return hazard(WORN_YELLOW, BAND).map(row => row.map(pixel => (random() < 0.08 ? shade(PLATE, (random() - 0.5) * 10) : pixel)));
+  return hazard({ light: WORN_YELLOW, dark: BAND })
+    .map(row => row.map(pixel => (random() < 0.08 ? shade(PLATE, (random() - 0.5) * 10) : pixel)));
 }
 
 /** A bolted steel placard with a symbol stencilled on in faded paint, a few pixels of it flaked off. */
@@ -521,47 +481,30 @@ const textures = {
   creative_nuke_body: () => creativeTiles(),
   creative_nuke_body_seam: () => withStripe(creativeTiles(), 7, 8, INK),
   creative_nuke_body_seam_h: () => withRow(creativeTiles(), 7, 8, INK),
-  creative_nuke_hazard: () => hazard(MAGENTA, PURPLE_DEEP),
+  creative_nuke_hazard: () => hazard({ light: MAGENTA, dark: PURPLE_DEEP }),
   // Toxic green on the dark purple, matching the control panel's trefoil, so it reads from a distance.
   creative_nuke_trefoil: () => trefoil(SIZE, noisy(PURPLE_DEEP, 4), TOXIC),
   // Control panel screen dressing.
   "gui/trefoil": () => trefoil(64, null, TOXIC),
-  "gui/hazard": () => hazardStrip(16, 8),
+  "gui/hazard": () => hazard({ width: 16, height: 8 }),
   // Status effect icon (18x18, transparent background).
   "mob_effect/radiation": () => trefoil(18, null, TOXIC),
   // Item sprite for the bombs' crafting part (16x16, transparent background).
   "item/plutonium_core": () => plutoniumCore(),
 };
-// Sundial's plume as seen from far away, drawn into the sky on 26.x (SkyRendererMixin). Both are glows: the sky
-// pipeline adds them onto the sky, so black is clear and the code tints them by age (white-hot, then orange, then
-// a dull red). The plume sprite is square: its quad is as wide as it is tall.
+// Every blast's fireball and mushroom cloud as seen from far away (SkyPlumeClient), drawn into the sky by each
+// version's sky mixin; the fireball is also the after-image the flash burns into the eye (BlastEffectsClient). Both
+// are glows: the sky pipeline adds them onto the sky, so black is clear and the code tints them by age (white-hot,
+// then orange, then a dull red). The plume sprite is square: its quad is as wide as it is tall.
 textures["environment/celestial/sundial_fireball"] = () => skyFireball(64);
 textures["environment/celestial/sundial_plume"] = () => skyPlume(128, 128);
-
-const smoothstep = (low, high, value) => {
-  const t = Math.max(0, Math.min(1, (value - low) / (high - low)));
-  return t * t * (3 - 2 * t);
-};
 
 /** Smooth value noise in 0..1 that tiles: it repeats every size pixels both ways. The cell must divide the size. */
 function tileableNoise(size, cell) {
   const cells = size / cell;
   const grid = Array.from({ length: cells }, () => Array.from({ length: cells }, () => random()));
-  const wrap = i => ((i % cells) + cells) % cells;
-  const smooth = t => t * t * (3 - 2 * t);
-  return (x, y) => {
-    const gx = x / cell;
-    const gy = y / cell;
-    const x0 = Math.floor(gx);
-    const y0 = Math.floor(gy);
-    const tx = smooth(gx - x0);
-    const ty = smooth(gy - y0);
-    const row = grid[wrap(y0)];
-    const next = grid[wrap(y0 + 1)];
-    const top = row[wrap(x0)] + (row[wrap(x0 + 1)] - row[wrap(x0)]) * tx;
-    const bottom = next[wrap(x0)] + (next[wrap(x0 + 1)] - next[wrap(x0)]) * tx;
-    return top + (bottom - top) * ty;
-  };
+  const wrap = index => ((index % cells) + cells) % cells;
+  return latticeNoise(cell, (column, row) => grid[wrap(row)][wrap(column)]);
 }
 
 /** Octaves of tiling noise, coarse to fine, each half as strong as the one before: fractal detail in 0..1. */
@@ -599,7 +542,7 @@ function sootClouds(size) {
   const low = sorted[Math.floor(sorted.length * 0.04)];
   const high = sorted[Math.floor(sorted.length * 0.97)];
   return density.map(row => row.map(value => {
-    const level = clamp(255 * smoothstep(low, high, value));
+    const level = toByte(255 * smoothstep(low, high, value));
     return [level, level, level, 255];
   }));
 }
@@ -613,7 +556,7 @@ function sootSun(size) {
     const distance = Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2) / (size / 2);
     const core = 1 - smoothstep(0.1, 0.32, distance);
     const halo = 0.4 * Math.pow(Math.max(0, 1 - distance), 2.2);
-    const level = clamp(255 * Math.min(1, core + halo));
+    const level = toByte(255 * Math.min(1, core + halo));
     return [level, level, level, 255];
   }));
 }
@@ -647,7 +590,7 @@ function frost(size) {
     const haze = 0.06 * mist(x, y);
     const sparkle = random() < 0.003 * reach ? 0.2 : 0;
     const alpha = Math.min(0.32, (0.45 * vein + haze) * Math.pow(reach, 1.6) + sparkle);
-    return [clamp(222 + 33 * vein), clamp(240 + 15 * vein), 255, clamp(255 * alpha)];
+    return [toByte(222 + 33 * vein), toByte(240 + 15 * vein), 255, toByte(255 * alpha)];
   }));
 }
 // Vanilla's texture is 256 by 256 and is drawn stretched over the whole view.
@@ -692,15 +635,13 @@ for (let shard = 0; shard < 4; shard++) {
   textures[`particle/hull_shard_${shard}`] = () => hullShard();
 }
 
-const texturesRoot = resolve(MOD_ROOT, "src/main/resources/assets/atomicbombs/textures");
-const vanillaTexturesRoot = resolve(MOD_ROOT, "src/main/resources/assets/minecraft/textures");
 for (const [name, generate] of Object.entries(textures)) {
-  reseed(name);
+  random = seededRandom(seedFor(name));
   // Names with a folder ("gui/trefoil") land in that textures subfolder; bare names are block textures; a
   // "minecraft:" prefix overrides one of the game's own textures.
-  const target = name.startsWith("minecraft:") ? resolve(vanillaTexturesRoot, `${name.slice("minecraft:".length)}.png`)
-    : name.includes("/") ? resolve(texturesRoot, `${name}.png`) : resolve(blockOutput, `${name}.png`);
+  const target = name.startsWith("minecraft:") ? resolve(VANILLA_TEXTURES_DIR, `${name.slice("minecraft:".length)}.png`)
+    : name.includes("/") ? resolve(TEXTURES_DIR, `${name}.png`) : resolve(BLOCK_TEXTURES_DIR, `${name}.png`);
   mkdirSync(resolve(target, ".."), { recursive: true });
-  writeFileSync(target, encodePng(generate()));
+  writeFileSync(target, encodePngRows(generate()));
 }
-console.log(`Wrote ${Object.keys(textures).length} textures to ${blockOutput} and ${guiOutput}`);
+console.log(`Wrote ${Object.keys(textures).length} textures under ${TEXTURES_DIR} and ${VANILLA_TEXTURES_DIR}`);

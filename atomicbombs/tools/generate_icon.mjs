@@ -1,10 +1,8 @@
-import { fileURLToPath } from "node:url";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { deflateSync } from "node:zlib";
-
-// Paths are relative to the mod's folder (the one holding src/ and tools/), wherever this is run from.
-const MOD_ROOT = fileURLToPath(new URL("..", import.meta.url));
+import { BLACK, YELLOW } from "./palette.mjs";
+import { ASSETS_DIR, MOD_ROOT } from "./paths.mjs";
+import { encodePng } from "./png.mjs";
 
 // Run from anywhere: node atomicbombs/tools/generate_icon.mjs
 // Draws the mod's icon as 64x64 pixel art: the trefoil from the mod's own signs, black on a yellow badge, in front of
@@ -12,52 +10,17 @@ const MOD_ROOT = fileURLToPath(new URL("..", import.meta.url));
 // (docs/icon.png) and 2x as the logo the mod lists show (assets/atomicbombs/icon.png).
 const outputs = [
   { path: resolve(MOD_ROOT, "../docs/icon.png"), scale: 8 },
-  { path: resolve(MOD_ROOT, "src/main/resources/assets/atomicbombs/icon.png"), scale: 2 },
+  { path: resolve(ASSETS_DIR, "icon.png"), scale: 2 },
 ];
 const SIZE = 64;
-
-const crcTable = Array.from({ length: 256 }, (_, n) => {
-  let c = n;
-  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-  return c >>> 0;
-});
-function crc32(buffer) {
-  let crc = 0xffffffff;
-  for (const byte of buffer) crc = crcTable[(crc ^ byte) & 0xff] ^ (crc >>> 8);
-  return (crc ^ 0xffffffff) >>> 0;
-}
-function chunk(type, data) {
-  const length = Buffer.alloc(4);
-  length.writeUInt32BE(data.length);
-  const typeAndData = Buffer.concat([Buffer.from(type, "ascii"), data]);
-  const crc = Buffer.alloc(4);
-  crc.writeUInt32BE(crc32(typeAndData));
-  return Buffer.concat([length, typeAndData, crc]);
-}
-function encodePng(image) {
-  const header = Buffer.alloc(13);
-  header.writeUInt32BE(image.w, 0);
-  header.writeUInt32BE(image.h, 4);
-  header[8] = 8;
-  header[9] = 6;
-  const stride = image.w * 4;
-  const raw = Buffer.alloc((stride + 1) * image.h);
-  for (let y = 0; y < image.h; y++) {
-    Buffer.from(image.px.buffer, image.px.byteOffset + y * stride, stride).copy(raw, y * (stride + 1) + 1);
-  }
-  return Buffer.concat([
-    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    chunk("IHDR", header),
-    chunk("IDAT", deflateSync(raw, { level: 9 })),
-    chunk("IEND", Buffer.alloc(0)),
-  ]);
-}
 
 // ---------- drawing ----------
 const canvas = (w = SIZE, h = SIZE) => ({ w, h, px: new Uint8Array(w * h * 4) });
 const hex = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
+/** The colour `t` of the way from `a` to `b`, channels rounded. */
 const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
-const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
+/** A value held to 0..1. */
+const clamp01 = value => Math.max(0, Math.min(1, value));
 function put(image, x, y, colour, alpha = 255) {
   x = Math.floor(x);
   y = Math.floor(y);
@@ -95,18 +58,18 @@ function noise(x, y, seed = 0) {
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
-const rampAt = (colours, t) => colours[Math.round(clamp(t) * (colours.length - 1))];
+const rampAt = (colours, t) => colours[Math.round(clamp01(t) * (colours.length - 1))];
 const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]].map((row) => row.map((v) => (v + 0.5) / 16));
 // Banded, dithered gradient: stops are [position 0..1, colour]; position(x, y) picks where a pixel falls.
 function gradient(image, stops, position, steps) {
   for (let y = 0; y < image.h; y++)
     for (let x = 0; x < image.w; x++) {
-      const p = clamp(position(x, y));
+      const p = clamp01(position(x, y));
       let s = 0;
       while (s < stops.length - 2 && p > stops[s + 1][0]) s++;
       const [p0, c0] = stops[s];
       const [p1, c1] = stops[s + 1];
-      const t = clamp((p - p0) / (p1 - p0 || 1));
+      const t = clamp01((p - p0) / (p1 - p0 || 1));
       put(image, x, y, mix(c0, c1, Math.min(1, Math.floor(t * steps + BAYER[y & 3][x & 3]) / steps)));
     }
 }
@@ -123,12 +86,12 @@ const LIGHT = (() => {
   return v.map((c) => c / length);
 })();
 
-// The mod's own colours (generate_nuke_textures.mjs) where it has them.
-const YELLOW = ["#5e4813", "#8a6c1f", "#a8862a", "#c8a235", "#d9b445", "#ecd06a"].map(hex);
-const INK = hex("#181714");
-const STEEL_DARK = hex("#1e2124");
-const GREY = ["#2e2a33", "#4a4550", "#6b6670", "#8f8a90", "#b4afb0", "#d6d1cc", "#efebe3"].map(hex);
-const FIRE = ["#4a120c", "#8f2412", "#cf4317", "#ef7326", "#ffaa40", "#ffd978", "#fff3c2"].map(hex);
+// Ramps run dark to light. The badge is painted in the mod's own casing yellow and decal black (palette.mjs).
+const YELLOW_RAMP = [...["#5e4813", "#8a6c1f", "#a8862a"].map(hex), YELLOW, ...["#d9b445", "#ecd06a"].map(hex)];
+// The odd steel-grey fleck in the trefoil's black, so it reads as paint on metal.
+const TREFOIL_FLECK = hex("#1e2124");
+const GREY_RAMP = ["#2e2a33", "#4a4550", "#6b6670", "#8f8a90", "#b4afb0", "#d6d1cc", "#efebe3"].map(hex);
+const FIRE_RAMP = ["#4a120c", "#8f2412", "#cf4317", "#ef7326", "#ffaa40", "#ffd978", "#fff3c2"].map(hex);
 const OUTLINE = hex("#0f0c14");
 
 // ---------- the scene behind the badge ----------
@@ -149,7 +112,7 @@ function burningTreeline(image, top, centreX) {
     // Trees on the ridge, the ones near the blast alight.
     if (noise(block, 1, 23) > 0.45) {
       for (let y = h - 3; y < h; y++) put(image, x, y, noise(x, y, 24) > 0.5 ? hex("#1f4a1c") : hex("#2a5f25"));
-      if (Math.abs(x - centreX) < 22 && noise(x, h, 25) > 0.6) put(image, x, h - 3 - (noise(x, h, 26) > 0.5 ? 1 : 0), FIRE[noise(x, h, 27) > 0.5 ? 4 : 5]);
+      if (Math.abs(x - centreX) < 22 && noise(x, h, 25) > 0.6) put(image, x, h - 3 - (noise(x, h, 26) > 0.5 ? 1 : 0), FIRE_RAMP[noise(x, h, 27) > 0.5 ? 4 : 5]);
     }
   }
 }
@@ -163,7 +126,7 @@ function puffs(layer, list) {
         const nx = dx / p.r, ny = dy / p.r, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
         let t = 0.12 + 0.82 * Math.max(0, nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]) + (noise(x, y, n) - 0.5) * 0.12;
         if (d > p.r - 1.1) t += dx + dy < 0 ? 0.18 : -0.22; // light rim upper left, shadow lower right
-        put(layer, x, y, mix(rampAt(GREY, t * p.dim), rampAt(FIRE, t), p.fire));
+        put(layer, x, y, mix(rampAt(GREY_RAMP, t * p.dim), rampAt(FIRE_RAMP, t), p.fire));
       }
   });
 }
@@ -197,9 +160,9 @@ function badge(centreX, centreY, r) {
       const dx = x + 0.5 - centreX, dy = y + 0.5 - centreY, d = Math.hypot(dx, dy);
       if (d > r) continue;
       const lit = 0.55 - (dx / r) * 0.22 - (dy / r) * 0.3 + (noise(x, y, 31) - 0.5) * 0.14;
-      if (d > r - 1.6) put(layer, x, y, INK);
-      else if (trefoil(dx, dy, r * 0.82)) put(layer, x, y, noise(x, y, 32) > 0.85 ? STEEL_DARK : INK);
-      else put(layer, x, y, rampAt(YELLOW, lit + 0.1));
+      if (d > r - 1.6) put(layer, x, y, BLACK);
+      else if (trefoil(dx, dy, r * 0.82)) put(layer, x, y, noise(x, y, 32) > 0.85 ? TREFOIL_FLECK : BLACK);
+      else put(layer, x, y, rampAt(YELLOW_RAMP, lit + 0.1));
     }
   return outline(layer, OUTLINE);
 }
@@ -229,6 +192,7 @@ function upscale(image, k) {
 const image = icon();
 for (const { path, scale } of outputs) {
   mkdirSync(resolve(path, ".."), { recursive: true });
-  writeFileSync(path, encodePng(upscale(image, scale)));
+  const scaled = upscale(image, scale);
+  writeFileSync(path, encodePng(scaled.w, scaled.h, scaled.px));
   console.log(`wrote ${path} (${SIZE * scale}x${SIZE * scale})`);
 }
