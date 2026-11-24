@@ -9,9 +9,9 @@ stonecutter active "1.21.1-neoforge"
 stonecutter parameters {
     // `//? if fabric` and `//? if neoforge` in the sources, from the loader half of the node's name.
     constants.match(current.project.substringAfterLast('-'), "fabric", "neoforge")
-    // `//? if supplementaries` around the code that needs that mod, on the versions it has a release for. The build
-    // scripts make the same check to pick its dependencies and leave out its hooks.
-    constants["supplementaries"] = project.hasProperty("supplementaries_version") || project.hasProperty("supplementaries_modrinth_id")
+    // `//? if supplementaries` around the code that needs that mod, on the versions it has a release for: those whose
+    // gradle.properties set supplementaries=true. The build scripts read the same property for its dependencies.
+    constants["supplementaries"] = project.findProperty("supplementaries") == "true"
 
     // Plain renames, swapped in for the versions that have them; src/main and src/1.21.1 keep the names of the version
     // they are checked in for (vcsVersion in settings.gradle.kts), src/26.2 those of 26.2. Rules run over all of them

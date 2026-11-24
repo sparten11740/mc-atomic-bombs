@@ -15,9 +15,9 @@ fun repoProp(name: String) = rootProject.property(name).toString()
 val modId = treeProp("mod_id")
 val minecraft = prop("minecraft_version")
 val treeDir = parent!!.projectDir
-// Supplementaries is only compiled against on the versions it has a release for (the same check as the
+// Supplementaries is only compiled against on the versions it has a release for (the same property as the
 // `supplementaries` constant in stonecutter.gradle.kts).
-val withSupplementaries = hasProperty("supplementaries_modrinth_id")
+val withSupplementaries = findProperty("supplementaries") == "true"
 // The mixin configs this build ships: the one both loaders share (on versions that have one) and the loader's own.
 val mixinConfigs = listOf("$modId.mixins.json", "$modId-fabric.mixins.json").filter { config ->
     listOf("main", prop("version_sources")).any { treeDir.resolve("src/$it/resources/$config").exists() }
