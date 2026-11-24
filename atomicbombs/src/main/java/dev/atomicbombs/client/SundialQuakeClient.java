@@ -11,6 +11,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
  * one leaves the one already running alone.
  */
 public final class SundialQuakeClient {
+    /** The quake sounding now, or the last one, which the engine may have dropped. */
     private static SundialQuakeSound current;
 
     private SundialQuakeClient() {
@@ -26,7 +27,8 @@ public final class SundialQuakeClient {
         if (level == null) {
             return;
         }
-        if (current != null && !current.isStopped()) {
+        // Asked of the engine: one that dropped the sound (a level change) never marks it stopped.
+        if (current != null && minecraft.getSoundManager().isActive(current)) {
             if (current.intensity() > payload.intensity()) {
                 return;
             }

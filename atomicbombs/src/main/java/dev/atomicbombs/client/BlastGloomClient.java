@@ -2,15 +2,14 @@ package dev.atomicbombs.client;
 
 import dev.atomicbombs.network.BlastGloomPayload;
 import dev.atomicbombs.util.ClientClock;
+import dev.atomicbombs.util.ColorRamp;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
@@ -20,12 +19,19 @@ import org.joml.Vector3f;
  * (times yield), gone by 320; ramps in over five seconds and, once its duration is up, fades over twenty more.
  */
 public final class BlastGloomClient {
+    /** How far from the blast the gloom is at full strength, in blocks at yield 1. */
     private static final double FULL_RADIUS = 160.0;
+    /** How far from the blast the gloom has faded to nothing, in blocks at yield 1. */
     private static final double EDGE_RADIUS = 320.0;
+    /** How long the gloom takes to settle in. */
     private static final int RAMP_IN_TICKS = 100;
+    /** How long it takes to lift once its duration is up. */
     private static final int FADE_OUT_TICKS = 400;
+    /** The darkest it gets, short of black so the player can still find their way. */
     private static final float MAX_GLOOM = 0.7F;
+    /** The glooms still darkening or lifting. */
     private static final List<Gloom> ACTIVE = new ArrayList<>();
+    /** The gloom at the camera when last worked out. */
     private static float current;
 
     private BlastGloomClient() {
@@ -37,6 +43,7 @@ public final class BlastGloomClient {
         current = 0;
     }
 
+    /** A blast has darkened the sky: starts its gloom from now. */
     public static void receive(BlastGloomPayload payload) {
         ClientLevel level = ClientLevels.current();
         if (level == null) {
@@ -84,7 +91,7 @@ public final class BlastGloomClient {
      */
     public static void onClientTick() {
         Minecraft minecraft = Minecraft.getInstance();
-        ClientLevel level = minecraft.level;
+        ClientLevel level = ClientLevels.current();
         if (level == null || minecraft.player == null || minecraft.isPaused()) {
             return;
         }
@@ -96,13 +103,7 @@ public final class BlastGloomClient {
         if (rainingHere()) {
             return;
         }
-        int count = Math.round(gloom * 12);
-        for (int i = 0; i < count; i++) {
-            double x = camera.x + (level.getRandom().nextDouble() - 0.5) * 40;
-            double z = camera.z + (level.getRandom().nextDouble() - 0.5) * 40;
-            double y = camera.y + 4 + level.getRandom().nextDouble() * 16;
-            level.addParticle(ParticleTypes.ASH, x, y, z, 0, 0, 0);
-        }
+        ClientParticles.fallingAsh(level, camera, Math.round(gloom * 12), 40, 4, 16, false);
     }
 
     /**
@@ -125,18 +126,15 @@ public final class BlastGloomClient {
 
     /** Takes the fog colour (red, green and blue in x, y and z) and pulls it toward the overcast. */
     public static void onFogColor(Camera camera, Vector3f color) {
-        if (camera.getFluidInCamera() != FogType.NONE) {
-            return;
-        }
         float gloom = strength(camera.getPosition());
         if (gloom <= 0) {
             return;
         }
         // Pull the horizon toward a dark, slightly brown overcast.
-        float keep = 1.0F - 0.75F * gloom;
-        color.set(color.x() * keep + 0.16F * gloom, color.y() * keep + 0.13F * gloom, color.z() * keep + 0.11F * gloom);
+        ColorRamp.pull(color, 0.75F * gloom, 0.213F, 0.173F, 0.147F);
     }
 
+    /** One blast's gloom: where, how big a blast, the client time it began, and how long it lasts before lifting. */
     private record Gloom(Vec3 center, float yield, long started, int duration) {
     }
 }

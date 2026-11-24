@@ -3,12 +3,11 @@ package dev.atomicbombs.client;
 import dev.atomicbombs.detonation.NuclearWinter;
 import dev.atomicbombs.network.NuclearWinterPayload;
 import dev.atomicbombs.util.ClientClock;
+import dev.atomicbombs.util.ColorRamp;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.material.FogType;
@@ -26,6 +25,7 @@ public final class NuclearWinterClient {
     private static final float HAZE_FAR = 80.0F;
     /** Ash flakes spawned round the camera per tick at full strength. */
     private static final int ASH_PER_TICK = 10;
+    /** The length of a Minecraft day, by which the winter's days are counted. */
     private static final int DAY_TICKS = 24000;
     /** How long the day count stays on screen. */
     private static final int DAY_TEXT_TICKS = 100;
@@ -34,14 +34,17 @@ public final class NuclearWinterClient {
     private static final float GLOOM = 0.75F;
     //?}
 
+    /** The wind while it plays; replaced whenever the sound engine has dropped it. */
     private static WinterWindSound wind;
     /** Whole days the winter has lasted, as last shown; 0 for none. */
     private static int daysShown;
+    /** Client time the day count last came up. */
     private static long dayShownAt = Long.MIN_VALUE;
 
     private NuclearWinterClient() {
     }
 
+    /** The server's word on the winter in the player's level, kept where NuclearWinter can read it. */
     public static void receive(NuclearWinterPayload payload) {
         ClientLevel level = ClientLevels.current();
         if (level != null) {
@@ -49,6 +52,7 @@ public final class NuclearWinterClient {
         }
     }
 
+    /** 0..1: how far the winter has set in, in the client's level. */
     private static float strength() {
         ClientLevel level = ClientLevels.current();
         return level != null ? NuclearWinter.strength(level) : 0.0F;
@@ -65,6 +69,7 @@ public final class NuclearWinterClient {
         dayShownAt = Long.MIN_VALUE;
     }
 
+    /** Keeps the wind playing while the winter lasts, counts its days and drifts ash down round the camera. */
     public static void onClientTick() {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = ClientLevels.current();
@@ -72,7 +77,9 @@ public final class NuclearWinterClient {
             return;
         }
         float strength = strength();
-        if (strength > 0 && (wind == null || wind.isStopped())) {
+        // The sound engine drops every sound when the player changes level or the countdown's silence falls, without
+        // marking them stopped, so whether it is still playing is asked of the engine.
+        if (strength > 0 && (wind == null || !minecraft.getSoundManager().isActive(wind))) {
             wind = new WinterWindSound(level);
             minecraft.getSoundManager().play(wind);
         }
@@ -80,18 +87,8 @@ public final class NuclearWinterClient {
         if (minecraft.player.isUnderWater()) {
             return;
         }
-        int count = Math.round(strength * ASH_PER_TICK);
         Vec3 camera = minecraft.gameRenderer.getMainCamera().getPosition();
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        for (int i = 0; i < count; i++) {
-            double x = camera.x + (level.getRandom().nextDouble() - 0.5) * 48;
-            double z = camera.z + (level.getRandom().nextDouble() - 0.5) * 48;
-            double y = camera.y + 2 + level.getRandom().nextDouble() * 20;
-            // Ash falls from the sky: none under roofs or in caves.
-            if (level.canSeeSky(pos.set(x, y, z))) {
-                level.addParticle(level.getRandom().nextBoolean() ? ParticleTypes.ASH : ParticleTypes.WHITE_ASH, x, y, z, 0, 0, 0);
-            }
-        }
+        ClientParticles.fallingAsh(level, camera, Math.round(strength * ASH_PER_TICK), 48, 2, 20, true);
     }
 
     /** Each time another day passes under the soot, says how many. */
@@ -126,7 +123,6 @@ public final class NuclearWinterClient {
         graphics.drawCenteredString(minecraft.font, Component.translatable("atomicbombs.winter_day", daysShown + 1), x, y, color);
     }
 
-
     /** The haze's far edge this frame, or 0 without a winter; the nearer of it and the dust fog wins. */
     public static float hazeFar(Camera camera, FogType type, float farPlaneDistance) {
         float strength = hazeDepth();
@@ -138,8 +134,8 @@ public final class NuclearWinterClient {
 
     /** 0..1: how far the haze has closed in. It holds off through the first half of the winter's ramp: the cloud comes first. */
     public static float hazeDepth() {
-        float t = Mth.clamp(strength() * 2.0F - 1.0F, 0.0F, 1.0F);
-        return t * t * (3.0F - 2.0F * t);
+        float share = Mth.clamp(strength() * 2.0F - 1.0F, 0.0F, 1.0F);
+        return share * share * (3.0F - 2.0F * share);
     }
 
     /** How much the winter dims sky-lit pixels, for the lightmap hook; 0 from 1.21.11, where the attributes do it. */
@@ -158,11 +154,9 @@ public final class NuclearWinterClient {
     public static void onFogColor(Camera camera, Vector3f color) {
         //? if <1.21.11 {
         float strength = strength();
-        if (camera.getFluidInCamera() != FogType.NONE || strength <= 0) {
-            return;
+        if (strength > 0) {
+            ColorRamp.pull(color, 0.85F * strength, 0.106F, 0.106F, 0.118F);
         }
-        float keep = 1.0F - 0.85F * strength;
-        color.set(color.x() * keep + 0.09F * strength, color.y() * keep + 0.09F * strength, color.z() * keep + 0.1F * strength);
         //?}
     }
 }

@@ -3,13 +3,13 @@ package dev.atomicbombs.client;
 import dev.atomicbombs.detonation.blast.MushroomCloud;
 import dev.atomicbombs.network.SkyPlumePayload;
 import dev.atomicbombs.util.ClientClock;
+import dev.atomicbombs.util.ColorRamp;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
@@ -36,19 +36,21 @@ public final class SkyPlumeClient {
      * are. Everything scales with the yield. Sundial's is the cloud that towers over the whole dimension.
      */
     private static final Profile NUKE = new Profile(190.0, MushroomCloud.RISE_TICKS, 20 * 8, 20 * 25, 0.0F, 0.7F,
-        MushroomCloud.FULL_EMIT_TICKS + NukeCloudParticle.SMOKE_LIFETIME_MAX, 24.0, 110, 170);
+        MushroomCloud.FULL_EMIT_TICKS + NukeCloudParticle.SMOKE_LIFETIME_MAX, 24.0, 110, 170, 0.25);
+    /** Sundial's cloud, which towers over the whole dimension and glows on as embers. */
     private static final Profile SUNDIAL = new Profile(2600.0, 20 * 120, 20 * 120, 20 * 60 * 10, 0.15F, 0.9F,
-        MushroomCloud.SUNDIAL_FULL_EMIT_TICKS + NukeCloudParticle.SMOKE_LIFETIME_MAX, 700.0, 30, 20 * 30);
+        MushroomCloud.SUNDIAL_FULL_EMIT_TICKS + NukeCloudParticle.SMOKE_LIFETIME_MAX, 700.0, 30, 20 * 30, 1.0);
     /** How many times the body is drawn over itself; see {@link #addPlume}. */
     private static final int BODY_PASSES = 3;
     /**
      * The sky cloud fades in from this share of the particles' reach outward. At the edge of the render distance that
-     * is the last tenth, where the game's fog swallows the particle cloud. Any nearer, it hung in the sky behind a
-     * particle cloud still in plain view, its cap above theirs.
+     * is the last tenth, where the game's fog swallows the particle cloud. Any nearer and it would hang in the sky
+     * behind a particle cloud still in plain view, its cap above theirs.
      */
     private static final double FADE_IN_START = 0.9;
     /** How far toward embers the fog turns, looking straight at a blast whose cloud glows its brightest. */
     private static final float HORIZON_GLOW = 0.55F;
+    /** The blasts whose clouds are still in the sky. */
     private static final List<Plume> PLUMES = new ArrayList<>();
 
     private SkyPlumeClient() {
@@ -58,12 +60,12 @@ public final class SkyPlumeClient {
      * The shape and timing of one kind of cloud: how tall it stands once risen (its sprite is as wide as tall), how
      * long it takes to rise, how long the fire inside glows at full strength, how long it then takes to dim and to
      * what share of its strength (a Fat Man's fire goes out in half a minute; Sundial's keeps glowing as embers), how
-     * bright the glow is at most, how long the cloud lasts, and the fireball's radius, how long it takes to swell and
-     * how long it lasts.
+     * bright the glow is at most, how long the cloud lasts, the fireball's radius, how long it takes to swell and how
+     * long it lasts, and how far round the horizon its glow tints the fog for each unit of its size (up to all of it).
      */
     private record Profile(
         double height, int riseTicks, int glowTicks, int glowFadeTicks, float glowFloor, float glowStrength, int lifetimeTicks,
-        double fireballRadius, int fireballGrowTicks, int fireballTicks
+        double fireballRadius, int fireballGrowTicks, int fireballTicks, double horizonPerSize
     ) {
     }
 
@@ -80,6 +82,7 @@ public final class SkyPlumeClient {
         BODY, GLOW, FIREBALL
     }
 
+    /** A blast has gone off: puts its cloud in the sky from now, sized for its yield, or Sundial's. */
     public static void receive(SkyPlumePayload payload) {
         ClientLevel level = currentLevel();
         if (level != null) {
@@ -144,6 +147,25 @@ public final class SkyPlumeClient {
     /** How far the world is drawn, in blocks: the fog closes in toward it. */
     public static double renderReach() {
         return Minecraft.getInstance().options.getEffectiveRenderDistance() * 16.0;
+    }
+
+    /**
+     * The reach the particle cloud standing over a spot hands over to the sky cloud across: the same as the sky cloud
+     * of the blast nearest that spot fades in over, so the two never show at once.
+     */
+    public static double reachAt(double x, double z) {
+        double reach = renderReach();
+        double nearest = Double.MAX_VALUE;
+        for (Plume plume : PLUMES) {
+            double dx = plume.center.x - x;
+            double dz = plume.center.z - z;
+            double distance = dx * dx + dz * dz;
+            if (distance < nearest) {
+                nearest = distance;
+                reach = Math.min(plume.particleReach, renderReach());
+            }
+        }
+        return reach;
     }
 
     /** The fireball: swells in a moment, white-hot, and climbs as it cools to orange and fades. */
@@ -225,7 +247,7 @@ public final class SkyPlumeClient {
      */
     public static void onFogColor(Camera camera, Vector3f color) {
         ClientLevel level = currentLevel();
-        if (level == null || PLUMES.isEmpty() || camera.getFluidInCamera() != FogType.NONE) {
+        if (level == null || PLUMES.isEmpty()) {
             return;
         }
         Vec3 position = camera.getPosition();
@@ -245,7 +267,7 @@ public final class SkyPlumeClient {
             }
             double facing = (dx * look.x() + dz * look.z()) / (distance * lookLength);
             if (facing > 0) {
-                float reach = plume.profile == SUNDIAL ? 1.0F : (float) Math.min(1.0, plume.size * 0.25);
+                float reach = (float) Math.min(1.0, plume.size * plume.profile.horizonPerSize);
                 // Closer in the particle cloud itself is in view, and tinting the fog would only paint the land over;
                 // the tint comes in with the sky cloud as it takes over.
                 strongest = Math.max(strongest, (float) (facing * facing * facing) * glow(plume.profile, now - plume.started)
@@ -254,7 +276,7 @@ public final class SkyPlumeClient {
         }
         float weight = HORIZON_GLOW * strongest;
         if (weight > 0) {
-            color.set(Mth.lerp(weight, color.x(), 0.62F), Mth.lerp(weight, color.y(), 0.22F), Mth.lerp(weight, color.z(), 0.07F));
+            ColorRamp.pull(color, weight, 0.62F, 0.22F, 0.07F);
         }
     }
 

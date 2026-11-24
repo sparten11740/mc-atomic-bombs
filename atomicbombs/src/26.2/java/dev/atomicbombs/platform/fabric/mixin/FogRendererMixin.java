@@ -3,7 +3,7 @@ package dev.atomicbombs.platform.fabric.mixin;
 //? if <26.1
 /*import com.llamalad7.mixinextras.sugar.Local;*/
 import dev.atomicbombs.AtomicBombsClient;
-import dev.atomicbombs.client.BlastFogClient;
+import dev.atomicbombs.client.FogRange;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -67,7 +67,7 @@ abstract class FogRendererMixin {
 
     @Unique
     private static void atomicbombs$adjustFog(Camera camera, FogData fog) {
-        BlastFogClient.FogRange range = AtomicBombsClient.onRenderFog(camera, camera.getFluidInCamera(), fog.environmentalEnd);
+        FogRange range = AtomicBombsClient.onRenderFog(camera, camera.getFluidInCamera(), fog.environmentalEnd);
         if (range != null) {
             range.applyTo(fog);
         }

@@ -3,7 +3,7 @@ package dev.atomicbombs.platform.fabric.mixin;
 import com.mojang.blaze3d.shaders.FogShape;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.atomicbombs.AtomicBombsClient;
-import dev.atomicbombs.client.BlastFogClient;
+import dev.atomicbombs.client.FogRange;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.FogRenderer;
@@ -41,7 +41,7 @@ abstract class FogRendererMixin {
     private static void atomicbombs$fog(
         Camera camera, FogRenderer.FogMode mode, float farPlaneDistance, boolean thickFog, float partialTick, CallbackInfo ci
     ) {
-        BlastFogClient.FogRange range =
+        FogRange range =
             AtomicBombsClient.onRenderFog(camera, camera.getFluidInCamera(), RenderSystem.getShaderFogEnd());
         if (range != null) {
             RenderSystem.setShaderFogStart(range.near());

@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import dev.atomicbombs.block.SundialBlock;
 import dev.atomicbombs.client.BlastEffectsClient;
 import dev.atomicbombs.client.BlastFogClient;
+import dev.atomicbombs.client.FogRange;
 import dev.atomicbombs.client.BlastGloomClient;
 import dev.atomicbombs.client.ClientLevels;
 import dev.atomicbombs.client.ClientParticles;
@@ -138,6 +139,7 @@ public final class AtomicBombsClient {
     /** At the end of each client tick. */
     public static void onClientTick() {
         ClientLevels.current();
+        BlastEffectsClient.onClientTick();
         BlastGloomClient.onClientTick();
         NuclearWinterClient.onClientTick();
         ShockFrontClient.onClientTick();
@@ -163,16 +165,16 @@ public final class AtomicBombsClient {
      * The fog distance this frame, the nearest of the fire round the player, the dust and the winter haze; null leaves
      * the game's own fog alone.
      */
-    public static BlastFogClient.FogRange onRenderFog(Camera camera, FogType type, float farPlaneDistance) {
-        BlastFogClient.FogRange fire = FireballClient.onRenderFog(camera, type, farPlaneDistance);
-        BlastFogClient.FogRange dust = BlastFogClient.onRenderFog(camera, type, farPlaneDistance);
-        BlastFogClient.FogRange nearest = fire != null && (dust == null || fire.far() < dust.far()) ? fire : dust;
+    public static FogRange onRenderFog(Camera camera, FogType type, float farPlaneDistance) {
+        FogRange fire = FireballClient.onRenderFog(camera, type, farPlaneDistance);
+        FogRange dust = BlastFogClient.onRenderFog(camera, type, farPlaneDistance);
+        FogRange nearest = fire != null && (dust == null || fire.far() < dust.far()) ? fire : dust;
         float haze = NuclearWinterClient.hazeFar(camera, type, farPlaneDistance);
         if (haze <= 0 || nearest != null && nearest.far() <= haze) {
             return nearest;
         }
         // The haze starts close in once the winter has set in; a light one starts near its far edge, as the game's does.
-        return new BlastFogClient.FogRange(haze * Mth.lerp(NuclearWinterClient.hazeDepth(), 0.9F, 0.2F), haze);
+        return new FogRange(haze * Mth.lerp(NuclearWinterClient.hazeDepth(), 0.9F, 0.2F), haze);
     }
 
     /**
@@ -180,6 +182,10 @@ public final class AtomicBombsClient {
      * the fire on the horizon, and last the fire round the player, which drowns out the rest.
      */
     public static void onFogColor(Camera camera, Vector3f color) {
+        // Under water or lava the game's own fog colour stands.
+        if (camera.getFluidInCamera() != FogType.NONE) {
+            return;
+        }
         BlastFogClient.onFogColor(camera, color);
         BlastGloomClient.onFogColor(camera, color);
         NuclearWinterClient.onFogColor(camera, color);

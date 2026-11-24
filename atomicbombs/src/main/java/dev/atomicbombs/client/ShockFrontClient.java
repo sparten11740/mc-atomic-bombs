@@ -2,7 +2,6 @@ package dev.atomicbombs.client;
 
 import dev.atomicbombs.detonation.BlastScale;
 import dev.atomicbombs.detonation.NukeSettings;
-import dev.atomicbombs.network.BlastFogPayload;
 import dev.atomicbombs.network.ShockFrontPayload;
 import dev.atomicbombs.registry.ModParticles;
 import dev.atomicbombs.registry.ModSounds;
@@ -47,9 +46,11 @@ public final class ShockFrontClient {
     private static final double WALL_HEIGHT = 36.0;
     /** Within this of the camera the front also tears chips off the ground it crosses. */
     private static final double TORN_GROUND_REACH = 48.0;
+    /** Chips torn off per tick, at most, while the front is that close. */
     private static final int TORN_GROUND_PER_TICK = 20;
     /** How long the dust hangs round the player after the front has rolled over them, before it clears. */
     private static final int ENGULF_TICKS = 80;
+    /** The fronts still running, or still hanging round the player as dust. */
     private static final List<Front> FRONTS = new ArrayList<>();
 
     private ShockFrontClient() {
@@ -57,19 +58,25 @@ public final class ShockFrontClient {
 
     /** One blast's front: where it set out from and when, and whether it has passed the player yet. */
     private static final class Front {
+        /** Ground zero. */
         private final Vec3 center;
+        /** Client time the front set out. */
         private final long started;
+        /** Whether it has reached the player. */
         private boolean passed;
         /** Where the dust closed in round the player as the front passed; null until then, and once it has cleared. */
         private BlockPos engulfedAt;
+        /** Client time the dust closed in round the player. */
         private long engulfedSince;
 
+        /** A front setting out from center at a client time. */
         private Front(Vec3 center, long started) {
             this.center = center;
             this.started = started;
         }
     }
 
+    /** Sundial's front has set out: runs it out from ground zero from now. */
     public static void receive(ShockFrontPayload payload) {
         ClientLevel level = ClientLevels.current();
         if (level != null) {
@@ -77,6 +84,10 @@ public final class ShockFrontClient {
         }
     }
 
+    /**
+     * Moves each front on: engulfs the player as it reaches them and clears the dust after, raises its wall and tears
+     * the ground while it is in view, and drops it once it has run its reach.
+     */
     public static void onClientTick() {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = ClientLevels.current();
@@ -90,7 +101,7 @@ public final class ShockFrontClient {
             Front front = iterator.next();
             if (front.engulfedAt != null && now - front.engulfedSince >= ENGULF_TICKS) {
                 BlockPos at = front.engulfedAt;
-                BlastFogClient.engulf(new BlastFogPayload(at.getX(), at.getY(), at.getZ(), 1.0F, false));
+                BlastFogClient.engulf(at, false);
                 front.engulfedAt = null;
             }
             double radius = (now - front.started) * SPEED;
@@ -199,7 +210,7 @@ public final class ShockFrontClient {
         }
         level.playLocalSound(camera.x, camera.y, camera.z, ModSounds.NUKE_WIND.get(), SoundSource.WEATHER, 1.2F,
             0.8F + level.getRandom().nextFloat() * 0.2F, false);
-        BlastFogClient.engulf(new BlastFogPayload(at.getX(), at.getY(), at.getZ(), 1.0F, true));
+        BlastFogClient.engulf(at, true);
         front.engulfedAt = at;
         front.engulfedSince = now;
     }

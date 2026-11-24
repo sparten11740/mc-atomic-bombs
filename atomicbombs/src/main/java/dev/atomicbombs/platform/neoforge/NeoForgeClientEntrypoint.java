@@ -3,7 +3,7 @@ package dev.atomicbombs.platform.neoforge;
 import dev.atomicbombs.AtomicBombs;
 import dev.atomicbombs.AtomicBombsClient;
 import dev.atomicbombs.client.BlastEffectsClient;
-import dev.atomicbombs.client.BlastFogClient;
+import dev.atomicbombs.client.FogRange;
 import dev.atomicbombs.platform.ClientPlatform;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -106,7 +106,7 @@ public final class NeoForgeClientEntrypoint {
             event.setRoll(event.getRoll() + shake.roll());
         });
         NeoForge.EVENT_BUS.addListener(ViewportEvent.RenderFog.class, event -> {
-            BlastFogClient.FogRange range = AtomicBombsClient.onRenderFog(
+            FogRange range = AtomicBombsClient.onRenderFog(
                 event.getCamera(), event.getCamera().getFluidInCamera(), event.getFarPlaneDistance());
             if (range != null) {
                 //? if >=1.21.6 {

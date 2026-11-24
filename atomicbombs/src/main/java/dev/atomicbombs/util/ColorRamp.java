@@ -1,6 +1,7 @@
 package dev.atomicbombs.util;
 
 import net.minecraft.util.Mth;
+import org.joml.Vector3f;
 
 /**
  * The colours something passes through as it cools or fades: red, green and blue at each stop, and when each stop
@@ -25,5 +26,10 @@ public record ColorRamp(float[] stops, float[][] colors) {
         }
         System.arraycopy(colors[colors.length - 1], 0, rgb, 0, 3);
         return rgb;
+    }
+
+    /** Pulls a colour (red, green and blue in x, y and z) a share of the way toward another, as the fog effects do. */
+    public static void pull(Vector3f color, float share, float red, float green, float blue) {
+        color.set(Mth.lerp(share, color.x(), red), Mth.lerp(share, color.y(), green), Mth.lerp(share, color.z(), blue));
     }
 }

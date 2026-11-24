@@ -387,7 +387,7 @@ public final class CraterDestruction {
         }
 
         private BlastFogPayload fogPayload(boolean active) {
-            return new BlastFogPayload(center.getX(), center.getY(), center.getZ(), (float) settings.yield(), active);
+            return new BlastFogPayload(center, (float) settings.yield(), active);
         }
 
         private boolean advance(ServerLevel level) {
