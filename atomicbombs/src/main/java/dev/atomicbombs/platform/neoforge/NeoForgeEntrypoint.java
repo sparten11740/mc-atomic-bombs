@@ -14,6 +14,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
@@ -60,7 +61,9 @@ public final class NeoForgeEntrypoint {
                 AtomicBombs.onExplosionDetonate(level, event.getExplosion());
             }
         });
-        NeoForge.EVENT_BUS.addListener(LivingDeathEvent.class, event -> {
+        // Last, so a mod that cancels the death (a revive, a totem of its own) has done so first: a player who lives keeps
+        // their dose, as on Fabric, whose event fires only once death is final.
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, LivingDeathEvent.class, event -> {
             if (event.getEntity() instanceof ServerPlayer player) {
                 AtomicBombs.onPlayerDeath(player);
             }
