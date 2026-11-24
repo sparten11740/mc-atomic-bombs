@@ -96,7 +96,7 @@ public final class SundialDetonation {
 
     private static void secondary(ServerLevel level, Vec3 center) {
         NukeDetonation.detonate(level, center, BLAST);
-        WorldRuin.start(level, center);
+        WorldRuin.start(level, center, BLAST);
         NuclearWinter.start(level);
         SundialPanic.quake(level, center);
         // The shock front runs out with the roar; each client raises its wall of dust where it crosses the land.

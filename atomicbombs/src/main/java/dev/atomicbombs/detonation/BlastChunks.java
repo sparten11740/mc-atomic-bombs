@@ -32,8 +32,8 @@ public final class BlastChunks {
     /** How often a footprint's ticket has to be renewed; it lasts 300 ticks. */
     public static final int RENEW_TICKS = 100;
     /**
-     * The widest footprint kept loaded, a little over the largest yield a panel can ask for. Sundial's would be
-     * thousands of chunks, and its ruin reaches the land beyond as each chunk loads anyway.
+     * The widest footprint kept loaded, a Fat Man's at up to about twice its yield. Anything wider is dug where its
+     * ground is loaded, the rest as it loads (CraterDestruction), rather than holding hundreds of chunks for it.
      */
     private static final int MAX_FOOTPRINT_CHUNKS = 14;
     private static final int CHECK_INTERVAL_TICKS = 20;

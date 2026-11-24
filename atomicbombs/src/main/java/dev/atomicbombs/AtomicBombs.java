@@ -5,6 +5,7 @@ import dev.atomicbombs.block.TntIgnition;
 import dev.atomicbombs.detonation.BlastSavedData;
 import dev.atomicbombs.detonation.LevelTasks;
 import dev.atomicbombs.detonation.NuclearWinter;
+import dev.atomicbombs.detonation.terrain.CraterDestruction;
 import dev.atomicbombs.detonation.terrain.WorldRuin;
 import dev.atomicbombs.radiation.FalloutGeiger;
 import dev.atomicbombs.registry.ModBlockEntities;
@@ -50,9 +51,10 @@ public final class AtomicBombs {
         LOGGER.info("Atomic Bombs loaded");
     }
 
-    /** A chunk has loaded on the server: Sundial's ruin reaches it if it lies within it. */
+    /** A chunk has loaded on the server: a crater that had to leave it for later, and Sundial's ruin, reach it now. */
     public static void onChunkLoad(ServerLevel level, LevelChunk chunk) {
         WorldRuin.onChunkLoad(level, chunk.getPos());
+        CraterDestruction.onChunkLoad(level, chunk.getPos());
     }
 
     public static void onLevelLoad(ServerLevel level) {
