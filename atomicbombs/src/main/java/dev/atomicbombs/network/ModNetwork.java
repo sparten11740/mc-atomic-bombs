@@ -16,7 +16,7 @@ public final class ModNetwork {
      * Bump whenever a payload's wire format changes, so mismatched client and server refuse to connect. Only NeoForge
      * checks it; Fabric API's networking has no protocol version.
      */
-    public static final String PROTOCOL = "6";
+    public static final String PROTOCOL = "7";
     /**
      * What the client does with each kind of packet the server sends. The client entry point fills it in; a dedicated
      * server leaves it empty, so nothing here refers to a client class, and a packet nobody handles is ignored.
@@ -39,6 +39,7 @@ public final class ModNetwork {
         toClient(payloads, NuclearWinterPayload.TYPE, NuclearWinterPayload.STREAM_CODEC);
         toClient(payloads, SkyPlumePayload.TYPE, SkyPlumePayload.STREAM_CODEC);
         toClient(payloads, ShockFrontPayload.TYPE, ShockFrontPayload.STREAM_CODEC);
+        toClient(payloads, SirenPayload.TYPE, SirenPayload.STREAM_CODEC);
         payloads.toServer(CreativeNukePayload.TYPE, CreativeNukePayload.STREAM_CODEC, CreativeNukePayload::handle);
         payloads.toServer(SeekerPanelPayload.TYPE, SeekerPanelPayload.STREAM_CODEC, SeekerPanelPayload::handle);
         payloads.toServer(SundialPanelPayload.TYPE, SundialPanelPayload.STREAM_CODEC, SundialPanelPayload::handle);

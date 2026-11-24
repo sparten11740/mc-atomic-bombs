@@ -318,6 +318,9 @@ public final class SundialBlock extends HorizontalDirectionalBlock implements En
         Multiblock.rebuild(() -> {
             BlockPos anchor = anchorPos(pos, state);
             Direction facing = state.getValue(FACING);
+            if (level instanceof ServerLevel serverLevel) {
+                SundialBlockEntity.SIREN.stop(serverLevel, BlockPos.containing(center(anchor, facing)));
+            }
             for (Part part : Part.ALL) {
                 BlockPos partPos = part.at(anchor, facing);
                 if (!partPos.equals(pos) && part.matches(level.getBlockState(partPos), facing)) {

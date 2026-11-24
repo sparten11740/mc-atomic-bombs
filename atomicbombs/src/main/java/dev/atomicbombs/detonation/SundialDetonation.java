@@ -9,7 +9,6 @@ import dev.atomicbombs.registry.ModSounds;
 import java.util.function.Consumer;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundSoundEntityPacket;
-import net.minecraft.network.protocol.game.ClientboundStopSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -72,7 +71,6 @@ public final class SundialDetonation {
     }
 
     public static void detonate(ServerLevel level, Vec3 center) {
-        stopSiren(level, center);
         // Gnomon: a crack and a flash that light the whole sky, a jolt through the ground around it, and up close
         // the burst itself.
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y, center.z, 1, 0, 0, 0, 0);
@@ -132,18 +130,5 @@ public final class SundialDetonation {
 
     private static void schedule(ServerLevel level, int delayTicks, Consumer<ServerLevel> action) {
         SCHEDULED.add(level, new Scheduled(level.getGameTime() + delayTicks, action));
-    }
-
-    public static void stopSiren(ServerLevel level, Vec3 center) {
-        //? if >=1.21.2 {
-        /*ClientboundStopSoundPacket packet = new ClientboundStopSoundPacket(ModSounds.SUNDIAL_SIREN.get().location(), SoundSource.BLOCKS);
-        *///?} else {
-        ClientboundStopSoundPacket packet = new ClientboundStopSoundPacket(ModSounds.SUNDIAL_SIREN.get().getLocation(), SoundSource.BLOCKS);
-        //?}
-        for (ServerPlayer player : level.players()) {
-            if (player.position().distanceToSqr(center) <= SIREN_RANGE * SIREN_RANGE) {
-                player.connection.send(packet);
-            }
-        }
     }
 }

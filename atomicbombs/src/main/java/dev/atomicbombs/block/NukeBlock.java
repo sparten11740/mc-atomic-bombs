@@ -13,9 +13,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.protocol.game.ClientboundStopSoundPacket;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
@@ -77,6 +75,10 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
     /** Each part is waterlogged on its own, so a bomb on a shoreline is wet only where it sits in water. */
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 
+    /** The air-raid siren; its clip lasts SIREN_SECONDS, so a longer countdown sounds it again. */
+    private static final BombSiren SIREN = new BombSiren(ModSounds.NUKE_SIREN, 1.0F, ModSounds.SIREN_RANGE);
+    /** How long the siren's clip lasts. */
+    private static final int SIREN_SECONDS = 10;
     /** The display has panels for 1..10, so the FUSE property never shows more than that. */
     static final int FUSE_DISPLAY_MAX = 10;
     /** Projectiles at least this fast (blocks per tick) count as shells; arrows top out around 3. */
@@ -233,7 +235,7 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
         anchorState = level.getBlockState(anchor);
         level.setBlock(anchor, anchorState.setValue(SAFE, anyPartHasIgnitionSource(level, anchor, facing)), Block.UPDATE_CLIENTS);
         if (level instanceof ServerLevel serverLevel) {
-            stopSiren(serverLevel, anchor);
+            SIREN.stop(serverLevel, anchor);
         }
     }
 
@@ -339,8 +341,8 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
         }
         if (level instanceof ServerLevel serverLevel) {
             BlastChunks.holdFuse(serverLevel, anchor, settings(level, anchor));
+            SIREN.sound(serverLevel, anchor);
         }
-        level.playSound(null, anchor, ModSounds.NUKE_SIREN.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         level.gameEvent(null, GameEvent.PRIME_FUSE, anchor);
     }
 
@@ -379,7 +381,11 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
             return;
         }
         setRemainingSeconds(level, pos, state.getValue(FACING), remaining);
-        BlastChunks.holdFuse(level, pos, settings(level, pos));
+        NukeSettings settings = settings(level, pos);
+        BlastChunks.holdFuse(level, pos, settings);
+        if ((settings.fuseSeconds() - remaining) % SIREN_SECONDS == 0) {
+            SIREN.sound(level, pos);
+        }
         if (state.getValue(WATERLOGGED)) {
             // Under water the armed bomb vents bubbles instead of smoke.
             Vec3 middle = center(pos, state.getValue(FACING));
@@ -550,7 +556,7 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
     private void removeEachOtherPart(BlockState state, Level level, BlockPos pos) {
         BlockPos anchor = anchorPos(pos, state);
         if (state.getValue(FUSE) > 0 && level instanceof ServerLevel serverLevel) {
-            stopSiren(serverLevel, anchor);
+            SIREN.stop(serverLevel, anchor);
         }
         Direction facing = state.getValue(FACING);
         for (Part part : Part.ALL) {
@@ -594,19 +600,6 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
         return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
     }
     //?}
-
-    private static void stopSiren(ServerLevel level, BlockPos anchor) {
-        //? if >=1.21.2 {
-        /*ClientboundStopSoundPacket packet = new ClientboundStopSoundPacket(ModSounds.NUKE_SIREN.get().location(), SoundSource.BLOCKS);
-        *///?} else {
-        ClientboundStopSoundPacket packet = new ClientboundStopSoundPacket(ModSounds.NUKE_SIREN.get().getLocation(), SoundSource.BLOCKS);
-        //?}
-        for (ServerPlayer player : level.players()) {
-            if (player.position().distanceToSqr(Vec3.atCenterOf(anchor)) <= ModSounds.SIREN_RANGE * ModSounds.SIREN_RANGE) {
-                player.connection.send(packet);
-            }
-        }
-    }
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {

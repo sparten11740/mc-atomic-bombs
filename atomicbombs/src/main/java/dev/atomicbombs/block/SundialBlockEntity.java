@@ -12,11 +12,11 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
 //? if >=1.21.6 {
 /*import net.minecraft.world.level.storage.ValueInput;
@@ -39,6 +39,8 @@ public final class SundialBlockEntity extends BlockEntity {
     private static final int SIREN_PERIOD_TICKS = 235;
     /** Heard at full strength well beyond a Fat Man's siren: the volume stretches how slowly it fades with distance. */
     private static final float SIREN_VOLUME = 4.0F;
+    /** The siren, sounding from the middle of the sphere over the whole countdown. */
+    static final BombSiren SIREN = new BombSiren(ModSounds.SUNDIAL_SIREN, SIREN_VOLUME, SundialDetonation.SIREN_RANGE);
 
     /** Game time Sundial goes off at; 0 while it is safe. */
     private long detonatesAt;
@@ -107,7 +109,8 @@ public final class SundialBlockEntity extends BlockEntity {
         }
         detonatesAt = level.getGameTime() + countdownTicks();
         BlastChunks.holdFuse(level, worldPosition, SundialDetonation.BLAST);
-        soundSiren(level);
+        SIREN.sound(level, sirenAt());
+        level.gameEvent(null, GameEvent.PRIME_FUSE, worldPosition);
         sync();
     }
 
@@ -128,7 +131,7 @@ public final class SundialBlockEntity extends BlockEntity {
         }
         detonatesAt = 0;
         sync();
-        SundialDetonation.stopSiren(level, Vec3.atCenterOf(worldPosition));
+        SIREN.stop(level, sirenAt());
     }
 
     void serverTick(ServerLevel level) {
@@ -150,8 +153,10 @@ public final class SundialBlockEntity extends BlockEntity {
         if (remaining % BlastChunks.RENEW_TICKS == 0) {
             BlastChunks.keepFootprintLoaded(level, worldPosition, SundialDetonation.BLAST);
         }
-        if ((countdownTicks() - remaining) % SIREN_PERIOD_TICKS == 0) {
-            soundSiren(level);
+        // Arming sounded it first; from then on it starts over each time it ends.
+        long elapsed = countdownTicks() - remaining;
+        if (elapsed > 0 && elapsed % SIREN_PERIOD_TICKS == 0) {
+            SIREN.sound(level, sirenAt());
         }
         if (remaining % SundialPanic.FLEE_PERIOD_TICKS == 0) {
             // Everything that can hear the siren runs from it.
@@ -159,13 +164,14 @@ public final class SundialBlockEntity extends BlockEntity {
         }
     }
 
-    private void soundSiren(ServerLevel level) {
-        Vec3 center = center();
-        level.playSound(null, center.x, center.y, center.z, ModSounds.SUNDIAL_SIREN.holder(), SoundSource.BLOCKS, SIREN_VOLUME, 1.0F);
+    /** Where the siren sounds from: the middle of the sphere. */
+    private BlockPos sirenAt() {
+        return BlockPos.containing(center());
     }
 
     private void detonate(ServerLevel level) {
         detonatesAt = 0;
+        SIREN.stop(level, sirenAt());
         // Gnomon goes off inside it; the bomb stands, lit up, until Sundial follows (see serverTick).
         firedAt = level.getGameTime();
         sync();
