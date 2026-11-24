@@ -22,31 +22,39 @@ import net.minecraft.world.level.storage.ValueOutput;
  * can display the current state.
  */
 public class CreativeNukeBlockEntity extends BlockEntity {
+    /** What the panel is set to, always within NukeSettings' limits. */
     private NukeSettings settings = NukeSettings.DEFAULT;
+    /** Seconds left on the countdown; 0 while the bomb is not armed. */
     private int remainingSeconds;
 
+    /** The panel for the anchor at pos, set to the regular Fat Man's settings. */
     public CreativeNukeBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.CREATIVE_NUKE.get(), pos, state);
     }
 
+    /** What the panel is set to. */
     public NukeSettings getSettings() {
         return settings;
     }
 
+    /** Stores the panel's settings, clamped to their limits, and sends them to clients. */
     public void setSettings(NukeSettings settings) {
         this.settings = settings.clamped();
         sync();
     }
 
+    /** Seconds left on the countdown; 0 while the bomb is not armed. */
     public int getRemainingSeconds() {
         return remainingSeconds;
     }
 
+    /** Sets the countdown, never below 0, and sends it to clients. */
     public void setRemainingSeconds(int seconds) {
         this.remainingSeconds = Math.max(0, seconds);
         sync();
     }
 
+    /** Marks the change for saving and sends it to clients, whose panel screen shows it. */
     private void sync() {
         setChanged();
         if (level != null && !level.isClientSide()) {
@@ -54,9 +62,10 @@ public class CreativeNukeBlockEntity extends BlockEntity {
         }
     }
 
+    // The settings are saved as a child on every version, so a world moved to a newer one keeps them; a bomb saved
+    // before that has them as keys of its own, read the same way.
     //? if >=1.21.6 {
-    /*// Values are read and written through the level's value storage; the settings keep their NBT form as a child.
-    @Override
+    /*@Override
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
         output.store("settings", CompoundTag.CODEC, settings.save(new CompoundTag()));
@@ -66,21 +75,24 @@ public class CreativeNukeBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
-        settings = input.read("settings", CompoundTag.CODEC).map(NukeSettings::load).orElse(NukeSettings.DEFAULT);
+        settings = input.read("settings", CompoundTag.CODEC).map(NukeSettings::load).orElseGet(() -> new NukeSettings(
+            input.getDoubleOr("yield", NukeSettings.DEFAULT.yield()), input.getIntOr("fuse", NukeSettings.DEFAULT.fuseSeconds()),
+            input.getBooleanOr("fires", true), input.getBooleanOr("crater", true),
+            input.getIntOr("fallout", NukeSettings.DEFAULT.falloutMinutes()), input.getBooleanOr("storm", true)).clamped());
         remainingSeconds = input.getIntOr("remaining", 0);
     }
     *///?} else {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
-        settings.save(tag);
+        tag.put("settings", settings.save(new CompoundTag()));
         tag.putInt("remaining", remainingSeconds);
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        settings = NukeSettings.load(tag);
+        settings = NukeSettings.load(tag.contains("settings") ? tag.getCompound("settings") : tag);
         remainingSeconds = tag.getInt("remaining");
     }
     //?}
