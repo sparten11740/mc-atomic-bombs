@@ -37,30 +37,40 @@ const { textures, tex } = embedTextures(["sundial_plate", "sundial_plate_seam", 
 // --- cubes ---------------------------------------------------------------------------------------------------------
 /**
  * A face showing `width` x `height` px of a 16 px texture, centred across and, going down, starting `v0` px from
- * the bottom, so stacked slices of one surface continue the texture instead of repeating its bottom rows.
+ * the bottom, so stacked slices of one surface continue the texture instead of repeating its bottom rows. A face
+ * reaching past the texture's top (its slice crosses a 16 px line) shows the top `height` px instead, never squashed.
  */
 function face(texture, width, height, v0 = 0) {
-  const w = Math.min(16, width);
-  const h = Math.min(16, height);
+  const shownWidth = Math.min(16, width);
+  const shownHeight = Math.min(16, height);
   const bottom = 16 - (v0 % 16);
-  const top = Math.max(0, bottom - h);
-  return { uv: [round((16 - w) / 2), round(top), round((16 + w) / 2), round(top + Math.min(h, bottom))], texture: tex(texture) };
+  const top = Math.max(0, bottom - shownHeight);
+  return {
+    uv: [round((16 - shownWidth) / 2), round(top), round((16 + shownWidth) / 2), round(top + shownHeight)],
+    texture: tex(texture),
+  };
+}
+
+/** A face showing a band texture, a pattern drawn to wrap a whole part, at its full height and centred across. */
+function bandFace(texture, width) {
+  const shownWidth = Math.min(16, width);
+  return { uv: [round((16 - shownWidth) / 2), 0, round((16 + shownWidth) / 2), 16], texture: tex(texture) };
 }
 
 /**
  * A 16-sided slice round the axis from y0 to y1 (at most 16 px). `top` and `bottom` cap it; the eight overlapping
- * slabs' caps are staggered by a hair so they never z-fight.
+ * slabs' caps are staggered by a hair so they never z-fight. `wall(texture, width, height, v0)` makes its side faces:
+ * face() by default, bandFace() for a pattern that wraps the whole part.
  */
-function slice(name, radius, y0, y1, texture, { top = null, bottom = null } = {}) {
+function slice(name, radius, y0, y1, texture, { top = null, bottom = null, wall = face } = {}) {
   const side = 2 * radius * Math.tan(Math.PI / 16);
   const height = y1 - y0;
+  const sideFace = () => wall(texture, side, height, y0);
   const cubes = [];
   SLAB_ANGLES.forEach((angle, slab) => {
     for (const across of [false, true]) {
       const lift = (slab * 2 + (across ? 1 : 0)) * 0.002;
-      const faces = across
-        ? { north: face(texture, side, height, y0), south: face(texture, side, height, y0) }
-        : { east: face(texture, side, height, y0), west: face(texture, side, height, y0) };
+      const faces = across ? { north: sideFace(), south: sideFace() } : { east: sideFace(), west: sideFace() };
       if (top) faces.up = face(top, 16, 16);
       if (bottom) faces.down = face(bottom, 16, 16);
       const from = across ? [AX - side / 2, y0 - lift, AZ - radius] : [AX - radius, y0 - lift, AZ - side / 2];
@@ -140,12 +150,14 @@ function ringLamps(name, y0, y1, diagonal) {
     return box(`${name}_lamp_${index}`, from, to, "nuke_lamp", rotation);
   });
 }
+// The ring texture is drawn to wrap a whole ring, a groove along each edge, so it is shown at its full height.
+const RING_FACES = { top: "sundial_band", bottom: "sundial_band", wall: bandFace };
 const ringUpper = [
-  ...slice("ring_upper", RING_RADIUS, 100, 108, "sundial_ring", { top: "sundial_band", bottom: "sundial_band" }),
+  ...slice("ring_upper", RING_RADIUS, 100, 108, "sundial_ring", RING_FACES),
   ...ringLamps("ring_upper", 100, 108, true),
 ];
 const ringLower = [
-  ...slice("ring_lower", RING_RADIUS, 44, 50, "sundial_ring", { top: "sundial_band", bottom: "sundial_band" }),
+  ...slice("ring_lower", RING_RADIUS, 44, 50, "sundial_ring", RING_FACES),
   ...ringLamps("ring_lower", 44, 50, false),
 ];
 

@@ -24524,18 +24524,18 @@
         "east": {
           "uv": [
             0,
-            4,
+            0,
             16,
-            12
+            16
           ],
           "texture": "#sundial_ring"
         },
         "west": {
           "uv": [
             0,
-            4,
+            0,
             16,
-            12
+            16
           ],
           "texture": "#sundial_ring"
         },
@@ -24574,18 +24574,18 @@
         "north": {
           "uv": [
             0,
-            4,
+            0,
             16,
-            12
+            16
           ],
           "texture": "#sundial_ring"
         },
         "south": {
           "uv": [
             0,
-            4,
+            0,
             16,
-            12
+            16
           ],
           "texture": "#sundial_ring"
         },
@@ -24633,18 +24633,18 @@
         "east": {
           "uv": [
             0,
-            4,
+            0,
             16,
-            12
+            16
           ],
           "texture": "#sundial_ring"
         },
         "west": {
           "uv": [
             0,
-            4,
+            0,
             16,
-            12
+            16
           ],
           "texture": "#sundial_ring"
         },
@@ -24692,18 +24692,18 @@
         "north": {
           "uv": [
             0,
-            4,
+            0,
             16,
-            12
+            16
           ],
           "texture": "#sundial_ring"
         },
         "south": {
           "uv": [
             0,
-            4,
+            0,
             16,
-            12
+            16
           ],
           "texture": "#sundial_ring"
         },
@@ -24751,18 +24751,18 @@
         "east": {
           "uv": [
             0,
-            4,
+            0,
             16,
-            12
+            16
           ],
           "texture": "#sundial_ring"
         },
         "west": {
           "uv": [
             0,
-            4,
+            0,
             16,
-            12
+            16
           ],
           "texture": "#sundial_ring"
         },
@@ -24810,18 +24810,18 @@
         "north": {
           "uv": [
             0,
-            4,
+            0,
             16,
-            12
+            16
           ],
           "texture": "#sundial_ring"
         },
         "south": {
           "uv": [
             0,
-            4,
+            0,
             16,
-            12
+            16
           ],
           "texture": "#sundial_ring"
         },
@@ -24869,18 +24869,18 @@
         "east": {
           "uv": [
             0,
-            4,
+            0,
             16,
-            12
+            16
           ],
           "texture": "#sundial_ring"
         },
         "west": {
           "uv": [
             0,
-            4,
+            0,
             16,
-            12
+            16
           ],
           "texture": "#sundial_ring"
         },
@@ -24928,18 +24928,18 @@
         "north": {
           "uv": [
             0,
-            4,
+            0,
             16,
-            12
+            16
           ],
           "texture": "#sundial_ring"
         },
         "south": {
           "uv": [
             0,
-            4,
+            0,
             16,
-            12
+            16
           ],
           "texture": "#sundial_ring"
         },
@@ -25288,7 +25288,7 @@
             0,
             0,
             16,
-            4
+            16
           ],
           "texture": "#sundial_ring"
         },
@@ -25297,7 +25297,7 @@
             0,
             0,
             16,
-            4
+            16
           ],
           "texture": "#sundial_ring"
         },
@@ -25338,7 +25338,7 @@
             0,
             0,
             16,
-            4
+            16
           ],
           "texture": "#sundial_ring"
         },
@@ -25347,7 +25347,7 @@
             0,
             0,
             16,
-            4
+            16
           ],
           "texture": "#sundial_ring"
         },
@@ -25397,7 +25397,7 @@
             0,
             0,
             16,
-            4
+            16
           ],
           "texture": "#sundial_ring"
         },
@@ -25406,7 +25406,7 @@
             0,
             0,
             16,
-            4
+            16
           ],
           "texture": "#sundial_ring"
         },
@@ -25456,7 +25456,7 @@
             0,
             0,
             16,
-            4
+            16
           ],
           "texture": "#sundial_ring"
         },
@@ -25465,7 +25465,7 @@
             0,
             0,
             16,
-            4
+            16
           ],
           "texture": "#sundial_ring"
         },
@@ -25515,7 +25515,7 @@
             0,
             0,
             16,
-            4
+            16
           ],
           "texture": "#sundial_ring"
         },
@@ -25524,7 +25524,7 @@
             0,
             0,
             16,
-            4
+            16
           ],
           "texture": "#sundial_ring"
         },
@@ -25574,7 +25574,7 @@
             0,
             0,
             16,
-            4
+            16
           ],
           "texture": "#sundial_ring"
         },
@@ -25583,7 +25583,7 @@
             0,
             0,
             16,
-            4
+            16
           ],
           "texture": "#sundial_ring"
         },
@@ -25633,7 +25633,7 @@
             0,
             0,
             16,
-            4
+            16
           ],
           "texture": "#sundial_ring"
         },
@@ -25642,7 +25642,7 @@
             0,
             0,
             16,
-            4
+            16
           ],
           "texture": "#sundial_ring"
         },
@@ -25692,7 +25692,7 @@
             0,
             0,
             16,
-            4
+            16
           ],
           "texture": "#sundial_ring"
         },
@@ -25701,7 +25701,7 @@
             0,
             0,
             16,
-            4
+            16
           ],
           "texture": "#sundial_ring"
         },
