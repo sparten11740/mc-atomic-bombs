@@ -4,7 +4,8 @@ package dev.atomicbombs.block;
 import com.mojang.serialization.MapCodec;
 import dev.atomicbombs.registry.ModBlockEntities;
 import dev.atomicbombs.util.Interactions;
-import dev.atomicbombs.util.WorldBounds;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -53,8 +54,6 @@ public final class SundialBlock extends HorizontalDirectionalBlock implements En
     public static final IntegerProperty LAYER = IntegerProperty.create("layer", 0, LAYERS - 1);
     /** The sphere's centre above the ground, in blocks (76 px in tools/sundial.bbmodel). */
     private static final double SPHERE_CENTER_HEIGHT = 4.75;
-    private static final int REMOVE_FLAGS = Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS;
-    private static final ThreadLocal<Boolean> REMOVING = ThreadLocal.withInitial(() -> false);
 
     /** Opens the control panel; installed by the client at startup so this class never touches client code. */
     private static Consumer<BlockPos> panelOpener = anchor -> {};
@@ -99,6 +98,46 @@ public final class SundialBlock extends HorizontalDirectionalBlock implements En
         return anchor.relative(facing, segment).relative(facing.getClockWise(), column).above(layer);
     }
 
+    /** One of the bomb's 576 blocks, by segment, column and layer. */
+    private record Part(int segment, int column, int layer) {
+        /** Every block of the bomb, the anchor first. */
+        static final List<Part> ALL = all();
+
+        /** Lists the parts, segment by segment from the back. */
+        private static List<Part> all() {
+            List<Part> parts = new ArrayList<>(SEGMENTS * COLUMNS * LAYERS);
+            for (int segment = 0; segment < SEGMENTS; segment++) {
+                for (int column = 0; column < COLUMNS; column++) {
+                    for (int layer = 0; layer < LAYERS; layer++) {
+                        parts.add(new Part(segment, column, layer));
+                    }
+                }
+            }
+            return List.copyOf(parts);
+        }
+
+        /** Whether this is the anchor, which holds the countdown. */
+        boolean isAnchor() {
+            return segment == 0 && column == 0 && layer == 0;
+        }
+
+        /** Where this part sits for a bomb with that anchor and facing. */
+        BlockPos at(BlockPos anchor, Direction facing) {
+            return partAt(anchor, facing, segment, column, layer);
+        }
+
+        /** The state with this part's properties set. */
+        BlockState applyTo(BlockState state) {
+            return state.setValue(SEGMENT, segment).setValue(COLUMN, column).setValue(LAYER, layer);
+        }
+
+        /** Whether a block is this part of a Sundial facing the given way, not a stray block of a neighbouring one. */
+        boolean matches(BlockState state, Direction facing) {
+            return state.getBlock() instanceof SundialBlock && state.getValue(FACING) == facing
+                && state.getValue(SEGMENT) == segment && state.getValue(COLUMN) == column && state.getValue(LAYER) == layer;
+        }
+    }
+
     public static BlockPos anchorPos(BlockPos pos, BlockState state) {
         Direction facing = state.getValue(FACING);
         return pos.below(state.getValue(LAYER))
@@ -120,16 +159,8 @@ public final class SundialBlock extends HorizontalDirectionalBlock implements En
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         BlockPos anchor = context.getClickedPos();
         Direction facing = context.getHorizontalDirection();
-        Level level = context.getLevel();
-        for (int segment = 0; segment < SEGMENTS; segment++) {
-            for (int column = 0; column < COLUMNS; column++) {
-                for (int layer = 0; layer < LAYERS; layer++) {
-                    BlockPos pos = partAt(anchor, facing, segment, column, layer);
-                    if (!WorldBounds.contains(level, pos) || !level.getBlockState(pos).canBeReplaced(context)) {
-                        return null;
-                    }
-                }
-            }
+        if (!Multiblock.fits(context, Part.ALL.stream().map(part -> part.at(anchor, facing)).toList())) {
+            return null;
         }
         return defaultBlockState().setValue(FACING, facing);
     }
@@ -137,16 +168,17 @@ public final class SundialBlock extends HorizontalDirectionalBlock implements En
     @Override
     public void setPlacedBy(Level level, BlockPos anchor, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         Direction facing = state.getValue(FACING);
-        for (int segment = 0; segment < SEGMENTS; segment++) {
-            for (int column = 0; column < COLUMNS; column++) {
-                for (int layer = 0; layer < LAYERS; layer++) {
-                    if (segment == 0 && column == 0 && layer == 0) {
-                        continue;
-                    }
-                    BlockState part = state.setValue(SEGMENT, segment).setValue(COLUMN, column).setValue(LAYER, layer);
-                    level.setBlock(partAt(anchor, facing, segment, column, layer), part, Block.UPDATE_ALL);
+        // Put together in one go: each part placed would otherwise have every part already there search all 576
+        // for a signal. One search once it stands is enough.
+        Multiblock.rebuild(() -> {
+            for (Part part : Part.ALL) {
+                if (!part.isAnchor()) {
+                    level.setBlock(part.at(anchor, facing), part.applyTo(state), Block.UPDATE_ALL);
                 }
             }
+        });
+        if (level instanceof ServerLevel serverLevel && level.getBlockEntity(anchor) instanceof SundialBlockEntity entity) {
+            entity.onSignal(serverLevel, anyPartHasSignal(level, anchor, facing));
         }
     }
 
@@ -170,25 +202,23 @@ public final class SundialBlock extends HorizontalDirectionalBlock implements En
     *///?} else {
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos, boolean isMoving) {
     //?}
-        // While the bomb is being taken apart every part removed tells the rest, and each would search all 576 of
-        // them for a signal: hundreds of thousands of searches in one tick.
-        if (!(level instanceof ServerLevel serverLevel) || REMOVING.get()) {
+        // While the bomb is being put together or taken apart every part tells the rest, and each would search all
+        // 576 of them for a signal: hundreds of thousands of searches in one tick.
+        if (!(level instanceof ServerLevel serverLevel) || Multiblock.busy()) {
             return;
         }
         BlockPos anchor = anchorPos(pos, state);
         if (level.getBlockEntity(anchor) instanceof SundialBlockEntity entity) {
-            entity.onSignal(serverLevel, anyPartHasSignal(level, anchor, state.getValue(FACING)));
+            // A signal can only have arrived at the part that was told; only a signal held may have gone from anywhere.
+            boolean signal = level.hasNeighborSignal(pos) || entity.isPowered() && anyPartHasSignal(level, anchor, state.getValue(FACING));
+            entity.onSignal(serverLevel, signal);
         }
     }
 
     private static boolean anyPartHasSignal(Level level, BlockPos anchor, Direction facing) {
-        for (int segment = 0; segment < SEGMENTS; segment++) {
-            for (int column = 0; column < COLUMNS; column++) {
-                for (int layer = 0; layer < LAYERS; layer++) {
-                    if (level.hasNeighborSignal(partAt(anchor, facing, segment, column, layer))) {
-                        return true;
-                    }
-                }
+        for (Part part : Part.ALL) {
+            if (level.hasNeighborSignal(part.at(anchor, facing))) {
+                return true;
             }
         }
         return false;
@@ -233,27 +263,16 @@ public final class SundialBlock extends HorizontalDirectionalBlock implements En
 
     /** One block is going away, so the rest of the bomb goes with it; removing those does not start over. */
     private void removeOtherParts(BlockState state, Level level, BlockPos pos) {
-        if (REMOVING.get()) {
-            return;
-        }
-        REMOVING.set(true);
-        try {
+        Multiblock.rebuild(() -> {
             BlockPos anchor = anchorPos(pos, state);
             Direction facing = state.getValue(FACING);
-            for (int segment = 0; segment < SEGMENTS; segment++) {
-                for (int column = 0; column < COLUMNS; column++) {
-                    for (int layer = 0; layer < LAYERS; layer++) {
-                        BlockPos partPos = partAt(anchor, facing, segment, column, layer);
-                        BlockState part = level.getBlockState(partPos);
-                        if (!partPos.equals(pos) && part.is(this) && part.getValue(FACING) == facing) {
-                            level.setBlock(partPos, Blocks.AIR.defaultBlockState(), REMOVE_FLAGS);
-                        }
-                    }
+            for (Part part : Part.ALL) {
+                BlockPos partPos = part.at(anchor, facing);
+                if (!partPos.equals(pos) && part.matches(level.getBlockState(partPos), facing)) {
+                    level.setBlock(partPos, Blocks.AIR.defaultBlockState(), Multiblock.REMOVE_FLAGS);
                 }
             }
-        } finally {
-            REMOVING.remove();
-        }
+        });
     }
 
     @Override

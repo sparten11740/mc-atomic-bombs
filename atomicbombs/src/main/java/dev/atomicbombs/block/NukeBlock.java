@@ -7,7 +7,6 @@ import dev.atomicbombs.detonation.NukeDetonation;
 import dev.atomicbombs.detonation.NukeSettings;
 import dev.atomicbombs.registry.ModSounds;
 import dev.atomicbombs.util.Interactions;
-import dev.atomicbombs.util.WorldBounds;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -82,8 +81,6 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
     static final int FUSE_DISPLAY_MAX = 10;
     /** Projectiles at least this fast (blocks per tick) count as shells; arrows top out around 3. */
     private static final double SHELL_SPEED = 3.5;
-    private static final int REMOVE_FLAGS = Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS;
-    private static final ThreadLocal<Boolean> REMOVING = ThreadLocal.withInitial(() -> false);
     // The casing is 27.5 px across and sits on a cradle that reaches the ground, so each half-tile is solid from
     // the floor up, inset 2 px on the outer side, and the upper tiles stop just above the casing's top.
     private static final VoxelShape WEST_LOWER = Block.box(2, 0, 0, 16, 16, 16);
@@ -120,11 +117,8 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
         BlockPos anchor = context.getClickedPos();
         Direction facing = context.getHorizontalDirection();
         Level level = context.getLevel();
-        for (Part part : Part.ALL) {
-            BlockPos pos = part.at(anchor, facing);
-            if (!WorldBounds.contains(level, pos) || !level.getBlockState(pos).canBeReplaced(context)) {
-                return null;
-            }
+        if (!Multiblock.fits(context, Part.ALL.stream().map(part -> part.at(anchor, facing)).toList())) {
+            return null;
         }
         return defaultBlockState().setValue(FACING, facing)
             .setValue(WATERLOGGED, level.getFluidState(anchor).isSourceOfType(Fluids.WATER));
@@ -133,15 +127,17 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
     @Override
     public void setPlacedBy(Level level, BlockPos anchor, BlockState state, LivingEntity placer, ItemStack stack) {
         Direction facing = state.getValue(FACING);
-        for (Part part : Part.ALL) {
-            if (part.isAnchor()) {
-                continue;
+        Multiblock.rebuild(() -> {
+            for (Part part : Part.ALL) {
+                if (part.isAnchor()) {
+                    continue;
+                }
+                BlockPos pos = part.at(anchor, facing);
+                // Only still water: a part in a flowing stream would turn into a source block when removed.
+                boolean inWater = level.getFluidState(pos).isSourceOfType(Fluids.WATER);
+                level.setBlock(pos, part.applyTo(state).setValue(WATERLOGGED, inWater), Block.UPDATE_ALL);
             }
-            BlockPos pos = part.at(anchor, facing);
-            // Only still water: a part in a flowing stream would turn into a source block when removed.
-            boolean inWater = level.getFluidState(pos).isSourceOfType(Fluids.WATER);
-            level.setBlock(pos, part.applyTo(state).setValue(WATERLOGGED, inWater), Block.UPDATE_ALL);
-        }
+        });
         if (!level.isClientSide() && anyPartHasIgnitionSource(level, anchor, facing)) {
             ignite(level, anchor, state);
         }
@@ -153,7 +149,7 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
     *///?} else {
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos, boolean isMoving) {
     //?}
-        if (level.isClientSide()) {
+        if (level.isClientSide() || Multiblock.busy()) {
             return;
         }
         BlockPos anchor = anchorPos(pos, state);
@@ -415,7 +411,7 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
         Direction facing = state.getValue(FACING);
         // Read the settings before the anchor (and any block entity holding them) is removed.
         NukeSettings settings = settings(level, anchor);
-        level.setBlock(anchor, leftBehind(state), REMOVE_FLAGS);
+        level.setBlock(anchor, leftBehind(state), Multiblock.REMOVE_FLAGS);
         NukeDetonation.detonate(level, center(anchor, facing), settings);
     }
 
@@ -524,15 +520,7 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
 
     /** One part is going away, so the rest of the bomb goes with it; removing those does not start over. */
     private void removeOtherParts(BlockState state, Level level, BlockPos pos) {
-        if (REMOVING.get()) {
-            return;
-        }
-        REMOVING.set(true);
-        try {
-            removeEachOtherPart(state, level, pos);
-        } finally {
-            REMOVING.remove();
-        }
+        Multiblock.rebuild(() -> removeEachOtherPart(state, level, pos));
     }
 
     /** Removes every part but the one at pos, each leaving the water it sat in. */
@@ -546,7 +534,7 @@ public class NukeBlock extends HorizontalDirectionalBlock implements SimpleWater
             BlockPos partPos = part.at(anchor, facing);
             BlockState partState = level.getBlockState(partPos);
             if (!partPos.equals(pos) && isPartAt(partState, facing, part)) {
-                level.setBlock(partPos, leftBehind(partState), REMOVE_FLAGS);
+                level.setBlock(partPos, leftBehind(partState), Multiblock.REMOVE_FLAGS);
             }
         }
     }

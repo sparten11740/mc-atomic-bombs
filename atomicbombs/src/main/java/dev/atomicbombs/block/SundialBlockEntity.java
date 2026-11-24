@@ -60,6 +60,11 @@ public final class SundialBlockEntity extends BlockEntity {
         return detonatesAt > 0;
     }
 
+    /** Whether any block of the bomb had a redstone signal when last told. */
+    public boolean isPowered() {
+        return powered;
+    }
+
     /** Whether Gnomon has gone off and the bomb is standing out its last second. */
     public boolean hasFired() {
         return firedAt > 0;
