@@ -24,12 +24,15 @@ import org.slf4j.Logger;
  */
 public final class DevAutoJoin {
     private static final Logger LOGGER = LogUtils.getLogger();
+    /** The dev config's file name, in the config folder. */
     private static final String FILE_NAME = "atomicbombs-dev.json";
+    /** Whether the first title screen has been seen, so leaving a world for the title screen stays there. */
     private static boolean attempted;
 
     private DevAutoJoin() {
     }
 
+    /** The first time the title screen opens, applies the dev config and joins its world, if there is one. */
     public static void onScreenOpening(Screen screen) {
         if (attempted || !(screen instanceof TitleScreen)) {
             return;
@@ -47,8 +50,8 @@ public final class DevAutoJoin {
             world = json.has("autoJoinWorld") ? json.get("autoJoinWorld").getAsString() : "";
             keepRunning = !json.has("keepRunningUnfocused") || json.get("keepRunningUnfocused").getAsBoolean();
             fullscreen = json.has("fullscreen") ? json.get("fullscreen").getAsBoolean() : null;
-        } catch (IOException | RuntimeException e) {
-            LOGGER.warn("Could not read {}", file, e);
+        } catch (IOException | RuntimeException exception) {
+            LOGGER.warn("Could not read {}", file, exception);
             return;
         }
         Minecraft minecraft = Minecraft.getInstance();

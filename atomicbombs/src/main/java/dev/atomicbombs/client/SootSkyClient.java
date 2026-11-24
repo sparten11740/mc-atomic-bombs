@@ -147,10 +147,13 @@ public final class SootSkyClient {
         /** Thicker soot drifting across the billows another way and darkening them. */
         SOOT(CLOUDS_TEXTURE, Blend.DARKEN);
 
+        /** See {@link #texture()}. */
         @Nullable
         private final ResourceLocation texture;
+        /** See {@link #blend()}. */
         private final Blend blend;
 
+        /** A layer drawn with a texture, or none, and a way of blending. */
         Layer(@Nullable ResourceLocation texture, Blend blend) {
             this.texture = texture;
             this.blend = blend;
@@ -162,6 +165,7 @@ public final class SootSkyClient {
             return texture;
         }
 
+        /** How the layer is drawn onto what is already there. */
         public Blend blend() {
             return blend;
         }
@@ -170,6 +174,7 @@ public final class SootSkyClient {
     /** Takes the sky's vertices: a position round the camera (in blocks, along the world's axes), texture coordinates and a colour. */
     @FunctionalInterface
     public interface VertexSink {
+        /** Takes one vertex. */
         void vertex(float x, float y, float z, float u, float v, float red, float green, float blue, float alpha);
     }
 
@@ -217,10 +222,10 @@ public final class SootSkyClient {
         for (int segment = 0; segment <= SEGMENTS; segment++) {
             float around = glow * glowAround(segment, seconds);
             for (int ring = 0; ring < RINGS; ring++) {
-                int i = ring * (SEGMENTS + 1) + segment;
-                float x = DIRECTIONS[i * 3];
-                float y = DIRECTIONS[i * 3 + 1];
-                float z = DIRECTIONS[i * 3 + 2];
+                int point = ring * (SEGMENTS + 1) + segment;
+                float x = DIRECTIONS[point * 3];
+                float y = DIRECTIONS[point * 3 + 1];
+                float z = DIRECTIONS[point * 3 + 2];
                 float gradient = Easing.smoothstep(0.0F, GRADIENT_HEIGHT, y);
                 float haze = 1.0F - Easing.smoothstep(0.0F, HAZE_HEIGHT, y);
                 float glare = daylight * (float) Math.pow(Math.max(0.0F, x * sunX + y * sunY), SUN_GLARE_POWER);
@@ -232,18 +237,18 @@ public final class SootSkyClient {
                     float low = Mth.lerp(daylight, LOW_NIGHT[channel], LOW_DAY[channel]);
                     float zenith = Mth.lerp(daylight, ZENITH_NIGHT[channel], ZENITH_DAY[channel]);
                     float overcast = Mth.lerp(gradient, low, zenith) + SUN_GLARE[channel] * glare;
-                    SKY_COLORS[i * 3 + channel] = Mth.lerp(haze, overcast, fog[channel]) + EMBER[channel] * around * band;
+                    SKY_COLORS[point * 3 + channel] = Mth.lerp(haze, overcast, fog[channel]) + EMBER[channel] * around * band;
                     float light = Mth.lerp(daylight, BILLOW_NIGHT[channel], BILLOW_DAY[channel]) * lit;
-                    BILLOW_COLORS[i * 3 + channel] = (light + EMBER[channel] * around * underglow) * frameCover;
+                    BILLOW_COLORS[point * 3 + channel] = (light + EMBER[channel] * around * underglow) * frameCover;
                 }
-                SOOT_SHADES[i] = SOOT_DARKNESS * Easing.smoothstep(0.0F, 0.2F, y) * frameCover;
+                SOOT_SHADES[point] = SOOT_DARKNESS * Easing.smoothstep(0.0F, 0.2F, y) * frameCover;
                 float plane = 1.0F / (Math.max(0.0F, y) + PLANE_LIFT);
                 float planeX = x * plane;
                 float planeZ = z * plane;
-                BILLOW_UVS[i * 2] = planeX * BILLOW_SCALE + billowU;
-                BILLOW_UVS[i * 2 + 1] = planeZ * BILLOW_SCALE + billowV;
-                SOOT_UVS[i * 2] = (planeX * turnCos - planeZ * turnSin) * SOOT_SCALE + sootU;
-                SOOT_UVS[i * 2 + 1] = (planeX * turnSin + planeZ * turnCos) * SOOT_SCALE + sootV;
+                BILLOW_UVS[point * 2] = planeX * BILLOW_SCALE + billowU;
+                BILLOW_UVS[point * 2 + 1] = planeZ * BILLOW_SCALE + billowV;
+                SOOT_UVS[point * 2] = (planeX * turnCos - planeZ * turnSin) * SOOT_SCALE + sootU;
+                SOOT_UVS[point * 2 + 1] = (planeX * turnSin + planeZ * turnCos) * SOOT_SCALE + sootV;
             }
         }
         return true;
@@ -276,15 +281,18 @@ public final class SootSkyClient {
         return (RINGS - 1 - firstRing) * SEGMENTS * 4;
     }
 
-    private static void emitVertex(Layer layer, int i, VertexSink sink) {
-        float x = DIRECTIONS[i * 3] * RADIUS;
-        float y = DIRECTIONS[i * 3 + 1] * RADIUS;
-        float z = DIRECTIONS[i * 3 + 2] * RADIUS;
+    /** Hands one point of the sphere to the sink, in the layer's colour and texture coordinates. */
+    private static void emitVertex(Layer layer, int point, VertexSink sink) {
+        float x = DIRECTIONS[point * 3] * RADIUS;
+        float y = DIRECTIONS[point * 3 + 1] * RADIUS;
+        float z = DIRECTIONS[point * 3 + 2] * RADIUS;
         switch (layer) {
-            case SKY -> sink.vertex(x, y, z, 0.0F, 0.0F, SKY_COLORS[i * 3], SKY_COLORS[i * 3 + 1], SKY_COLORS[i * 3 + 2], frameCover);
-            case BILLOWS -> sink.vertex(x, y, z, BILLOW_UVS[i * 2], BILLOW_UVS[i * 2 + 1],
-                BILLOW_COLORS[i * 3], BILLOW_COLORS[i * 3 + 1], BILLOW_COLORS[i * 3 + 2], 1.0F);
-            case SOOT -> sink.vertex(x, y, z, SOOT_UVS[i * 2], SOOT_UVS[i * 2 + 1], SOOT_SHADES[i], SOOT_SHADES[i], SOOT_SHADES[i], 1.0F);
+            case SKY -> sink.vertex(x, y, z, 0.0F, 0.0F,
+                SKY_COLORS[point * 3], SKY_COLORS[point * 3 + 1], SKY_COLORS[point * 3 + 2], frameCover);
+            case BILLOWS -> sink.vertex(x, y, z, BILLOW_UVS[point * 2], BILLOW_UVS[point * 2 + 1],
+                BILLOW_COLORS[point * 3], BILLOW_COLORS[point * 3 + 1], BILLOW_COLORS[point * 3 + 2], 1.0F);
+            case SOOT -> sink.vertex(x, y, z, SOOT_UVS[point * 2], SOOT_UVS[point * 2 + 1],
+                SOOT_SHADES[point], SOOT_SHADES[point], SOOT_SHADES[point], 1.0F);
             case SUN -> throw new IllegalArgumentException("The sun is a quad of its own");
         }
     }
@@ -332,6 +340,7 @@ public final class SootSkyClient {
         return (float) (strength * (1 + FLICKER * Math.sin(FLICKER_WAVES * azimuth + FLICKER_SPEED * seconds)));
     }
 
+    /** The first ring at or above the horizon, which the soot layers start from. */
     private static int firstRingAtHorizon() {
         int ring = 0;
         while (RING_ELEVATIONS[ring] < 0) {
@@ -340,16 +349,17 @@ public final class SootSkyClient {
         return ring;
     }
 
+    /** The unit direction of every point of the sphere, ring by ring from the bottom, as x, y and z in a row. */
     private static float[] directions() {
         float[] directions = new float[VERTICES * 3];
         for (int ring = 0; ring < RINGS; ring++) {
             float elevation = RING_ELEVATIONS[ring] * Mth.DEG_TO_RAD;
             for (int segment = 0; segment <= SEGMENTS; segment++) {
                 float azimuth = segment * (float) (Math.PI * 2) / SEGMENTS;
-                int i = (ring * (SEGMENTS + 1) + segment) * 3;
-                directions[i] = Mth.cos(elevation) * Mth.cos(azimuth);
-                directions[i + 1] = Mth.sin(elevation);
-                directions[i + 2] = Mth.cos(elevation) * Mth.sin(azimuth);
+                int offset = (ring * (SEGMENTS + 1) + segment) * 3;
+                directions[offset] = Mth.cos(elevation) * Mth.cos(azimuth);
+                directions[offset + 1] = Mth.sin(elevation);
+                directions[offset + 2] = Mth.cos(elevation) * Mth.sin(azimuth);
             }
         }
         return directions;

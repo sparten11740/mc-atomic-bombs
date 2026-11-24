@@ -29,12 +29,15 @@ public final class ShrapnelParticle extends TextureSheetParticle {
     private static final float GLOW_SHARE = 0.5F;
     /** Tints over the light steel texture: white-hot, the orange it cools through, and the steel it ends as. */
     private static final float[] WHITE_HOT = {1.0F, 0.95F, 0.8F};
+    /** The orange a shard passes through halfway to cold. */
     private static final float[] ORANGE = {1.0F, 0.55F, 0.2F};
+    /** Bare steel, once it has cooled. */
     private static final float[] STEEL = {0.42F, 0.44F, 0.46F};
 
     /** How fast it tumbles, in radians per tick, slowing as it does. */
     private float spin;
 
+    /** A shard at a place, flung at a speed, with a random size, lifetime and tumble. */
     private ShrapnelParticle(
         ClientLevel level, double x, double y, double z, double xd, double yd, double zd, TextureAtlasSprite sprite
     ) {
@@ -57,6 +60,7 @@ public final class ShrapnelParticle extends TextureSheetParticle {
         tint();
     }
 
+    /** Falls and collides as the game moves it, tumbles while it flies and cools. */
     @Override
     public void tick() {
         super.tick();
@@ -74,14 +78,15 @@ public final class ShrapnelParticle extends TextureSheetParticle {
         return 1.0F - Mth.clamp(age / (lifetime * GLOW_SHARE), 0.0F, 1.0F);
     }
 
+    /** Tints the shard for its heat: steel to orange over the cooler half, orange to white-hot over the hotter. */
     private void tint() {
         float heat = heat();
         float[] from = heat > 0.5F ? ORANGE : STEEL;
         float[] to = heat > 0.5F ? WHITE_HOT : ORANGE;
-        float t = heat > 0.5F ? (heat - 0.5F) * 2.0F : heat * 2.0F;
-        rCol = Mth.lerp(t, from[0], to[0]);
-        gCol = Mth.lerp(t, from[1], to[1]);
-        bCol = Mth.lerp(t, from[2], to[2]);
+        float share = heat > 0.5F ? (heat - 0.5F) * 2.0F : heat * 2.0F;
+        rCol = Mth.lerp(share, from[0], to[0]);
+        gCol = Mth.lerp(share, from[1], to[1]);
+        bCol = Mth.lerp(share, from[2], to[2]);
     }
 
     /** Hot, it shines by its own light; cooled, the world lights it. */
@@ -96,6 +101,7 @@ public final class ShrapnelParticle extends TextureSheetParticle {
     }
     //?}
 
+    // Drawn solid: a shard is a piece of steel, not a puff.
     //? if >=1.21.9 {
     /*@Override
     protected Layer getLayer() {
@@ -108,6 +114,7 @@ public final class ShrapnelParticle extends TextureSheetParticle {
     }
     //?}
 
+    /** Makes shards for the hull shard particle type, each with a random sprite. */
     public record Provider(SpriteSet sprites) implements ParticleProvider<SimpleParticleType> {
         @Override
         //? if >=1.21.9 {

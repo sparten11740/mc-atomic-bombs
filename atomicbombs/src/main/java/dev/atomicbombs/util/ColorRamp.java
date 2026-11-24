@@ -11,10 +11,10 @@ public record ColorRamp(float[] stops, float[][] colors) {
      * Writes the colour (red, green, blue) a share of the way through into rgb, and returns it; past either end, the
      * colour of that end. Into an array of the caller's, since particles ask every tick, thousands at a time.
      */
-    public float[] at(float t, float[] rgb) {
+    public float[] at(float life, float[] rgb) {
         for (int i = 1; i < stops.length; i++) {
-            if (t <= stops[i]) {
-                float share = Mth.clamp((t - stops[i - 1]) / (stops[i] - stops[i - 1]), 0.0F, 1.0F);
+            if (life <= stops[i]) {
+                float share = Mth.clamp((life - stops[i - 1]) / (stops[i] - stops[i - 1]), 0.0F, 1.0F);
                 float[] from = colors[i - 1];
                 float[] to = colors[i];
                 for (int channel = 0; channel < 3; channel++) {
