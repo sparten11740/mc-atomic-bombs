@@ -22,8 +22,11 @@ import net.minecraft.util.Mth;
 public record NukeSettings(double yield, int fuseSeconds, boolean fires, boolean crater, int falloutMinutes, boolean storm) {
     public static final double MIN_YIELD = 0.25;
     public static final double MAX_YIELD = 3.0;
-    /** Sundial's yield (see SundialDetonation): saved blasts may be this big, though no panel can ask for it. */
-    public static final double SUNDIAL_YIELD = 5.0;
+    /**
+     * Sundial's yield (see SundialDetonation), for a crater 2,000 blocks across: saved blasts may be this big, though no
+     * panel can ask for it.
+     */
+    public static final double SUNDIAL_YIELD = 1000.0 / BlastScale.CRATER_RADIUS;
     public static final int MIN_FUSE = 1;
     public static final int MAX_FUSE = 60;
     public static final int MAX_FALLOUT = 10;
@@ -56,9 +59,9 @@ public record NukeSettings(double yield, int fuseSeconds, boolean fires, boolean
         );
     }
 
-    /** Whether the blast is Sundial's size: its cloud stands for minutes and towers over the whole dimension. */
+    /** Whether the blast is beyond any panel's size, as Sundial's is: its cloud stands for minutes and towers over the whole dimension. */
     public boolean sundialClass() {
-        return yield >= SUNDIAL_YIELD;
+        return yield > MAX_YIELD;
     }
 
     public NukeSettings withYield(double value) {

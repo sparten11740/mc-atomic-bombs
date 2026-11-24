@@ -2,6 +2,7 @@ package dev.atomicbombs.detonation.terrain;
 
 import dev.atomicbombs.detonation.BlastScale;
 import dev.atomicbombs.detonation.NukeSettings;
+import net.minecraft.util.Mth;
 
 /**
  * What a crater cuts, in blocks over and under ground zero for a column some distance (squared) from it: a bowl under
@@ -11,13 +12,15 @@ record CraterShape(int radius, int depth, int domeHeight, double chimneyRadius, 
     // At yield 1; everything scales with NukeSettings.yield, the chimney with the cloud.
     private static final int DOME_HEIGHT = 36;
     private static final int MIN_DEPTH = 4;
+    /** The deepest any bowl goes, Sundial's: a wider one only gets shallower for its size, as large craters do. */
+    private static final int MAX_DEPTH = 150;
     private static final int MIN_DOME = 3;
 
     static CraterShape of(NukeSettings settings) {
         double cloudScale = BlastScale.cloudScale(settings.yield());
         return new CraterShape(
             settings.scale(BlastScale.CRATER_RADIUS),
-            Math.max(MIN_DEPTH, settings.scale(BlastScale.CRATER_DEPTH)),
+            Mth.clamp(settings.scale(BlastScale.CRATER_DEPTH), MIN_DEPTH, MAX_DEPTH),
             settings.scale(DOME_HEIGHT),
             BlastScale.STEM_RADIUS * cloudScale,
             BlastScale.STEM_HEIGHT * cloudScale);

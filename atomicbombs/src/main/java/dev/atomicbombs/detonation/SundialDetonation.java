@@ -1,5 +1,6 @@
 package dev.atomicbombs.detonation;
 
+import dev.atomicbombs.detonation.blast.BlastEffects;
 import dev.atomicbombs.detonation.terrain.WorldRuin;
 import dev.atomicbombs.network.BlastEffectsPayload;
 import dev.atomicbombs.network.ShockFrontPayload;
@@ -17,7 +18,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Sundial going off: Gnomon's one gigaton, then a second later Sundial's ten. Around ground zero it is a Fat Man
- * blast at five times the size (a crater some 300 blocks across); beyond that, the whole dimension feels it. The
+ * blast nearly seventeen times the size (a crater 2,000 blocks across); beyond that, the whole dimension feels it. The
  * flash reaches every player at once, the ground shakes as the quake runs out to them, and the roar arrives at the
  * speed of sound, nearly a minute later ten thousand blocks out, with a wall of dust rolling over them
  * (ShockFrontClient).
@@ -25,13 +26,13 @@ import net.minecraft.world.phys.Vec3;
 public final class SundialDetonation {
     /** As far as the siren carries; stopping it reaches as far. */
     public static final double SIREN_RANGE = ModSounds.SUNDIAL_SIREN_RANGE;
-    /** The local blast: everything a Fat Man does at five times the size, the longest fallout and the storm. */
+    /** The local blast: everything a Fat Man does at Sundial's yield, the longest fallout and the storm. */
     public static final NukeSettings BLAST =
         new NukeSettings(NukeSettings.SUNDIAL_YIELD, 1, true, true, NukeSettings.MAX_FALLOUT, true);
     /** Gnomon goes off first and sets off Sundial a second later. */
     public static final int SECONDARY_DELAY_TICKS = 20;
-    /** Out to here the local blast's own flash reaches players, and the quake shakes them at full strength. */
-    public static final double LOCAL_REACH = 2000.0;
+    /** Out to here the local blast's own flash and shake reach players (BlastEffects), and the quake shakes them at full strength. */
+    public static final double LOCAL_REACH = BlastEffects.reach(BLAST);
     /** How fast the quake runs through the ground, in blocks per tick; SundialPanic throws what it passes at that pace. */
     public static final double QUAKE_BLOCKS_PER_TICK = 40.0;
     /** How far out the quake is still felt. */

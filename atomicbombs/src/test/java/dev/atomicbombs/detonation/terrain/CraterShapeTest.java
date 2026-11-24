@@ -37,10 +37,15 @@ class CraterShapeTest {
 
     @Test
     void chimneyStopsGrowingWithTheCloudWhileTheDomeDoesNot() {
-        assertEquals(180, SUNDIAL.domeTop(0));
+        assertEquals(600, SUNDIAL.domeTop(0));
         assertEquals(390, SUNDIAL.chimneyTop(0));
-        assertTrue(SUNDIAL.chimneyTop(squared(45)) > SUNDIAL.domeTop(squared(45)));
         assertEquals(0, SUNDIAL.chimneyTop(squared(46)));
+    }
+
+    @Test
+    void sundialsBowlIsTwoThousandBlocksAcrossButNoDeeperThanAnyOther() {
+        assertEquals(1000, SUNDIAL.radius());
+        assertEquals(150, SUNDIAL.bottom(0));
     }
 
     @Test

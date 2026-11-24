@@ -18,7 +18,7 @@ The first release, for NeoForge and Fabric on Minecraft 1.21.1, 1.21.11, 26.1.2,
   both, and blows a minute after arming unless its self-destruct is switched off. Its panel works with pictures, for
   players who cannot read yet.
 - **Sundial:** the doomsday bomb, with countdown displays and a 10 to 60 second fuse. Its trigger bursts the hull a
-  second early; then a crater 600 blocks across, firestorms, a shock front racing over the land and a nuclear winter
+  second early; then a crater 2,000 blocks across, firestorms, a shock front racing over the land and a nuclear winter
   that closes the sky with soot.
 - **Survival:** the Fat Man and the Fat Man Seeker are crafted round a Plutonium Core, which takes blaze powder from
   the Nether. The Creative Fat Man and Sundial stay creative only.

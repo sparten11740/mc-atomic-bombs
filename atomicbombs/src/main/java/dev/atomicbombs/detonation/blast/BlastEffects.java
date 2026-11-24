@@ -37,6 +37,11 @@ public final class BlastEffects {
         player.connection.send(new ClientboundSetEntityMotionPacket(player));
     }
 
+    /** How far a blast's flash and shake reach players, whichever is further. */
+    public static double reach(NukeSettings settings) {
+        return Math.max(settings.scale(BlastScale.BLAST_WAVE_RADIUS), settings.scale(FLASH_RADIUS));
+    }
+
     public static void trigger(ServerLevel level, Vec3 center, NukeSettings settings) {
         double shakeRadius = settings.scale(BlastScale.BLAST_WAVE_RADIUS);
         double flashRadius = settings.scale(FLASH_RADIUS);

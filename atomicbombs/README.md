@@ -106,7 +106,7 @@ stood, churning, black smoke curling round it. It beats as it swells, four times
 white-hot from the heart and throws off sparks and a ring of white along the ground, while anyone within 50 blocks is
 thrown clear, creative players and fliers included. Sundial follows a second later:
 
-- **The blast:** a Fat Man nearly four times over: a crater 600 blocks across, firestorms, black rain and the longest
+- **The blast:** a Fat Man nearly thirteen times over: a crater 2,000 blocks across, firestorms, black rain and the longest
   fallout. Anyone within 240 blocks is inside its fire for ten seconds. Players near it are flung through the air,
   creative players and fliers included.
 - **The whole dimension feels it:** every player sees the flash; the ground hits, then shakes violently for half a
