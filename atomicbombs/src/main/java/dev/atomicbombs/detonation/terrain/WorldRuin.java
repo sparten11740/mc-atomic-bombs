@@ -14,7 +14,6 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
@@ -49,6 +48,11 @@ public final class WorldRuin {
     private static final int FIRE_FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
     /** Chance per column, in the middle band, of a fire still burning on the ruined ground. */
     private static final float FIRE_CHANCE = 0.004F;
+    /**
+     * How often the chunks round the players are looked over for any that loaded without the ruin noticing, as one
+     * that is not yet there when its turn comes can.
+     */
+    private static final int LOOK_OVER_TICKS = 20;
     private static final LevelTasks<Zone> ZONES = LevelTasks.concurrent(Integer.MAX_VALUE);
 
     private WorldRuin() {
@@ -81,6 +85,7 @@ public final class WorldRuin {
         private final ChunkMask done;
         private final LongArrayFIFOQueue pending = new LongArrayFIFOQueue();
         private final ChunkEdits edits = new ChunkEdits();
+        private int lookOverTicks;
 
         private Zone(int centerX, int centerZ, int startRadius, int fullRadius, long[] done) {
             this.centerX = centerX;
@@ -96,15 +101,29 @@ public final class WorldRuin {
             }
         }
 
+        /** Every so often, while nothing is waiting, queues the loaded chunks round the players still to be ruined. */
+        private void lookOver(ServerLevel level) {
+            if (++lookOverTicks % LOOK_OVER_TICKS != 0 || !pending.isEmpty()) {
+                return;
+            }
+            ChunkMask.forEachNearPlayers(level, chunkKey -> {
+                if (done.contains(chunkKey) && !done.get(chunkKey)
+                    && level.getChunkSource().getChunkNow(ChunkPos.getX(chunkKey), ChunkPos.getZ(chunkKey)) != null) {
+                    pending.enqueue(chunkKey);
+                }
+            });
+        }
+
         @Override
         public boolean tick(ServerLevel level) {
+            lookOver(level);
             long deadline = BUDGET.deadline(level);
             while (!pending.isEmpty() && System.nanoTime() < deadline) {
                 long chunkKey = pending.dequeueLong();
                 if (done.get(chunkKey)) {
                     continue;
                 }
-                // Gone again before its turn: it is offered again when it next loads.
+                // Not there yet, or gone again: the look-over or its next load queues it again.
                 LevelChunk chunk = level.getChunkSource().getChunkNow(ChunkPos.getX(chunkKey), ChunkPos.getZ(chunkKey));
                 if (chunk != null) {
                     ruin(level, chunk);
@@ -229,20 +248,7 @@ public final class WorldRuin {
         CraterRings rings = CraterRings.of(settings);
         Zone zone = new Zone((int) Math.floor(center.x), (int) Math.floor(center.z), rings.solidScorch(), rings.scorch(), new long[0]);
         ZONES.add(level, zone);
-        int view = level.getServer().getPlayerList().getViewDistance();
-        for (ServerPlayer player : level.players()) {
-            ChunkPos middle = player.chunkPosition();
-            int middleX = SectionPos.blockToSectionCoord(middle.getMinBlockX());
-            int middleZ = SectionPos.blockToSectionCoord(middle.getMinBlockZ());
-            for (int dx = -view; dx <= view; dx++) {
-                for (int dz = -view; dz <= view; dz++) {
-                    zone.offer(ChunkMask.key(middleX + dx, middleZ + dz));
-                }
-            }
-        }
-        for (long chunkKey : level.getForcedChunks()) {
-            zone.offer(chunkKey);
-        }
+        ChunkMask.forEachNearPlayers(level, zone::offer);
     }
 
     public static void onChunkLoad(ServerLevel level, ChunkPos chunk) {

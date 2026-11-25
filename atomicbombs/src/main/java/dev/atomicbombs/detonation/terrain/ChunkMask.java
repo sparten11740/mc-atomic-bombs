@@ -1,6 +1,9 @@
 package dev.atomicbombs.detonation.terrain;
 
+import java.util.function.LongConsumer;
 import net.minecraft.core.SectionPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
 
 /**
@@ -33,6 +36,26 @@ final class ChunkMask {
     static long key(ChunkPos chunk) {
         // ChunkPos keeps its coordinates in fields up to 1.21.x and in record accessors from 26.1; both have these.
         return key(SectionPos.blockToSectionCoord(chunk.getMinBlockX()), SectionPos.blockToSectionCoord(chunk.getMinBlockZ()));
+    }
+
+    /**
+     * Hands every chunk that can be loaded to the action, as ChunkPos longs: those within the view distance of a player
+     * in the level and those kept loaded by force (some more than once).
+     */
+    static void forEachNearPlayers(ServerLevel level, LongConsumer action) {
+        int view = level.getServer().getPlayerList().getViewDistance();
+        for (ServerPlayer player : level.players()) {
+            int middleX = SectionPos.blockToSectionCoord(player.getBlockX());
+            int middleZ = SectionPos.blockToSectionCoord(player.getBlockZ());
+            for (int dx = -view; dx <= view; dx++) {
+                for (int dz = -view; dz <= view; dz++) {
+                    action.accept(key(middleX + dx, middleZ + dz));
+                }
+            }
+        }
+        for (long chunkKey : level.getForcedChunks()) {
+            action.accept(chunkKey);
+        }
     }
 
     /** Whether a chunk, as a ChunkPos long, lies inside the square. */

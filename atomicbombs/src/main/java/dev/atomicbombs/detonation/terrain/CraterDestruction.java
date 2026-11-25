@@ -81,6 +81,11 @@ public final class CraterDestruction {
     private static final long WORK_BUDGET_NANOS = 15_000_000L;
     /** Wall time per tick for finished craters' ground loading late as players walk up to it, all craters together. */
     private static final TickBudget LATE_BUDGET = new TickBudget(4_000_000L);
+    /**
+     * How often the chunks left for later are looked over for any that loaded without the crater noticing, as one that
+     * loads just as the crater passes it can.
+     */
+    private static final int LATE_LOOK_OVER_TICKS = 20;
     /** The save layout: 2 since craters are dug a chunk at a time. */
     private static final int SAVE_VERSION = 2;
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -245,6 +250,7 @@ public final class CraterDestruction {
         private final ChunkMask lateWave;
         /** Late chunks that have loaded since, in the order they did. */
         private final LongArrayFIFOQueue arrived = new LongArrayFIFOQueue();
+        private int lateLookOverTicks;
         private final ChunkEdits edits = new ChunkEdits();
         private final Stats stats = new Stats();
         private int footprintTicks;
@@ -373,6 +379,7 @@ public final class CraterDestruction {
         @Override
         public boolean tick(ServerLevel level) {
             if (lingering) {
+                lookOverLate(level);
                 catchUp(level, LATE_BUDGET.deadline(level));
                 edits.resend(level);
                 return lateBowl.isEmpty() && lateWave.isEmpty() && !edits.resendsPending();
@@ -416,6 +423,7 @@ public final class CraterDestruction {
             }
             double waveRadius = Math.min(scorchRadius, ++waveTicks * waveBlocksPerTick);
             sweepWave(level, waveRadius, deadline);
+            lookOverLate(level);
             catchUp(level, deadline);
             edits.resend(level);
             if (waveTicks % 200 == 0 && waveChunkIndex < waveChunks.length) {
@@ -433,12 +441,25 @@ public final class CraterDestruction {
             }
         }
 
+        /** Every so often, while nothing is queued, queues the chunks left for later that are loaded by now. */
+        private void lookOverLate(ServerLevel level) {
+            if (++lateLookOverTicks % LATE_LOOK_OVER_TICKS != 0 || !arrived.isEmpty()) {
+                return;
+            }
+            ChunkMask.forEachNearPlayers(level, chunkKey -> {
+                if ((lateBowl.get(chunkKey) || lateWave.get(chunkKey))
+                    && level.getChunkSource().getChunkNow(ChunkPos.getX(chunkKey), ChunkPos.getZ(chunkKey)) != null) {
+                    arrived.enqueue(chunkKey);
+                }
+            });
+        }
+
         /** Cuts or sweeps the chunks left for later that have loaded since. */
         private void catchUp(ServerLevel level, long deadline) {
             while (!arrived.isEmpty() && System.nanoTime() < deadline) {
                 long chunkKey = arrived.dequeueLong();
                 LevelChunk chunk = level.getChunkSource().getChunkNow(ChunkPos.getX(chunkKey), ChunkPos.getZ(chunkKey));
-                // Gone again before its turn: it is offered again when it next loads.
+                // Not there yet, or gone again: the look-over or its next load queues it again.
                 if (chunk == null) {
                     continue;
                 }
