@@ -5,6 +5,8 @@ import com.mojang.serialization.MapCodec;
 import dev.atomicbombs.network.PanelRequests;
 import dev.atomicbombs.registry.ModBlockEntities;
 import dev.atomicbombs.util.Interactions;
+import dev.atomicbombs.util.Particles;
+import dev.atomicbombs.util.WorldBounds;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -12,18 +14,24 @@ import java.util.function.Function;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.SaplingBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -31,6 +39,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 //? if >=1.21.2
@@ -41,6 +50,9 @@ import net.minecraft.world.phys.Vec3;
  * renderer (SundialRenderer, at the anchor) draws, every block of it invisible and solid. The anchor (segment 0,
  * column 0, layer 0: the back left block at the foot) holds the countdown in a {@link SundialBlockEntity}; any
  * block of it opens the control panel. Breaking one block takes the whole bomb with it.
+ *
+ * <p>It is placed with the middle of the ground it stands on where it was clicked. Natural ground and growth in its
+ * space are cleared away, anyone standing there is moved out, and anything else in the way keeps it from being placed.
  *
  * <p>Segments count forward along the facing, columns to the right of it, layers up.
  */
@@ -62,6 +74,9 @@ public final class SundialBlock extends HorizontalDirectionalBlock implements En
     public static final IntegerProperty LAYER = IntegerProperty.create("layer", 0, LAYERS - 1);
     /** The sphere's centre above the ground, in blocks (76 px in tools/sundial.bbmodel). */
     private static final double SPHERE_CENTER_HEIGHT = 4.75;
+
+    /** How far past the edge of the bomb's ground anyone standing in its space is moved out. */
+    private static final double MOVE_OUT_MARGIN = 0.05;
 
     /** How much further than a player's reach the anchor may be: the panel opens from any block of the bomb. */
     public static final double PANEL_REACH = 13.0;
@@ -175,11 +190,6 @@ public final class SundialBlock extends HorizontalDirectionalBlock implements En
             return List.copyOf(parts);
         }
 
-        /** Whether this is the anchor, which holds the countdown. */
-        boolean isAnchor() {
-            return segment == 0 && column == 0 && layer == 0;
-        }
-
         /** Where this part sits for a bomb with that anchor and facing. */
         BlockPos at(BlockPos anchor, Direction facing) {
             return partAt(anchor, facing, segment, column, layer);
@@ -214,32 +224,114 @@ public final class SundialBlock extends HorizontalDirectionalBlock implements En
             anchor.getZ() + 0.5 + right.getStepZ() * (COLUMNS - 1) / 2.0 + facing.getStepZ() * (SEGMENTS - 1) / 2.0);
     }
 
+    /**
+     * The block clicked becomes whichever part of the bomb stands there, with the middle of its ground where it was
+     * clicked; setPlacedBy builds the rest round it. If anything but natural ground and growth is in the way, or the
+     * world's edge, nothing is placed and the player is told what.
+     */
     @Nullable
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        BlockPos anchor = context.getClickedPos();
+        BlockPos placed = context.getClickedPos();
         Direction facing = context.getHorizontalDirection();
-        if (!Multiblock.fits(context, Part.ALL.stream().map(part -> part.at(anchor, facing)).toList())) {
+        BlockPos anchor = Multiblock.centredAnchor(context.getClickLocation(), placed.getY(), facing, SEGMENTS, COLUMNS);
+        List<BlockPos> parts = Part.ALL.stream().map(part -> part.at(anchor, facing)).toList();
+        BlockPos blocked = Multiblock.firstInTheWay(context, parts, SundialBlock::clearsAway);
+        if (blocked != null) {
+            if (context.getLevel() instanceof ServerLevel level && context.getPlayer() instanceof ServerPlayer player) {
+                tellInTheWay(level, player, blocked);
+            }
             return null;
         }
-        return defaultBlockState().setValue(FACING, facing);
+        Direction right = facing.getClockWise();
+        int dx = placed.getX() - anchor.getX();
+        int dz = placed.getZ() - anchor.getZ();
+        Part part = new Part(dx * facing.getStepX() + dz * facing.getStepZ(), dx * right.getStepX() + dz * right.getStepZ(), 0);
+        return part.applyTo(defaultBlockState().setValue(FACING, facing));
     }
 
-    /** Builds the rest of the bomb round the placed anchor, and tells the anchor whether redstone already powers it. */
+    /**
+     * What Sundial clears from its space when it is placed, as a pad would be dug for it: natural ground and growth,
+     * never anything with a block entity or that cannot be broken.
+     */
+    private static boolean clearsAway(BlockState state) {
+        if (state.hasBlockEntity() || state.getDestroySpeed(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) < 0) {
+            return false;
+        }
+        boolean growth = state.is(BlockTags.LEAVES) || state.is(BlockTags.LOGS) || state.getBlock() instanceof SaplingBlock
+            || state.is(BlockTags.FLOWERS) || state.is(BlockTags.REPLACEABLE_BY_TREES) || state.is(Blocks.SUGAR_CANE)
+            || state.is(Blocks.CACTUS) || state.is(Blocks.BAMBOO);
+        boolean ground = state.is(BlockTags.DIRT) || state.is(BlockTags.SAND) || state.is(BlockTags.BASE_STONE_OVERWORLD)
+            || state.is(BlockTags.TERRACOTTA) || state.is(BlockTags.SNOW) || state.is(BlockTags.ICE) || state.is(Blocks.GRAVEL)
+            || state.is(Blocks.CLAY);
+        return growth || ground;
+    }
+
+    /** Tells a player what keeps Sundial from being placed, and marks the spot. */
+    private static void tellInTheWay(ServerLevel level, ServerPlayer player, BlockPos blocked) {
+        Component message = WorldBounds.contains(level, blocked)
+            ? Component.translatable("block.atomicbombs.sundial.in_the_way", level.getBlockState(blocked).getBlock().getName())
+            : Component.translatable("block.atomicbombs.sundial.out_of_world");
+        //? if >=26.1 {
+        /*player.sendOverlayMessage(message);
+        *///?} else {
+        player.displayClientMessage(message, true);
+        //?}
+        Vec3 spot = Vec3.atCenterOf(blocked);
+        Particles.sendFar(level, player, ParticleTypes.ANGRY_VILLAGER, spot.x, spot.y, spot.z, 4, 0.3, 0.3, 0.3, 0);
+    }
+
+    /**
+     * Builds the rest of the bomb round the part placed, over whatever natural ground and growth stood in its space,
+     * tells the anchor whether redstone already powers it, and moves anyone standing in its space out.
+     */
     @Override
-    public void setPlacedBy(Level level, BlockPos anchor, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         Direction facing = state.getValue(FACING);
+        BlockPos anchor = anchorPos(pos, state);
         // Put together in one go: each part placed would otherwise have every part already there search all 576
         // for a signal. One search once it stands is enough.
         Multiblock.rebuild(() -> {
             for (Part part : Part.ALL) {
-                if (!part.isAnchor()) {
-                    level.setBlock(part.at(anchor, facing), part.applyTo(state), Block.UPDATE_ALL);
+                BlockPos partPos = part.at(anchor, facing);
+                if (!partPos.equals(pos)) {
+                    level.setBlock(partPos, part.applyTo(state), Block.UPDATE_ALL);
                 }
             }
         });
-        if (level instanceof ServerLevel serverLevel && level.getBlockEntity(anchor) instanceof SundialBlockEntity entity) {
-            entity.onSignal(serverLevel, anyPartHasSignal(level, anchor, facing));
+        if (level instanceof ServerLevel serverLevel) {
+            if (level.getBlockEntity(anchor) instanceof SundialBlockEntity entity) {
+                entity.onSignal(serverLevel, anyPartHasSignal(level, anchor, facing));
+            }
+            moveOut(serverLevel, anchor, facing);
+        }
+    }
+
+    /** Moves anyone standing in the bomb's space straight out past the nearest edge of the ground it stands on. */
+    private static void moveOut(ServerLevel level, BlockPos anchor, Direction facing) {
+        BlockPos far = partAt(anchor, facing, SEGMENTS - 1, COLUMNS - 1, LAYERS - 1);
+        AABB space = new AABB(Math.min(anchor.getX(), far.getX()), anchor.getY(), Math.min(anchor.getZ(), far.getZ()),
+            Math.max(anchor.getX(), far.getX()) + 1, far.getY() + 1, Math.max(anchor.getZ(), far.getZ()) + 1);
+        for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, space, entity -> !entity.isSpectator())) {
+            AABB box = entity.getBoundingBox();
+            // How far it has to go to be clear of each side; it goes the shortest way.
+            double west = box.maxX - space.minX;
+            double east = space.maxX - box.minX;
+            double north = box.maxZ - space.minZ;
+            double south = space.maxZ - box.minZ;
+            double shortest = Math.min(Math.min(west, east), Math.min(north, south));
+            double x = entity.getX();
+            double z = entity.getZ();
+            if (shortest == west) {
+                x -= west + MOVE_OUT_MARGIN;
+            } else if (shortest == east) {
+                x += east + MOVE_OUT_MARGIN;
+            } else if (shortest == north) {
+                z -= north + MOVE_OUT_MARGIN;
+            } else {
+                z += south + MOVE_OUT_MARGIN;
+            }
+            entity.teleportTo(x, entity.getY(), z);
         }
     }
 

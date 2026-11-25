@@ -93,12 +93,13 @@ it above ground to defuse it.
 ## Sundial
 
 Edward Teller's proposed 10-gigaton bomb, with its 1-gigaton primary, Gnomon: a steel sphere standing in a yellow frame
-with catwalks, an 8×8×9 multiblock. Creative only. Click any part of it to open its panel and arm it, or give any part
-of it a redstone signal: the rings round the sphere start turning and their lamps blink, both faster and faster over the
-countdown (a minute, or as little as 10 seconds set on the panel's slider), its seconds lit on displays strapped to the
-front and back, while the Fat Man's siren, pitched lower, carries for a kilometre. Every animal and villager that hears
-it runs from it, crying out as it goes, until the siren stops. Arm it, and it keeps its chunk loaded until it goes off
-or is disarmed.
+with catwalks, an 8×8×9 multiblock. Creative only. Place it where you want the middle of its ground: it clears the
+plants, trees and natural ground in its way and moves anyone standing there aside, but won't go where something built is
+in the way. Click any part of it to open its panel and arm it, or give any part of it a redstone signal: the rings round
+the sphere start turning and their lamps blink, both faster and faster over the countdown (a minute, or as little as 10
+seconds set on the panel's slider), its seconds lit on displays strapped to the front and back, while the Fat Man's
+siren, pitched lower, carries for a kilometre. Every animal and villager that hears it runs from it, crying out as it
+goes, until the siren stops. Arm it, and it keeps its chunk loaded until it goes off or is disarmed.
 
 For the last five seconds a heartbeat quickens; two seconds before the end, every sound in the world stops. Then Gnomon
 goes off inside it: the hull bursts, white-hot shards of plating tumbling out, and a fireball boils up where the sphere

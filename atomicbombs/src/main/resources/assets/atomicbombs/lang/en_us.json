@@ -45,6 +45,8 @@
   "screen.atomicbombs.seeker.bouncer": "BOUNCER",
   "screen.atomicbombs.seeker.burrower": "BURROWER",
   "block.atomicbombs.sundial": "Sundial",
+  "block.atomicbombs.sundial.in_the_way": "Sundial won't fit here: %s is in the way.",
+  "block.atomicbombs.sundial.out_of_world": "Sundial won't fit here: it would reach out of the world.",
   "subtitles.atomicbombs.sundial_siren": "Sundial siren wails",
   "subtitles.atomicbombs.sundial_blast": "Sundial detonates",
   "subtitles.atomicbombs.sundial_quake": "Ground heaves",
