@@ -15,6 +15,10 @@ import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -31,19 +35,21 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.chunk.PalettedContainer;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 
 /**
- * Tears the crater's bowl out of the ground in a moment, then raises a rim of displaced terrain around it as a wave
- * running outward and fuses sand into glass: the bowl's surface, the rim and a fading ring beyond it, the way desert
- * tests left trinitite behind. Beyond the glass the thermal pulse scorches the land.
+ * Tears the crater's bowl out of the ground, then raises a rim of displaced terrain around it as a wave running
+ * outward and fuses sand into glass: the bowl's surface, the rim and a fading ring beyond it, the way desert tests left
+ * trinitite behind. Beyond the glass the thermal pulse scorches the land.
  *
  * <p>All of it is done a chunk at a time, straight in the chunk's sections. The bowl's chunks are cut nearest first, a
- * few per tick, and the wave takes each chunk beyond once it gets there. A chunk that is not loaded at its turn is done when it next loads, even once the crater is
- * finished with the rest, so a crater wider than the land loaded round it still comes out whole.
+ * batch at a time on worker threads (BowlSectionCut) while the server thread waits within its budget, and the wave
+ * takes each chunk beyond once it gets there. A chunk that is not loaded at its turn is done when it next loads, even
+ * once the crater is finished with the rest, so a crater wider than the land loaded round it still comes out whole.
  */
 public final class CraterDestruction {
     /** Ticks the wave takes to run out to the edge of the scorch. */
@@ -51,8 +57,20 @@ public final class CraterDestruction {
     /** How long a crater waits for its ground to load, and how often it looks. */
     private static final int MAX_FOOTPRINT_WAIT_TICKS = 20 * 30;
     private static final int FOOTPRINT_CHECK_TICKS = 10;
-    /** Bowl chunks cut per tick at most; the time budget usually stops it sooner. */
-    private static final int BOWL_CHUNKS_PER_TICK = 24;
+    /**
+     * Bowl chunks cut per tick at most: their sections are cut on the workers, so this is set by what is left for the
+     * server thread per chunk. The time budget usually stops it sooner.
+     */
+    private static final int BOWL_CHUNKS_PER_TICK = 96;
+    /** Threads that cut bowl chunks' sections side by side while the server thread waits for them, within its budget. */
+    private static final ExecutorService CUT_WORKERS = Executors.newFixedThreadPool(
+        Math.max(1, Runtime.getRuntime().availableProcessors() / 2), work -> {
+            Thread thread = new Thread(work, "Atomic Bombs crater cut");
+            thread.setDaemon(true);
+            return thread;
+        });
+    /** Bowl chunks handed to the workers at a time. */
+    private static final int CUT_BATCH = Math.max(2, Runtime.getRuntime().availableProcessors());
     // Ground zero is molten: magma covers most of the floor at the centre and thins out toward half the radius,
     // with a few lava pools in the deepest part. Shares are per thousand floor blocks.
     private static final double MAGMA_EXTENT = 0.5;
@@ -435,23 +453,25 @@ public final class CraterDestruction {
             }
         }
 
-        /** Cuts the bowl out of the loaded chunks, a few per tick, nearest first, leaving the others until they load. */
+        /** Cuts the bowl out of the loaded chunks, nearest first, a batch at a time, leaving the others until they load. */
         private void cutBowl(ServerLevel level, long deadline) {
-            // Chunks that are not loaded only have to be noted for later, so they do not count against the chunks cut.
             int cut = 0;
-            for (int visited = 0; cut < BOWL_CHUNKS_PER_TICK && bowlChunkIndex < bowlChunks.length; visited++) {
-                if (visited > 0 && System.nanoTime() >= deadline) {
-                    break;
+            List<LevelChunk> batch = new ArrayList<>(CUT_BATCH);
+            while (cut < BOWL_CHUNKS_PER_TICK && bowlChunkIndex < bowlChunks.length && (cut == 0 || System.nanoTime() < deadline)) {
+                // Chunks that are not loaded only have to be noted for later, so they do not count against the chunks cut.
+                batch.clear();
+                while (batch.size() < CUT_BATCH && cut + batch.size() < BOWL_CHUNKS_PER_TICK && bowlChunkIndex < bowlChunks.length) {
+                    long chunkKey = bowlChunks[bowlChunkIndex++];
+                    LevelChunk chunk = level.getChunkSource().getChunkNow(ChunkPos.getX(chunkKey), ChunkPos.getZ(chunkKey));
+                    if (chunk == null) {
+                        lateBowl.set(chunkKey, true);
+                        stats.lateChunks++;
+                    } else {
+                        batch.add(chunk);
+                    }
                 }
-                long chunkKey = bowlChunks[bowlChunkIndex++];
-                LevelChunk chunk = level.getChunkSource().getChunkNow(ChunkPos.getX(chunkKey), ChunkPos.getZ(chunkKey));
-                if (chunk == null) {
-                    lateBowl.set(chunkKey, true);
-                    stats.lateChunks++;
-                    continue;
-                }
-                cutChunk(level, chunk);
-                cut++;
+                cutChunks(level, batch);
+                cut += batch.size();
             }
             if (bowlChunkIndex == bowlChunks.length) {
                 LOGGER.debug("Nuke crater at {} bowl cut: {} blocks removed across {} chunks", center, stats.removedBlocks, bowlChunks.length);
@@ -479,9 +499,35 @@ public final class CraterDestruction {
         /** Cuts the bowl out of one chunk; if anything changed, the chunk is refreshed and resent. */
         private void cutChunk(ServerLevel level, LevelChunk chunk) {
             CutRanges ranges = columnRanges(level, chunk);
-            BowlSectionCut cut = BowlSectionCut.cut(chunk.getSections(), WorldBounds.minY(level), chunk.getPos().getMinBlockX(),
-                chunk.getPos().getMinBlockZ(), ranges, center.getX(), center.getZ(), BowlSectionCut.emptyStates(level), this::floorDressing);
-            apply(level, chunk, ranges, cut);
+            apply(level, chunk, ranges, sectionCut(chunk, ranges, WorldBounds.minY(level), BowlSectionCut.emptyStates(level)));
+        }
+
+        /**
+         * Cuts several chunks at once: their ranges on the server thread, their sections on the workers side by side
+         * while it waits, then each chunk's cut put in, nearest first. The workers only read their own chunk's sections,
+         * which nothing else writes in the meantime.
+         */
+        private void cutChunks(ServerLevel level, List<LevelChunk> chunks) {
+            int minY = WorldBounds.minY(level);
+            Supplier<PalettedContainer<BlockState>> emptyStates = BowlSectionCut.emptyStates(level);
+            List<CutRanges> ranges = new ArrayList<>(chunks.size());
+            List<CompletableFuture<BowlSectionCut>> cuts = new ArrayList<>(chunks.size());
+            for (LevelChunk chunk : chunks) {
+                CutRanges chunkRanges = columnRanges(level, chunk);
+                ranges.add(chunkRanges);
+                cuts.add(CompletableFuture.supplyAsync(() -> sectionCut(chunk, chunkRanges, minY, emptyStates), CUT_WORKERS));
+            }
+            for (int index = 0; index < chunks.size(); index++) {
+                apply(level, chunks.get(index), ranges.get(index), cuts.get(index).join());
+            }
+        }
+
+        /** A chunk's sections cut by its ranges; reads nothing of the level but the chunk's own sections. */
+        private BowlSectionCut sectionCut(
+            LevelChunk chunk, CutRanges ranges, int minY, Supplier<PalettedContainer<BlockState>> emptyStates
+        ) {
+            return BowlSectionCut.cut(chunk.getSections(), minY, chunk.getPos().getMinBlockX(), chunk.getPos().getMinBlockZ(), ranges,
+                center.getX(), center.getZ(), emptyStates, this::floorDressing);
         }
 
         /** How far the bowl cuts each column of a chunk: from its floor up to the dome, or whatever stands higher. */
