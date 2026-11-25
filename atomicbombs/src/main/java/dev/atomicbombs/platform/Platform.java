@@ -1,5 +1,6 @@
 package dev.atomicbombs.platform;
 
+import dev.atomicbombs.AtomicBombs;
 import java.nio.file.Path;
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -32,8 +33,8 @@ public final class Platform {
         /** See {@link Platform#configDir}. */
         Path configDir();
 
-        /** See {@link Platform#registerKeyed}. */
-        <R, T extends R> Registered<R, T> register(
+        /** See {@link Platform#registerKeyed}; under the given namespace. */
+        <R, T extends R> Registered<R, T> register(String namespace,
             ResourceKey<? extends Registry<R>> registry, String name, Function<ResourceKey<R>, T> factory);
 
         /** See {@link Platform#addToCreativeTab}. */
@@ -84,13 +85,19 @@ public final class Platform {
      */
     public static <R, T extends R> Registered<R, T> register(
         ResourceKey<? extends Registry<R>> registry, String name, Supplier<T> factory) {
-        return services().register(registry, name, key -> factory.get());
+        return register(AtomicBombs.MOD_ID, registry, name, factory);
+    }
+
+    /** As {@link #register}, under an add-on's own namespace, so add-ons share this mod's registration. */
+    public static <R, T extends R> Registered<R, T> register(
+        String namespace, ResourceKey<? extends Registry<R>> registry, String name, Supplier<T> factory) {
+        return services().register(namespace, registry, name, key -> factory.get());
     }
 
     /** As {@link #register}, for objects that need their own registry key to be built (blocks, items, entities). */
     public static <R, T extends R> Registered<R, T> registerKeyed(
         ResourceKey<? extends Registry<R>> registry, String name, Function<ResourceKey<R>, T> factory) {
-        return services().register(registry, name, factory);
+        return services().register(AtomicBombs.MOD_ID, registry, name, factory);
     }
 
     /** Lists an item at the end of a vanilla creative tab. */

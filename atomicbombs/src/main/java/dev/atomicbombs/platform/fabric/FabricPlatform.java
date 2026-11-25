@@ -1,6 +1,5 @@
 package dev.atomicbombs.platform.fabric;
 
-import dev.atomicbombs.AtomicBombs;
 import dev.atomicbombs.platform.Platform;
 import dev.atomicbombs.platform.Registered;
 import dev.atomicbombs.platform.fabric.mixin.FireBlockInvoker;
@@ -22,6 +21,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.CreativeModeTab;
@@ -46,14 +46,14 @@ final class FabricPlatform implements Platform.Services {
 
     @Override
     @SuppressWarnings("unchecked")
-    public <R, T extends R> Registered<R, T> register(
+    public <R, T extends R> Registered<R, T> register(String namespace,
         ResourceKey<? extends Registry<R>> registry, String name, Function<ResourceKey<R>, T> factory) {
         //? if >=1.21.11 {
         /*Registry<R> target = (Registry<R>) BuiltInRegistries.REGISTRY.getValue(registry.identifier());
         *///?} else {
         Registry<R> target = (Registry<R>) BuiltInRegistries.REGISTRY.get(registry.location());
         //?}
-        ResourceKey<R> key = ResourceKey.create(registry, AtomicBombs.id(name));
+        ResourceKey<R> key = ResourceKey.create(registry, ResourceLocation.fromNamespaceAndPath(namespace, name));
         T value = factory.apply(key);
         Holder<R> holder = Registry.registerForHolder(target, key, value);
         return new Registered<>() {

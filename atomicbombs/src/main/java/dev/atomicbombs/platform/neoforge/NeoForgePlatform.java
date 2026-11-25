@@ -1,6 +1,5 @@
 package dev.atomicbombs.platform.neoforge;
 
-import dev.atomicbombs.AtomicBombs;
 import dev.atomicbombs.platform.Platform;
 import dev.atomicbombs.platform.Registered;
 import java.nio.file.Path;
@@ -38,10 +37,14 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 /** The platform on NeoForge: deferred registers on the mod's event bus, NeoForge's networking and mod list. */
 final class NeoForgePlatform implements Platform.Services {
     private final IEventBus modEventBus;
-    private final Map<ResourceKey<?>, DeferredRegister<?>> registers = new HashMap<>();
+    private final Map<RegisterKey, DeferredRegister<?>> registers = new HashMap<>();
     private final List<TabEntry> tabEntries = new ArrayList<>();
 
     private record TabEntry(ResourceKey<CreativeModeTab> tab, Supplier<? extends ItemLike> item) {
+    }
+
+    /** Which deferred register an object goes to: one per namespace and registry. */
+    private record RegisterKey(String namespace, ResourceKey<?> registry) {
     }
 
     NeoForgePlatform(IEventBus modEventBus) {
@@ -60,9 +63,10 @@ final class NeoForgePlatform implements Platform.Services {
     }
 
     @Override
-    public <R, T extends R> Registered<R, T> register(
+    public <R, T extends R> Registered<R, T> register(String namespace,
         ResourceKey<? extends Registry<R>> registry, String name, Function<ResourceKey<R>, T> factory) {
-        DeferredHolder<R, T> holder = registerFor(registry).register(name, id -> factory.apply(ResourceKey.create(registry, id)));
+        DeferredHolder<R, T> holder = registerFor(namespace, registry)
+            .register(name, id -> factory.apply(ResourceKey.create(registry, id)));
         return new Registered<>() {
             @Override
             public T get() {
@@ -76,11 +80,11 @@ final class NeoForgePlatform implements Platform.Services {
         };
     }
 
-    /** One deferred register per registry, hooked to the mod bus when first needed. */
+    /** One deferred register per namespace and registry, hooked to this mod's bus when first needed. */
     @SuppressWarnings("unchecked")
-    private <R> DeferredRegister<R> registerFor(ResourceKey<? extends Registry<R>> registry) {
-        return (DeferredRegister<R>) registers.computeIfAbsent(registry, ignored -> {
-            DeferredRegister<R> created = DeferredRegister.create(registry, AtomicBombs.MOD_ID);
+    private <R> DeferredRegister<R> registerFor(String namespace, ResourceKey<? extends Registry<R>> registry) {
+        return (DeferredRegister<R>) registers.computeIfAbsent(new RegisterKey(namespace, registry), ignored -> {
+            DeferredRegister<R> created = DeferredRegister.create(registry, namespace);
             created.register(modEventBus);
             return created;
         });

@@ -25,7 +25,7 @@ public final class AtomicBombsCbc {
         ResourceKey.create(Registries.BLOCK_ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath("createbigcannons", "fuzed_block"));
 
     public AtomicBombsCbc(IEventBus modEventBus) {
-        CbcRegistry.register(modEventBus);
+        CbcRegistry.register();
         modEventBus.addListener(AtomicBombsCbc::onAddBlockEntityBlocks);
         modEventBus.addListener(AtomicBombsCbc::onCommonSetup);
         // The core mod's platform puts it in the tab with the core's own items.
