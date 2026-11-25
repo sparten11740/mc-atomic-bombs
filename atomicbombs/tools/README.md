@@ -1,12 +1,12 @@
 # Asset tooling
 
-Everything here runs with Node 20+ from any folder and, for audio, an FFmpeg built with libvorbis: the one on `PATH`,
-or the one `FFMPEG_PATH` points to.
+Everything here runs with Node 20+ from any folder and, for audio, FFmpeg and oggenc (vorbis-tools): the ones on
+`PATH`, or the ones `FFMPEG_PATH` and `OGGENC_PATH` point to.
 
 The scripts share a few small modules: `paths.mjs` (where the mod's folders and the source recordings are),
 `bbmodel.mjs` (writing Blockbench models), `png.mjs` (the PNG writer), `palette.mjs` (the colours the textures and the
-icon share), `synth.mjs` (seeded random numbers, filters and rendering to PCM) and `ffmpeg.mjs` (running FFmpeg and
-encoding `.ogg` files).
+icon share), `synth.mjs` (seeded random numbers, filters and rendering to PCM) and `ffmpeg.mjs` (decoding with FFmpeg
+and writing `.ogg` files with oggenc).
 
 ## Fat Man model
 
@@ -110,4 +110,5 @@ winter's endless wind loop.
 Man's, pitched down in `sounds.json`. `generate_sundial_quake.mjs` synthesises the ground wave heard underfoot as its
 quake runs through. See `AUDIO_CREDITS.md` for the source recordings and licences.
 
-FFmpeg encodes every clip bit-exactly, so rerunning a script with the same FFmpeg and libvorbis writes the same bytes.
+oggenc encodes every clip with a fixed stream serial, so rerunning a script with the same FFmpeg and oggenc writes the
+same bytes.
