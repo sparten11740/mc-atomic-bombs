@@ -28,8 +28,11 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 /** What the bombs' control panel screens share: their palette, discs, rings, hazard stripes and widgets. */
 public final class PanelArt {
-    /** The yellow and black hazard stripes, a 16 by 8 tile. */
+    /** The yellow and black hazard stripes: a 16 by 8 tile repeated, so a whole band or disc line is one draw. */
     private static final ResourceLocation HAZARD = AtomicBombs.id("textures/gui/hazard.png");
+    /** The hazard texture's size, a whole number of tiles each way. */
+    private static final int HAZARD_WIDTH = 512;
+    private static final int HAZARD_HEIGHT = 256;
 
     /** How wide the hazard-striped frame round a panel is, in GUI pixels. */
     public static final int BORDER = 6;
@@ -89,11 +92,10 @@ public final class PanelArt {
     public static void drawHazardDisc(GuiGraphics graphics, int cx, int cy, int radius) {
         for (int dy = -radius; dy <= radius; dy++) {
             int half = (int) Math.floor(Math.sqrt(radius * radius - dy * dy));
+            int x = cx - half;
             int y = cy + dy;
-            for (int x = cx - half; x <= cx + half; x += 16) {
-                int tileWidth = Math.min(16, cx + half + 1 - x);
-                blit(graphics, HAZARD, x, y, Math.floorMod(x, 16), Math.floorMod(y, 8), tileWidth, 1, 16, 8, 0xFFFFFFFF);
-            }
+            blit(graphics, HAZARD, x, y, Math.floorMod(x, 16), Math.floorMod(y, 8), 2 * half + 1, 1, HAZARD_WIDTH, HAZARD_HEIGHT,
+                0xFFFFFFFF);
         }
     }
 
@@ -119,9 +121,15 @@ public final class PanelArt {
         *///?} else {
         // This blit does not blend by itself, so without this the tint's alpha would be ignored.
         RenderSystem.enableBlend();
-        graphics.setColor((color >> 16 & 0xFF) / 255.0F, (color >> 8 & 0xFF) / 255.0F, (color & 0xFF) / 255.0F, (color >>> 24) / 255.0F);
+        // Setting the colour flushes what is drawn so far, so it is only set for a real tint.
+        boolean tinted = color != 0xFFFFFFFF;
+        if (tinted) {
+            graphics.setColor((color >> 16 & 0xFF) / 255.0F, (color >> 8 & 0xFF) / 255.0F, (color & 0xFF) / 255.0F, (color >>> 24) / 255.0F);
+        }
         graphics.blit(texture, x, y, width, height, u, v, regionWidth, regionHeight, textureWidth, textureHeight);
-        graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+        if (tinted) {
+            graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+        }
         RenderSystem.disableBlend();
         //?}
     }
@@ -135,13 +143,12 @@ public final class PanelArt {
         return alpha << 24 | red << 16 | green << 8 | blue;
     }
 
-    /** Hazard stripes filling a rectangle, tile by tile, the last ones cut to fit. */
+    /** Hazard stripes filling a rectangle: one draw for a panel's band, more only past the texture's size. */
     public static void drawHazardBand(GuiGraphics graphics, int x0, int y0, int x1, int y1) {
-        for (int x = x0; x < x1; x += 16) {
-            int tileWidth = Math.min(16, x1 - x);
-            for (int y = y0; y < y1; y += 8) {
-                int tileHeight = Math.min(8, y1 - y);
-                blit(graphics, HAZARD, x, y, 0, 0, tileWidth, tileHeight, 16, 8, 0xFFFFFFFF);
+        for (int x = x0; x < x1; x += HAZARD_WIDTH) {
+            for (int y = y0; y < y1; y += HAZARD_HEIGHT) {
+                blit(graphics, HAZARD, x, y, 0, 0, Math.min(HAZARD_WIDTH, x1 - x), Math.min(HAZARD_HEIGHT, y1 - y),
+                    HAZARD_WIDTH, HAZARD_HEIGHT, 0xFFFFFFFF);
             }
         }
     }

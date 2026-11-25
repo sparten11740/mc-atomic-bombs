@@ -221,6 +221,12 @@ function hazard({ light = YELLOW, dark = BLACK, width = SIZE, height = SIZE } = 
     shade(Math.floor(((x + y) % 8) / 4) === 0 ? light : dark, (random() - 0.5) * 6)));
 }
 
+/** A tile repeated to fill a larger image. */
+function tiled(tile, width, height) {
+  return Array.from({ length: height }, (_, y) => Array.from({ length: width }, (_, x) =>
+    tile[y % tile.length][x % tile[0].length]));
+}
+
 /** Warning beacon lens: a domed red disc, brighter when lit. */
 function lamp(lit) {
   const base = lit ? [0xff, 0x2a, 0x1e] : [0x7a, 0x12, 0x10];
@@ -486,7 +492,8 @@ const textures = {
   creative_nuke_trefoil: () => trefoil(SIZE, noisy(PURPLE_DEEP, 4), TOXIC),
   // Control panel screen dressing.
   "gui/trefoil": () => trefoil(64, null, TOXIC),
-  "gui/hazard": () => hazard({ width: 16, height: 8 }),
+  // One 16x8 tile of stripes repeated, so a panel's whole hazard band or a line of its launch disc is a single draw.
+  "gui/hazard": () => tiled(hazard({ width: 16, height: 8 }), 512, 256),
   // Status effect icon (18x18, transparent background).
   "mob_effect/radiation": () => trefoil(18, null, TOXIC),
   // Item sprite for the bombs' crafting part (16x16, transparent background).
