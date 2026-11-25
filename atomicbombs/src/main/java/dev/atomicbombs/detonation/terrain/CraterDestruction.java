@@ -25,6 +25,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -436,8 +437,10 @@ public final class CraterDestruction {
 
         /** Cuts the bowl out of the loaded chunks, a few per tick, nearest first, leaving the others until they load. */
         private void cutBowl(ServerLevel level, long deadline) {
-            for (int cut = 0; cut < BOWL_CHUNKS_PER_TICK && bowlChunkIndex < bowlChunks.length; cut++) {
-                if (cut > 0 && System.nanoTime() >= deadline) {
+            // Chunks that are not loaded only have to be noted for later, so they do not count against the chunks cut.
+            int cut = 0;
+            for (int visited = 0; cut < BOWL_CHUNKS_PER_TICK && bowlChunkIndex < bowlChunks.length; visited++) {
+                if (visited > 0 && System.nanoTime() >= deadline) {
                     break;
                 }
                 long chunkKey = bowlChunks[bowlChunkIndex++];
@@ -448,6 +451,7 @@ public final class CraterDestruction {
                     continue;
                 }
                 cutChunk(level, chunk);
+                cut++;
             }
             if (bowlChunkIndex == bowlChunks.length) {
                 LOGGER.debug("Nuke crater at {} bowl cut: {} blocks removed across {} chunks", center, stats.removedBlocks, bowlChunks.length);
@@ -474,83 +478,78 @@ public final class CraterDestruction {
 
         /** Cuts the bowl out of one chunk; if anything changed, the chunk is refreshed and resent. */
         private void cutChunk(ServerLevel level, LevelChunk chunk) {
+            CutRanges ranges = columnRanges(level, chunk);
+            BowlSectionCut cut = BowlSectionCut.cut(chunk.getSections(), WorldBounds.minY(level), chunk.getPos().getMinBlockX(),
+                chunk.getPos().getMinBlockZ(), ranges, center.getX(), center.getZ(), BowlSectionCut.emptyStates(level), this::floorDressing);
+            apply(level, chunk, ranges, cut);
+        }
+
+        /** How far the bowl cuts each column of a chunk: from its floor up to the dome, or whatever stands higher. */
+        private CutRanges columnRanges(ServerLevel level, LevelChunk chunk) {
             cutTopsX = chunk.getPos().getMinBlockX() - 1;
             cutTopsZ = chunk.getPos().getMinBlockZ() - 1;
             Arrays.fill(cutTops, UNSCANNED);
-            List<BlockPos> lightChecks = new ArrayList<>();
+            CutRanges ranges = new CutRanges();
+            int minY = WorldBounds.minY(level);
+            int maxY = WorldBounds.maxYExclusive(level);
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-            boolean changed = false;
             for (int localX = 0; localX < 16; localX++) {
                 for (int localZ = 0; localZ < 16; localZ++) {
-                    changed |= cutColumn(level, chunk, localX, localZ, pos, lightChecks);
+                    int x = chunk.getPos().getBlockX(localX);
+                    int z = chunk.getPos().getBlockZ(localZ);
+                    int dx = x - center.getX();
+                    int dz = z - center.getZ();
+                    int distanceSquared = dx * dx + dz * dz;
+                    if (distanceSquared <= radius * radius && level.getWorldBorder().isWithinBounds(pos.set(x, center.getY(), z))) {
+                        ranges.set(localX, localZ, Math.max(minY, cutBottom(distanceSquared)), Math.min(maxY - 1, cutTop(level, dx, dz)));
+                    }
+                }
+            }
+            return ranges;
+        }
+
+        /**
+         * Puts a chunk's cut into it: the new sections go in, the block entities and points of interest of the blocks
+         * cut go with them, fluid along the bowl's sides is set flowing, and the chunk is refreshed and resent.
+         */
+        private void apply(ServerLevel level, LevelChunk chunk, CutRanges ranges, BowlSectionCut cut) {
+            LevelChunkSection[] sections = chunk.getSections();
+            boolean changed = false;
+            for (int index = 0; index < sections.length; index++) {
+                if (cut.replaced[index] != null) {
+                    sections[index] = cut.replaced[index];
+                    changed = true;
+                }
+            }
+            for (BlockPos pos : cut.blockEntities) {
+                chunk.removeBlockEntity(pos);
+            }
+            for (BowlSectionCut.PoiChange change : cut.poiChanges) {
+                level.onBlockStateChange(change.pos(), change.before(), change.after());
+            }
+            stats.removedBlocks += cut.removedBlocks;
+            stats.unbreakableBlocks += cut.unbreakableBlocks;
+            stats.lavaBlocks += cut.dressed.getInt(Blocks.LAVA);
+            stats.magmaBlocks += cut.dressed.getInt(Blocks.MAGMA_BLOCK);
+            stats.glassBlocks += cut.dressed.getInt(Blocks.GLASS);
+            List<BlockPos> lightChecks = new ArrayList<>();
+            for (int localX = 0; localX < 16; localX++) {
+                for (int localZ = 0; localZ < 16; localZ++) {
+                    int column = CutRanges.column(localX, localZ);
+                    if (!ranges.inBowl(column)) {
+                        continue;
+                    }
+                    int x = chunk.getPos().getBlockX(localX);
+                    int z = chunk.getPos().getBlockZ(localZ);
+                    lightChecks.add(new BlockPos(x, ranges.top(column), z));
+                    if (cut.changedColumns[column]) {
+                        wakeEdgeFluids(level, x, z, ranges.top(column), ranges.bottom(column));
+                    }
                 }
             }
             if (changed) {
                 edits.finish(level, chunk, lightChecks);
             }
-        }
-
-        /**
-         * Cuts one column of the bowl straight out of the chunk's sections and dresses its new floor. Records the
-         * column's top for the light engine; returns whether anything changed.
-         */
-        private boolean cutColumn(
-            ServerLevel level, LevelChunk chunk, int localX, int localZ, BlockPos.MutableBlockPos pos, List<BlockPos> lightChecks
-        ) {
-            int x = chunk.getPos().getBlockX(localX);
-            int z = chunk.getPos().getBlockZ(localZ);
-            int dx = x - center.getX();
-            int dz = z - center.getZ();
-            int distanceSquared = dx * dx + dz * dz;
-            if (distanceSquared > radius * radius || !level.getWorldBorder().isWithinBounds(pos.set(x, center.getY(), z))) {
-                return false;
-            }
-            int minY = WorldBounds.minY(level);
-            int maxY = WorldBounds.maxYExclusive(level);
-            int top = Math.min(maxY - 1, cutTop(level, dx, dz));
-            int bottom = Math.max(minY, cutBottom(distanceSquared));
-            boolean changed = false;
-            for (int y = top; y >= bottom; y--) {
-                LevelChunkSection section = chunk.getSection(chunk.getSectionIndex(y));
-                if (section.hasOnlyAir()) {
-                    // Nothing to cut in this section: on to the one below. Over flat land most of a big dome is air.
-                    y = SectionPos.sectionToBlockCoord(SectionPos.blockToSectionCoord(y));
-                    continue;
-                }
-                BlockState state = section.getBlockState(localX, y & 15, localZ);
-                if (state.isAir()) {
-                    continue;
-                }
-                pos.set(x, y, z);
-                if (state.getDestroySpeed(level, pos) < 0) {
-                    stats.unbreakableBlocks++;
-                    continue;
-                }
-                if (state.hasBlockEntity()) {
-                    chunk.removeBlockEntity(pos);
-                }
-                section.setBlockState(localX, y & 15, localZ, Blocks.AIR.defaultBlockState(), false);
-                level.onBlockStateChange(pos, state, Blocks.AIR.defaultBlockState());
-                stats.removedBlocks++;
-                changed = true;
-            }
-            // The new bowl surface: molten near ground zero, glass where it was sand.
-            int floorY = bottom - 1;
-            if (floorY >= minY) {
-                LevelChunkSection floor = chunk.getSection(chunk.getSectionIndex(floorY));
-                BlockState undressed = floor.getBlockState(localX, floorY & 15, localZ);
-                BlockState dressed = floorDressing(undressed, pos.set(x, floorY, z), distanceSquared, level);
-                if (dressed != null) {
-                    floor.setBlockState(localX, floorY & 15, localZ, dressed, false);
-                    level.onBlockStateChange(pos, undressed, dressed);
-                    changed = true;
-                }
-            }
-            lightChecks.add(new BlockPos(x, top, z));
-            if (changed) {
-                wakeEdgeFluids(level, x, z, top, bottom);
-            }
-            return changed;
         }
 
         /**
@@ -865,25 +864,24 @@ public final class CraterDestruction {
         /**
          * What the bowl's surface block becomes: lava in a few places at the very bottom, magma over much of the
          * centre thinning outward, glass where it was sand, otherwise unchanged (null). Deterministic per position,
-         * so a chunk cut again after a reload comes out the same.
+         * so a chunk cut again after a reload comes out the same. It reads only its arguments and the crater's shape,
+         * so the cut can call it off the server thread.
          */
         @Nullable
-        private BlockState floorDressing(BlockState floor, BlockPos pos, int distanceSquared, ServerLevel level) {
-            if (floor.isAir() || !floor.getFluidState().isEmpty() || floor.getDestroySpeed(level, pos) < 0 || floor.hasBlockEntity()) {
+        private BlockState floorDressing(BlockState floor, int x, int z, int distanceSquared) {
+            if (floor.isAir() || !floor.getFluidState().isEmpty() || floor.getDestroySpeed(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) < 0
+                || floor.hasBlockEntity()) {
                 return null;
             }
             double normalized = Math.sqrt(distanceSquared) / radius;
-            int roll = Math.floorMod(pos.getX() * 92821 + pos.getZ() * 68917 + center.getX() * 31 + center.getZ() * 17, 1000);
+            int roll = Math.floorMod(x * 92821 + z * 68917 + center.getX() * 31 + center.getZ() * 17, 1000);
             if (normalized < LAVA_EXTENT && roll < LAVA_SHARE) {
-                stats.lavaBlocks++;
                 return Blocks.LAVA.defaultBlockState();
             }
             if (normalized < MAGMA_EXTENT && roll < MAGMA_SHARE_AT_CENTER * (1.0 - normalized / MAGMA_EXTENT)) {
-                stats.magmaBlocks++;
                 return Blocks.MAGMA_BLOCK.defaultBlockState();
             }
             if (floor.is(BlockTags.SAND)) {
-                stats.glassBlocks++;
                 return Blocks.GLASS.defaultBlockState();
             }
             return null;
