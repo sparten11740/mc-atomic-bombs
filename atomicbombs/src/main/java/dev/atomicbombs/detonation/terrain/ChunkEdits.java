@@ -26,6 +26,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
 final class ChunkEdits {
     /** Ticks a rewritten chunk waits for the light engine before it is resent, so it arrives with settled light. */
     private static final int RESEND_DELAY_TICKS = 4;
+    /** Chunks resent per tick at most, so a big crater does not flood the players' connections; the rest follow. */
+    private static final int RESENDS_PER_TICK = 32;
 
     private final ArrayDeque<PendingResend> pendingResends = new ArrayDeque<>();
     /** The chunks queued to be resent; one queued again before it goes out picks up the new changes anyway. */
@@ -74,10 +76,13 @@ final class ChunkEdits {
         }
     }
 
-    /** Sends the rewritten chunks whose light has had time to settle to everyone who has them loaded. */
+    /** Sends the rewritten chunks whose light has had time to settle to everyone who has them loaded, a few per tick. */
     void resend(ServerLevel level) {
         ChunkMap chunkMap = level.getChunkSource().chunkMap;
-        while (!pendingResends.isEmpty() && pendingResends.peek().dueTick() <= level.getGameTime()) {
+        for (int sent = 0; sent < RESENDS_PER_TICK && !pendingResends.isEmpty(); sent++) {
+            if (pendingResends.peek().dueTick() > level.getGameTime()) {
+                break;
+            }
             LevelChunk chunk = pendingResends.poll().chunk();
             queued.remove(chunk);
             Packet<?> packet = new ClientboundLevelChunkWithLightPacket(chunk, level.getLightEngine(), null, null);
