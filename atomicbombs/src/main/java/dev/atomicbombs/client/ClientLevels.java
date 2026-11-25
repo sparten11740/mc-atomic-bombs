@@ -1,5 +1,6 @@
 package dev.atomicbombs.client;
 
+import dev.atomicbombs.util.ClientClock;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,5 +38,10 @@ public final class ClientLevels {
             }
         }
         return level;
+    }
+
+    /** A level's game time into the frame being drawn, for hooks the game does not hand the partial tick. */
+    public static double frameTime(ClientLevel level) {
+        return ClientClock.time(level, Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
     }
 }

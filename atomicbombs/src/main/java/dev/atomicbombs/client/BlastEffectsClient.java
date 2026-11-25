@@ -274,7 +274,7 @@ public final class BlastEffectsClient {
      */
     public static float flashLight() {
         ClientLevel level = ClientLevels.current();
-        return level == null ? 0.0F : Mth.clamp(whiteness(ClientClock.ticks(level)) / FLASH_MAX_ALPHA, 0.0F, 1.0F);
+        return level == null ? 0.0F : Mth.clamp(whiteness(ClientLevels.frameTime(level)) / FLASH_MAX_ALPHA, 0.0F, 1.0F);
     }
 
     /** Ticks left of the after-image at a time; 0 or less once it is gone. */

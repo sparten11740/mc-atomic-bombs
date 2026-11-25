@@ -139,7 +139,7 @@ public final class FireballClient {
     /** 0..1 how much fire is round the player right now. */
     public static float presence() {
         ClientLevel level = ClientLevels.current();
-        return fire == null || level == null ? 0.0F : fire.presence(ClientClock.ticks(level));
+        return fire == null || level == null ? 0.0F : fire.presence(ClientLevels.frameTime(level));
     }
 
     /** Streams this tick's flames past the player, fewer as the fire cools, and puts the fire out once it is over. */
@@ -187,7 +187,7 @@ public final class FireballClient {
         if (type != FogType.NONE || fire == null || level == null) {
             return null;
         }
-        double now = ClientClock.ticks(level);
+        double now = ClientLevels.frameTime(level);
         float presence = fire.presence(now);
         if (presence <= 0) {
             return null;
@@ -204,7 +204,7 @@ public final class FireballClient {
         if (fire == null || level == null) {
             return;
         }
-        double now = ClientClock.ticks(level);
+        double now = ClientLevels.frameTime(level);
         float presence = fire.presence(now);
         if (presence <= 0) {
             return;

@@ -23,6 +23,7 @@ stonecutter parameters {
     rename("1.21.2", ".isSolidRender(level, pos)", ".isSolidRender()")
     rename("1.21.2", "living.hurt(level.damageSources()", "living.hurtServer(level, level.damageSources()")
     rename("1.21.2", "level.onBlockStateChange(", "level.updatePOIOnBlockStateChange(")
+    rename("1.21.2", ".getTimer().getGameTimeDeltaPartialTick(", ".getDeltaTracker().getGameTimeDeltaPartialTick(")
     // Only Entity's moveTo became snapTo; PathNavigation's (SundialPanic) kept its name, so these name the callers.
     rename("1.21.5", "bomb.moveTo(", "bomb.snapTo(")
     rename("1.21.5", "level.getForcedChunks()", "level.getForceLoadedChunks()")
