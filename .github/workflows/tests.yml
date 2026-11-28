@@ -1,7 +1,8 @@
 name: tests
 
-# Every node's tests, and the Create Big Cannons add-on's build, each in a job of its own, on every push to master; a
-# run by hand tests the nodes named. Releases don't wait for it: release.yml runs the same tests itself (build.yml).
+# Every node's tests, the Create Big Cannons add-on's build and the tools' own tests, each in a job of its own, on every
+# push to master; a run by hand tests the nodes named, and the tools. Releases don't wait for it: release.yml runs the
+# nodes' tests itself (build.yml).
 on:
   push:
     branches: [master]
@@ -21,6 +22,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  tools:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test the tools
+        run: node --test tools/*.test.mjs
+
   nodes:
     runs-on: ubuntu-latest
     outputs:
