@@ -14,6 +14,18 @@ plugins {
 
 rootProject.name = "atomicbombs-monorepo"
 
+// A clone's first build turns on the repository's git hooks (.githooks), unless core.hooksPath is set already.
+if (settingsDir.resolve(".git").exists()) {
+    fun git(vararg args: String) = providers.exec {
+        workingDir = settingsDir
+        commandLine("git", *args)
+        isIgnoreExitValue = true
+    }
+    if (git("config", "--get", "core.hooksPath").standardOutput.asText.get().isBlank()) {
+        git("config", "core.hooksPath", ".githooks").result.get()
+    }
+}
+
 // Atomic Bombs itself is built once per Minecraft version and loader from the one source tree: each node is
 // named <minecraft>-<loader> and built by that loader's script. See atomicbombs/stonecutter.gradle.kts.
 stonecutter {

@@ -1,0 +1,7 @@
+#!/bin/sh
+# Refuses a commit whose message breaks tools/commit-msg.mjs's rules. settings.gradle.kts turns these hooks on.
+if ! command -v node >/dev/null 2>&1; then
+  echo "commit-msg: node is not on the PATH, so the message was not checked" >&2
+  exit 0
+fi
+exec node tools/commit-msg.mjs "$1"
