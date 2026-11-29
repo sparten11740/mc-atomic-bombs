@@ -145,7 +145,10 @@ powder, and both bombs once you have a core; crafting the first core earns the *
 </p>
 
 A pickaxe breaks either bomb quickly, and it drops as an item. The Creative Fat Man and Sundial have no recipe: they
-stay creative only.
+stay creative only. In the creative inventory, all four are at the end of the Redstone Blocks tab.
+
+![The creative inventory's Redstone Blocks tab, ending with the Fat Man, the Creative Fat Man, the Fat Man Seeker and
+Sundial](../docs/screenshots/creative-tab.png)
 
 ## Supplementaries
 
