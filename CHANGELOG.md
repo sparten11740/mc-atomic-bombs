@@ -3,7 +3,7 @@
 What changed for players in each release, in a few lines a player reads. A release's notes on CurseForge and GitHub
 are its section here ([docs/release/releasing.md](docs/release/releasing.md)).
 
-## 1.0.0 (2026-11-22)
+## 1.0.0 (2026-11-29)
 
 The first release, for NeoForge and Fabric on Minecraft 1.21.1, 1.21.11, 26.1.2, 26.2 and 26.3.
 
