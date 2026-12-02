@@ -6,6 +6,9 @@ import dev.atomicbombs.detonation.SundialPanic;
 import dev.atomicbombs.registry.ModBlockEntities;
 import dev.atomicbombs.registry.ModSounds;
 import net.minecraft.core.BlockPos;
+//? if >=26.4
+/*import net.minecraft.core.HolderGetter;*/
+//? if <26.4
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;

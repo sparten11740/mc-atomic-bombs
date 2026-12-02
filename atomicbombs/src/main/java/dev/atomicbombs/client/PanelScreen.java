@@ -128,7 +128,19 @@ abstract class PanelScreen extends Screen {
     }
 
     // The panel goes in with the background: drawn any earlier, the background's blur would smear it.
-    //? if >=26.1 {
+    //? if >=26.4 {
+    /*@Override
+    public void extractBackground(GuiGraphics graphics) {
+        super.extractBackground(graphics);
+        renderPanel(graphics, graphics.partialTicks());
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphics graphics) {
+        super.extractRenderState(graphics);
+        renderOverlay(graphics);
+    }
+    *///?} else if >=26.1 {
     /*@Override
     public void extractBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.extractBackground(graphics, mouseX, mouseY, partialTick);

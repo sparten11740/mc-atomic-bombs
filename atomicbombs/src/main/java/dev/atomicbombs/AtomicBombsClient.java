@@ -43,7 +43,15 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.particle.SpriteSet;
+//? if <26.4
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
+//? if >=26.4 {
+/*import dev.atomicbombs.block.SundialBlockEntity;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+*///?}
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.particles.SimpleParticleType;
@@ -123,7 +131,13 @@ public final class AtomicBombsClient {
      * loaders' own registration only passes them on to the vanilla registry.
      */
     public static void registerBlockEntityRenderers() {
+        //? if >=26.4 {
+        /*BlockEntityRendererProvider<SundialBlockEntity, SundialRenderer.State> sundial = SundialRenderer::new;
+        Registry.register(BuiltInClientRegistries.BLOCK_ENTITY_RENDERER,
+            BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(ModBlockEntities.SUNDIAL.get()), sundial);
+        *///?} else {
         BlockEntityRenderers.register(ModBlockEntities.SUNDIAL.get(), SundialRenderer::new);
+        //?}
     }
 
     public static void registerParticleProviders(

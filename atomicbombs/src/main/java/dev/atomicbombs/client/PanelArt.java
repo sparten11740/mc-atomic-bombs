@@ -12,6 +12,8 @@ import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+//? if >=26.4
+/*import net.minecraft.core.Holder;*/
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
@@ -19,7 +21,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-//? if >=1.21.6
+//? if >=26.4
+/*import net.minecraft.client.gui.GuiPipeline;*/
+//? if >=1.21.6 && <26.4
 /*import net.minecraft.client.renderer.RenderPipelines;*/
 //? if >=1.21.9
 /*import net.minecraft.client.input.InputWithModifiers;*/
@@ -293,7 +297,10 @@ public final class PanelArt {
         }
 
         @Override
-        //? if >=26.1 {
+        //? if >=26.4 {
+        /*protected void extractContents(GuiGraphics graphics) {
+            float partialTick = graphics.partialTicks();
+        *///?} else if >=26.1 {
         /*protected void extractContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         *///?} else if >=1.21.11 {
         /*protected void renderContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
@@ -341,7 +348,13 @@ public final class PanelArt {
         @Override
         protected void press() {
             onPress.run();
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.LEVER_CLICK, 0.8F, 0.6F));
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(
+                //? if >=26.4 {
+                /*Holder.direct(SoundEvents.LEVER_CLICK),
+                *///?} else {
+                SoundEvents.LEVER_CLICK,
+                //?}
+                0.8F, 0.6F));
         }
 
         @Override
@@ -393,9 +406,21 @@ public final class PanelArt {
         protected void press() {
             if (armed.getAsBoolean()) {
                 abort.run();
-                Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BEACON_DEACTIVATE, 0.7F, 1.3F));
+                Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(
+                    //? if >=26.4 {
+                    /*Holder.direct(SoundEvents.BEACON_DEACTIVATE),
+                    *///?} else {
+                    SoundEvents.BEACON_DEACTIVATE,
+                    //?}
+                    0.7F, 1.3F));
             } else if (arm.getAsBoolean()) {
-                Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.LEVER_CLICK, 1.0F, 0.5F));
+                Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(
+                    //? if >=26.4 {
+                    /*Holder.direct(SoundEvents.LEVER_CLICK),
+                    *///?} else {
+                    SoundEvents.LEVER_CLICK,
+                    //?}
+                    1.0F, 0.5F));
             }
         }
 
@@ -449,7 +474,9 @@ public final class PanelArt {
 
         /** The channel, the green fill up to the value, the knob and the label. */
         @Override
-        //? if >=26.1 {
+        //? if >=26.4 {
+        /*public void extractWidgetRenderState(GuiGraphics graphics) {
+        *///?} else if >=26.1 {
         /*public void extractWidgetRenderState(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         *///?} else {
         public void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {

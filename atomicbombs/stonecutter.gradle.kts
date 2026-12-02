@@ -19,6 +19,9 @@ stonecutter parameters {
     // Changes beyond a rename go in `//? if` blocks instead.
     fun rename(since: String, from: String, to: String) =
         replacements.string(current.parsed >= since) { replace(from, to) }
+    // The same for a name that only some versions use, from `since` up to but not including `until`.
+    fun rename(since: String, until: String, from: String, to: String) =
+        replacements.string(current.parsed >= since && current.parsed < until) { replace(from, to) }
     rename("1.21.2", ".setUnsaved(true)", ".markUnsaved()")
     rename("1.21.2", ".isSolidRender(level, pos)", ".isSolidRender()")
     rename("1.21.2", "living.hurt(level.damageSources()", "living.hurtServer(level, level.damageSources()")
@@ -74,6 +77,25 @@ stonecutter parameters {
     rename("26.3", "com.mojang.blaze3d.platform.BlendFactor;", "com.mojang.renderpearl.api.pipeline.BlendFactor;")
     rename("26.3", "com.mojang.blaze3d.pipeline.BlendFunction;", "com.mojang.renderpearl.api.pipeline.BlendFunction;")
     rename("26.3", "com.mojang.blaze3d.pipeline.ColorTargetState;", "com.mojang.renderpearl.api.pipeline.ColorTargetState;")
-    rename("26.3", "com.mojang.blaze3d.pipeline.RenderPipeline;", "com.mojang.renderpearl.api.pipeline.RenderPipeline;")
-    rename("26.3", "com.mojang.blaze3d.vertex.VertexFormat;", "com.mojang.renderpearl.api.vertex.VertexFormat;")
+    // 26.4 moves these two back.
+    rename("26.3", "26.4", "com.mojang.blaze3d.pipeline.RenderPipeline;", "com.mojang.renderpearl.api.pipeline.RenderPipeline;")
+    rename("26.3", "26.4", "com.mojang.blaze3d.vertex.VertexFormat;", "com.mojang.renderpearl.api.vertex.VertexFormat;")
+    rename("26.4", "client.renderer.RenderPipelines;", "client.renderer.pipeline.RenderPipelines;")
+    rename("26.4", "RenderPipelines.GUI_TEXTURED", "GuiPipeline.TEXTURED")
+    rename("26.4", "isHoveredOrFocused()", "isHighlighted()")
+    rename("26.4", ".getFluidInCamera()", ".getFogType()")
+    rename("26.4", "getUpdateTag(HolderLookup.Provider registries)", "getUpdateTag(HolderGetter.Provider registries)")
+    rename("26.4", "Fluids.WATER.getSource(false)", "Fluids.WATER.getSource()")
+    rename("26.4", "ParticleTypes.BUBBLE_COLUMN_UP", "BubbleColumnUpParticleOptions.HALF_POP")
+    // 26.4 compiles a pipeline for the pass it is drawn in, picks the sky's pipelines by element, and hands out
+    // textures as handles to their view and sampler.
+    rename("26.4", "RenderSystem.getCompiledPipeline(pipeline)", "RenderSystem.getCompiledPipeline(pipeline, pass.activeSubpass())")
+    rename("26.4", "RenderPipelines.CELESTIAL", "RenderPipelines.sky(new RenderPipelines.SkyParameters(SkyRenderer.SkyElement.CELESTIAL))")
+    rename("26.4", "client.renderer.texture.AbstractTexture;", "client.renderer.texture.TextureHandle;")
+    rename("26.4", "AbstractTexture texture", "TextureHandle texture")
+    rename("26.4", "texture.getTextureView(), texture.getSampler()", "texture.textureView(), texture.sampler()")
+    rename("26.4", "transforms, celestialsAtlas, quad", "transforms, celestialsAtlas.getTexture(), quad")
+    // 26.4 makes block sounds data: a block names its sound set by key.
+    rename("26.4", "world.level.block.SoundType;", "world.level.block.sounds.BlockSoundSets;")
+    rename("26.4", ".sound(SoundType.", ".sound(BlockSoundSets.")
 }

@@ -8,6 +8,8 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.resources.sounds.TickableSoundInstance;
+//? if >=26.4
+/*import net.minecraft.core.Holder;*/
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -67,7 +69,13 @@ public final class SundialCountdownClient {
             silentUntil = now + remaining + 1;
         } else if (remaining <= HEARTBEAT_TICKS && now >= nextBeat) {
             float progress = 1.0F - (remaining - SILENCE_TICKS) / (float) (HEARTBEAT_TICKS - SILENCE_TICKS);
-            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.WARDEN_HEARTBEAT, 1.0F, 0.6F + 0.4F * progress));
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(
+                //? if >=26.4 {
+                /*Holder.direct(SoundEvents.WARDEN_HEARTBEAT),
+                *///?} else {
+                SoundEvents.WARDEN_HEARTBEAT,
+                //?}
+                1.0F, 0.6F + 0.4F * progress));
             nextBeat = now + Math.round(Mth.lerp(progress, BEAT_START, BEAT_END));
         }
     }

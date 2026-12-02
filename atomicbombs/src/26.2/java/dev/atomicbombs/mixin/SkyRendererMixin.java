@@ -153,13 +153,20 @@ abstract class SkyRendererMixin {
         }
     }
 
-    //? if >=26.3 {
+    //? if >=26.4 {
+    /*@Inject(method = "prepare", at = @At("HEAD"))
+    private void atomicbombs$prepare(SkyRenderState state, CallbackInfo ci) {
+        atomicbombs$prepareDraws(state.sunAngle, state.skybox == DimensionType.Skybox.OVERWORLD);
+    }
+    *///?} else if >=26.3 {
     /*@Inject(method = "render", at = @At("HEAD"))
     private void atomicbombs$prepare(GpuBufferSlice skyFog, SkyRenderState state, CallbackInfo ci) {
         atomicbombs$prepareDraws(state.sunAngle, state.skybox == DimensionType.Skybox.OVERWORLD);
     }
+    *///?}
 
-    @Inject(method = "renderSunMoonAndStars", at = @At("TAIL"))
+    //? if >=26.3 {
+    /*@Inject(method = "renderSunMoonAndStars", at = @At("TAIL"))
     private void atomicbombs$renderSootAndPlumes(RenderPass pass, PoseStack poseStack, float sunAngle, float moonAngle, float starAngle,
         MoonPhase moonPhase, float rainBrightness, float starBrightness, CallbackInfo ci) {
         atomicbombs$draws.forEach(draw -> draw.accept(pass));

@@ -14,6 +14,8 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.resources.sounds.TickableSoundInstance;
+//? if >=26.4
+/*import net.minecraft.core.Holder;*/
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -110,8 +112,13 @@ public final class BlastEffectsClient {
                 deafUntil = until;
                 deafStrength = strength;
             }
-            Minecraft.getInstance().getSoundManager().play(
-                SimpleSoundInstance.forUI(ModSounds.NUKE_TINNITUS.get(), 1.0F, 0.35F + 0.5F * strength));
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(
+                //? if >=26.4 {
+                /*Holder.direct(ModSounds.NUKE_TINNITUS.get()),
+                *///?} else {
+                ModSounds.NUKE_TINNITUS.get(),
+                //?}
+                1.0F, 0.35F + 0.5F * strength));
         }
     }
 

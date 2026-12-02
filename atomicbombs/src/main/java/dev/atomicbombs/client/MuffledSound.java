@@ -42,10 +42,21 @@ final class MuffledSound implements SoundInstance {
     }
     //?}
 
+    //? if >=26.4 {
+    /*@Override
+    public boolean resolveAndSelectSound(SoundManager manager) {
+        return original.resolveAndSelectSound(manager);
+    }
+
     @Nullable
     @Override
-    //? if >=26.3 {
-    /*public WeighedSoundEvents getOrResolve(SoundManager manager) {
+    public WeighedSoundEvents getSoundEvent() {
+        return original.getSoundEvent();
+    }
+    *///?} else if >=26.3 {
+    /*@Nullable
+    @Override
+    public WeighedSoundEvents getOrResolve(SoundManager manager) {
         return original.getOrResolve(manager);
     }
 
@@ -55,6 +66,8 @@ final class MuffledSound implements SoundInstance {
         return original.getSoundEvent();
     }
     *///?} else {
+    @Nullable
+    @Override
     public WeighedSoundEvents resolve(SoundManager manager) {
         return original.resolve(manager);
     }

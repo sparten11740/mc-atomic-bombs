@@ -212,7 +212,12 @@ public final class BurrowMotor implements SeekerMotor {
         BlockState ground = groundAbove(bomb, level);
         if (!ground.isAir()) {
             float pitch = 0.5F + level.getRandom().nextFloat() * 0.2F;
+            //? if >=26.4 {
+            /*ground.getSounds(level).breakSound()
+                .ifPresent(sound -> level.playSound(null, bomb, sound, SoundSource.BLOCKS, volume, pitch));
+            *///?} else {
             level.playSound(null, bomb, ground.getSoundType().getBreakSound(), SoundSource.BLOCKS, volume, pitch);
+            //?}
         }
     }
 

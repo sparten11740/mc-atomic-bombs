@@ -36,6 +36,8 @@ abstract class FogRendererMixin {
     @Inject(method = "setupFog", at = @At("RETURN"))
     private void atomicbombs$fog(
         Camera camera, int renderDistance, DeltaTracker deltaTracker, float darkenWorldAmount, ClientLevel level,
+        //? if >=26.4
+        /*boolean bossFog,*/
         CallbackInfoReturnable<FogData> cir
     ) {
         atomicbombs$adjustFog(camera, cir.getReturnValue());
