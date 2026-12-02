@@ -58,15 +58,12 @@ jobs:
         run: |
           cbc_version="$(sed -n 's/^mod_version=//p' atomicbombs-cbc/gradle.properties)"
           mkdir dist
-          cp build/libs/atomic-bombs-"$VERSION"+*.jar dist/
+          # Only the nodes built against a released Minecraft; the script names any of their jars that is missing.
+          jars="$(node tools/nodes.mjs --released-jars)"
+          cp $jars dist/
           cp build/libs/atomic-bombs-cbc-"$cbc_version"+*.jar dist/
           awk -v heading="## $VERSION " 'index($0, heading) == 1 { found = 1; next } found && /^## / { exit } found' \
             CHANGELOG.md > dist/release-notes.md
-          expected="$(find atomicbombs/versions -mindepth 2 -maxdepth 2 -name gradle.properties | wc -l)"
-          if [ "$(ls dist/atomic-bombs-"$VERSION"+*.jar | wc -l)" -ne "$expected" ]; then
-            echo "::error::Expected $expected jars for $VERSION in build/libs"
-            exit 1
-          fi
           if ! grep -q '[^[:space:]]' dist/release-notes.md; then
             echo "::error::CHANGELOG.md has no section headed ## $VERSION"
             exit 1

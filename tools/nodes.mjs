@@ -1,8 +1,10 @@
 // The Stonecutter tree as the tools see it: its nodes, each named <minecraft>-<loader> by its folder in
 // atomicbombs/versions, with its versions in the gradle.properties there, beside the tree's own (the mod's id, name,
 // jar name and version) in atomicbombs/gradle.properties. Shared by the tools so each reads them the one way.
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+//
+//   node tools/nodes.mjs --released-jars    the jars a release takes, one per line, failing if one is not built
+import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** The repository's root, and the tree's folder in it. */
@@ -42,9 +44,35 @@ export function jarOf(node) {
   return join(ROOT, "build", "libs", `${tree.archives_name}-${tree.mod_version}+${minecraft}-${loaderOf(node)}.jar`);
 }
 
+/** Whether a Minecraft version is a release (26.4) rather than a snapshot, pre-release or candidate (26.4-pre-3). */
+export function isReleaseVersion(minecraft) {
+  return !minecraft.includes("-");
+}
+
+/** Whether a node's jar goes out with a release: only once the Minecraft version it is built against is released. */
+function isReleased(node) {
+  return isReleaseVersion(nodeProperties(node).minecraft_version);
+}
+
 /** A gradle.properties file as a map, comments left out. */
 function readProperties(file) {
   const lines = readFileSync(file, "utf8").split("\n").filter((line) => line.includes("=") && !line.startsWith("#"));
   const pairs = lines.map((line) => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1)]);
   return Object.fromEntries(pairs.map(([key, value]) => [key.trim(), value.trim()]));
+}
+
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  if (process.argv[2] !== "--released-jars") {
+    console.error("usage: node tools/nodes.mjs --released-jars");
+    process.exit(2);
+  }
+  const jars = nodes().filter(isReleased).map(jarOf);
+  const missing = jars.filter((jar) => !existsSync(jar));
+  for (const jar of missing) {
+    console.error(`not built: ${relative(ROOT, jar)}`);
+  }
+  if (missing.length > 0) {
+    process.exit(1);
+  }
+  console.log(jars.map((jar) => relative(ROOT, jar)).join("\n"));
 }
