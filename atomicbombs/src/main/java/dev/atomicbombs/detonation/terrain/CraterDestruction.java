@@ -27,7 +27,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.BaseFireBlock;
@@ -288,8 +287,8 @@ public final class CraterDestruction {
             Crater crater = new Crater(BlockPos.of(Nbt.getLong(tag, "center")), NukeSettings.load(Nbt.getCompound(tag, "settings")),
                 Nbt.getLongArray(tag, "lateBowl"), Nbt.getLongArray(tag, "lateWave"));
             if (Nbt.getInt(tag, "version") >= SAVE_VERSION) {
-                crater.bowlChunkIndex = Mth.clamp(Nbt.getInt(tag, "bowlChunk"), 0, crater.bowlChunks.length);
-                crater.waveChunkIndex = Mth.clamp(Nbt.getInt(tag, "waveChunk"), 0, crater.waveChunks.length);
+                crater.bowlChunkIndex = Math.clamp(Nbt.getInt(tag, "bowlChunk"), 0, crater.bowlChunks.length);
+                crater.waveChunkIndex = Math.clamp(Nbt.getInt(tag, "waveChunk"), 0, crater.waveChunks.length);
             } else {
                 // The old wave went through the columns nearest first, so this many columns covered a disc this wide.
                 double reached = Math.sqrt(Nbt.getInt(tag, "column") / Math.PI);
@@ -855,7 +854,7 @@ public final class CraterDestruction {
             ServerLevel level, LevelChunk chunk, BlockPos ground, BlockState groundState, int dx, int dz, double distance, BurnShadows shadows,
             List<BlockPos> lightChecks
         ) {
-            double across = Mth.clamp((distance - rimRadius) / (double) (scorchRadius - rimRadius), 0.0, 1.0);
+            double across = Math.clamp((distance - rimRadius) / (double) (scorchRadius - rimRadius), 0.0, 1.0);
             int roll = Math.floorMod(ground.getX() * 92821 + ground.getZ() * 68917 + center.getX() * 7 + center.getZ() * 3, 1000);
             // Solid bake across most of the band, so shadows read as clean strips; thinning only near the edge.
             double coverage = across < CraterRings.SOLID_SCORCH ? 1.0 : 1.0 - 0.9 * (across - CraterRings.SOLID_SCORCH) / (1.0 - CraterRings.SOLID_SCORCH);

@@ -124,14 +124,14 @@ public final class BurrowMotor implements SeekerMotor {
             }
             float yaw = (float) (Mth.atan2(-dx, dz) * Mth.RAD_TO_DEG);
             float difference = Mth.wrapDegrees(yaw - bomb.getYRot());
-            bomb.setYRot(bomb.getYRot() + Mth.clamp(difference, -TURN_DEGREES, TURN_DEGREES));
+            bomb.setYRot(bomb.getYRot() + Math.clamp(difference, -TURN_DEGREES, TURN_DEGREES));
             wanted = TOP_SPEED * Math.max(MISALIGNED_SPEED, Math.cos(difference * Mth.DEG_TO_RAD));
         }
-        speed += Mth.clamp(wanted - speed, -ACCELERATION, ACCELERATION);
+        speed += Math.clamp(wanted - speed, -ACCELERATION, ACCELERATION);
         double x = bomb.getX() - Mth.sin(bomb.getYRot() * Mth.DEG_TO_RAD) * speed;
         double z = bomb.getZ() + Mth.cos(bomb.getYRot() * Mth.DEG_TO_RAD) * speed;
         double depth = Math.max(surfaceY(level, x, z) - DEPTH, WorldBounds.minY(level) + 1.0);
-        double y = bomb.getY() + Mth.clamp(depth - bomb.getY(), -MAX_CLIMB, MAX_CLIMB);
+        double y = bomb.getY() + Math.clamp(depth - bomb.getY(), -MAX_CLIMB, MAX_CLIMB);
         bomb.setPos(x, y, z);
         if (speed > 0.05) {
             if (bomb.tickCount % 2 == 0) {

@@ -98,8 +98,8 @@ public final class BlastAftereffects {
                     // Sound lags light: the rumble rolls in a beat after the crack. Close by the crack drowns it out;
                     // out where the crack is faint the rumble is what they hear, at full strength for a long way
                     // before it dies off.
-                    double closeBy = Mth.clamp(distance / (0.15 * rumbleRadius), 0.0, 1.0);
-                    double farOut = Mth.clamp((distance - 0.5 * rumbleRadius) / (0.5 * rumbleRadius), 0.0, 1.0);
+                    double closeBy = Math.clamp(distance / (0.15 * rumbleRadius), 0.0, 1.0);
+                    double farOut = Math.clamp((distance - 0.5 * rumbleRadius) / (0.5 * rumbleRadius), 0.0, 1.0);
                     float volume = (float) (Mth.lerp(closeBy, 0.6, 1.0) * Mth.lerp(farOut, 1.0, 0.35));
                     int delay = BlastScale.soundDelayTicks(distance) + RUMBLE_LAG_TICKS;
                     pendingSounds.add(new DelayedSound(player, delay, ModSounds.NUKE_RUMBLE.holder(), volume,

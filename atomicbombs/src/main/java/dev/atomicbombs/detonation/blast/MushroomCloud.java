@@ -254,7 +254,7 @@ public final class MushroomCloud {
         }
 
         private double capRadius() {
-            double growth = Mth.clamp((age - CAP_START_TICKS) / (double) (CAP_FULL_TICKS - CAP_START_TICKS), 0.0, 1.0);
+            double growth = Math.clamp((age - CAP_START_TICKS) / (double) (CAP_FULL_TICKS - CAP_START_TICKS), 0.0, 1.0);
             return CAP_RADIUS * cloudScale * growth * (2.0 - growth);
         }
 
@@ -584,7 +584,7 @@ public final class MushroomCloud {
 
         /** A surface height from {@link #surfaceAt}, clamped around the detonation point; unloaded is its height. */
         private double clampHeight(int surface, double down, double up) {
-            return surface == Integer.MIN_VALUE ? center.y : Mth.clamp(surface, center.y - down, center.y + up);
+            return surface == Integer.MIN_VALUE ? center.y : Math.clamp(surface, center.y - down, center.y + up);
         }
 
         /** Count 0 is vanilla's "one particle with exactly this velocity" mode; used for every puff. */

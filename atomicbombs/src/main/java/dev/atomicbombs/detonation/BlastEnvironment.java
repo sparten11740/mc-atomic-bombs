@@ -3,7 +3,6 @@ package dev.atomicbombs.detonation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
@@ -43,7 +42,7 @@ public record BlastEnvironment(double waterFraction, int submergedDepth) {
             depth++;
             up.move(0, 1, 0);
         }
-        return new BlastEnvironment(counted == 0 ? 0.0 : Mth.clamp(wet / (double) counted, 0.0, 1.0), depth);
+        return new BlastEnvironment(counted == 0 ? 0.0 : Math.clamp(wet / (double) counted, 0.0, 1.0), depth);
     }
 
     public boolean wet() {

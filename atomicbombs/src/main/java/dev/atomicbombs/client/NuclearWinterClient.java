@@ -116,7 +116,7 @@ public final class NuclearWinterClient {
         if (shown < 0 || shown >= DAY_TEXT_TICKS) {
             return;
         }
-        float alpha = Mth.clamp(Math.min(shown, DAY_TEXT_TICKS - shown) / 30.0F, 0.0F, 1.0F) * 0.85F;
+        float alpha = Math.clamp(Math.min(shown, DAY_TEXT_TICKS - shown) / 30.0F, 0.0F, 1.0F) * 0.85F;
         int color = Math.max(0x10, (int) (alpha * 255)) << 24 | 0xC8C8C8;
         int x = minecraft.getWindow().getGuiScaledWidth() / 2;
         int y = minecraft.getWindow().getGuiScaledHeight() / 4;
@@ -134,7 +134,7 @@ public final class NuclearWinterClient {
 
     /** 0..1: how far the haze has closed in. It holds off through the first half of the winter's ramp: the cloud comes first. */
     public static float hazeDepth() {
-        float share = Mth.clamp(strength() * 2.0F - 1.0F, 0.0F, 1.0F);
+        float share = Math.clamp(strength() * 2.0F - 1.0F, 0.0F, 1.0F);
         return share * share * (3.0F - 2.0F * share);
     }
 

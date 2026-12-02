@@ -15,7 +15,7 @@ public record ColorRamp(float[] stops, float[][] colors) {
     public float[] at(float life, float[] rgb) {
         for (int i = 1; i < stops.length; i++) {
             if (life <= stops[i]) {
-                float share = Mth.clamp((life - stops[i - 1]) / (stops[i] - stops[i - 1]), 0.0F, 1.0F);
+                float share = Math.clamp((life - stops[i - 1]) / (stops[i] - stops[i - 1]), 0.0F, 1.0F);
                 float[] from = colors[i - 1];
                 float[] to = colors[i];
                 for (int channel = 0; channel < 3; channel++) {

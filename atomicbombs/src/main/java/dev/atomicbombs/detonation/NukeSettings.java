@@ -5,7 +5,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.util.Mth;
 
 /**
  * Everything about a detonation that can be tuned: the regular Fat Man always uses {@link #DEFAULT}, the creative
@@ -50,11 +49,11 @@ public record NukeSettings(double yield, int fuseSeconds, boolean fires, boolean
 
     private NukeSettings clamped(double maxYield) {
         return new NukeSettings(
-            Mth.clamp(Double.isFinite(yield) ? yield : DEFAULT.yield(), MIN_YIELD, maxYield),
-            Mth.clamp(fuseSeconds, MIN_FUSE, MAX_FUSE),
+            Math.clamp(Double.isFinite(yield) ? yield : DEFAULT.yield(), MIN_YIELD, maxYield),
+            Math.clamp(fuseSeconds, MIN_FUSE, MAX_FUSE),
             fires,
             crater,
-            Mth.clamp(falloutMinutes, 0, MAX_FALLOUT),
+            Math.clamp(falloutMinutes, 0, MAX_FALLOUT),
             storm
         );
     }

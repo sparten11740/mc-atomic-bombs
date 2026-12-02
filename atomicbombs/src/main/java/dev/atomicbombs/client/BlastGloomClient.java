@@ -9,7 +9,6 @@ import java.util.List;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
@@ -73,7 +72,7 @@ public final class BlastGloomClient {
                 time *= 1.0F - (elapsed - gloom.duration) / (float) FADE_OUT_TICKS;
             }
             double distance = camera.distanceTo(gloom.center);
-            float range = (float) Mth.clamp((EDGE_RADIUS * gloom.yield - distance) / ((EDGE_RADIUS - FULL_RADIUS) * gloom.yield), 0.0, 1.0);
+            float range = (float) Math.clamp((EDGE_RADIUS * gloom.yield - distance) / ((EDGE_RADIUS - FULL_RADIUS) * gloom.yield), 0.0, 1.0);
             strongest = Math.max(strongest, MAX_GLOOM * time * range);
         }
         current = strongest;

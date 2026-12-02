@@ -12,7 +12,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 //? if >=1.21.2
@@ -180,9 +179,9 @@ public final class NuclearWinter {
         if (started == 0) {
             return 0.0F;
         }
-        float strength = Mth.clamp((now - started) / (float) RAMP_IN_TICKS, 0.0F, 1.0F);
+        float strength = Math.clamp((now - started) / (float) RAMP_IN_TICKS, 0.0F, 1.0F);
         if (ended != 0) {
-            strength *= Mth.clamp(1.0F - (now - ended) / (float) FADE_OUT_TICKS, 0.0F, 1.0F);
+            strength *= Math.clamp(1.0F - (now - ended) / (float) FADE_OUT_TICKS, 0.0F, 1.0F);
         }
         return strength;
     }

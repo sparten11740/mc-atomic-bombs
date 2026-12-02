@@ -4,7 +4,6 @@ import java.util.Optional;
 import java.util.function.ToDoubleFunction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
-import net.minecraft.util.Mth;
 import net.minecraft.world.attribute.BedRule;
 import net.minecraft.world.attribute.EnvironmentAttribute;
 import net.minecraft.world.attribute.EnvironmentAttributeMap;
@@ -125,7 +124,7 @@ public final class NuclearWinterAttributes {
             return 0.0;
         }
         double rise = Math.min(1.0, age / (double) FIRESTORM_RISE_TICKS);
-        return rise * Mth.clamp(2.0 - age / (double) FIRESTORM_TICKS, 0.0, 1.0);
+        return rise * Math.clamp(2.0 - age / (double) FIRESTORM_TICKS, 0.0, 1.0);
     }
 
     private static void addLayers(EnvironmentAttributeSystem.Builder builder, EnvironmentAttributeMap map, ToDoubleFunction<Level> strength,

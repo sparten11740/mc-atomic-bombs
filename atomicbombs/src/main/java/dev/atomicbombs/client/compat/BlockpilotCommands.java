@@ -42,7 +42,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -180,7 +179,7 @@ public final class BlockpilotCommands {
     private static Result bombs(CommandContext context, Args args) throws CommandException {
         ServerPlayer player = player();
         ServerLevel level = level(player);
-        int radius = Mth.clamp(args.intOption("radius", DEFAULT_RADIUS), 1, MAX_RADIUS);
+        int radius = Math.clamp(args.intOption("radius", DEFAULT_RADIUS), 1, MAX_RADIUS);
         Vec3 from = player.position();
         List<Found> found = new ArrayList<>();
         BlockPos center = player.blockPosition();

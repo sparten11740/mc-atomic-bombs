@@ -16,7 +16,6 @@ import net.minecraft.network.protocol.game.ClientboundSoundEntityPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -123,7 +122,7 @@ public final class SundialDetonation {
             Platform.sendToPlayer(player, new BlastEffectsPayload(jolt, glare, true));
             // Both blasts in one sound, a second apart as they go off, arriving at the speed of sound: heard
             // everywhere, and carried with the player, so being flung or running off does not leave the roar behind.
-            float volume = (float) Mth.clamp(1.4 - distance / QUAKE_REACH, 0.5, 1.0);
+            float volume = (float) Math.clamp(1.4 - distance / QUAKE_REACH, 0.5, 1.0);
             schedule(level, BlastScale.soundDelayTicks(distance), later -> {
                 if (stillHere(player, later)) {
                     player.connection.send(new ClientboundSoundEntityPacket(ModSounds.SUNDIAL_BLAST.holder(), SoundSource.BLOCKS,
@@ -162,7 +161,7 @@ public final class SundialDetonation {
 
     /** The flash's strength at a distance: blinding near the blast, and still lighting the sky at the far end. */
     private static float flash(double distance) {
-        return (float) Mth.clamp(1.0 - (distance - LOCAL_REACH) / QUAKE_REACH, FAR_FLASH, 1.0);
+        return (float) Math.clamp(1.0 - (distance - LOCAL_REACH) / QUAKE_REACH, FAR_FLASH, 1.0);
     }
 
     private static boolean stillHere(ServerPlayer player, ServerLevel level) {

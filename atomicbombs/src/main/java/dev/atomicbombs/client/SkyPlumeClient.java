@@ -141,7 +141,7 @@ public final class SkyPlumeClient {
      */
     public static float handover(double distance, double reach) {
         double near = reach * FADE_IN_START;
-        return (float) Mth.clamp((distance - near) / (reach - near), 0.0, 1.0);
+        return (float) Math.clamp((distance - near) / (reach - near), 0.0, 1.0);
     }
 
     /** How far the world is drawn, in blocks: the fog closes in toward it. */
@@ -197,14 +197,14 @@ public final class SkyPlumeClient {
         // The sprite is the finished mushroom, but the particle cloud's cap only spreads over its first seconds
         // (MushroomCloud's cap timeline, the same at every yield): the sprite starts narrow, a column with a small
         // head, and widens to its full cap at the same pace, so the two agree where both are in view.
-        double capGrowth = Mth.clamp((age - MushroomCloud.CAP_START_TICKS)
+        double capGrowth = Math.clamp((age - MushroomCloud.CAP_START_TICKS)
             / (double) (MushroomCloud.CAP_FULL_TICKS - MushroomCloud.CAP_START_TICKS), 0.0, 1.0);
         double width = height * (0.35 + 0.65 * capGrowth * (2.0 - capGrowth));
         float halfWidth = (float) (width / 2 * scale);
         float bottom = (float) (ground * scale);
         float top = (float) ((ground + height) * scale);
         float glow = glow(profile, age);
-        float cooling = (float) Mth.clamp(age / profile.lifetimeTicks * 2, 0.0, 1.0);
+        float cooling = (float) Math.clamp(age / profile.lifetimeTicks * 2, 0.0, 1.0);
         float presence = presence(profile, age) * visibility;
         // Soot while the fire still glows inside, greying as it cools and thins; a little of the glow's warmth leaks
         // into the body's colour, so its outline reads against a dusk sky. The plume sprite is at most about half
@@ -224,7 +224,7 @@ public final class SkyPlumeClient {
     private static float presence(Profile profile, double age) {
         float fadeIn = (float) Math.min(1.0, age / 60.0);
         int fadeOut = profile.lifetimeTicks / 4;
-        float end = (float) Mth.clamp(1.0 - (age - (profile.lifetimeTicks - fadeOut)) / fadeOut, 0.0, 1.0);
+        float end = (float) Math.clamp(1.0 - (age - (profile.lifetimeTicks - fadeOut)) / fadeOut, 0.0, 1.0);
         return fadeIn * end;
     }
 
@@ -233,10 +233,10 @@ public final class SkyPlumeClient {
         float fadeIn = (float) Math.min(1.0, age / 60.0);
         float glow = 1.0F;
         if (age >= profile.glowTicks) {
-            glow = (float) Mth.clamp(1.0 - (age - profile.glowTicks) / profile.glowFadeTicks, 0.0, 1.0);
+            glow = (float) Math.clamp(1.0 - (age - profile.glowTicks) / profile.glowFadeTicks, 0.0, 1.0);
             glow = profile.glowFloor + (1.0F - profile.glowFloor) * glow * glow;
         }
-        float end = (float) Mth.clamp(1.0 - (age - (profile.lifetimeTicks - 1200)) / 1200.0, 0.0, 1.0);
+        float end = (float) Math.clamp(1.0 - (age - (profile.lifetimeTicks - 1200)) / 1200.0, 0.0, 1.0);
         return fadeIn * glow * end;
     }
 

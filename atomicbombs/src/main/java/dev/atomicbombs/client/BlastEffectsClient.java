@@ -93,8 +93,8 @@ public final class BlastEffectsClient {
         if (EFFECTS.size() == MAX_EFFECTS) {
             EFFECTS.removeFirst();
         }
-        Effect effect = new Effect(ClientClock.ticks(level), Mth.clamp(payload.intensity(), 0.0F, 1.0F),
-            Mth.clamp(payload.flash(), 0.0F, 1.0F), payload.heavy() ? Shake.HEAVY : Shake.NORMAL);
+        Effect effect = new Effect(ClientClock.ticks(level), Math.clamp(payload.intensity(), 0.0F, 1.0F),
+            Math.clamp(payload.flash(), 0.0F, 1.0F), payload.heavy() ? Shake.HEAVY : Shake.NORMAL);
         EFFECTS.add(effect);
         // A bright enough flash leaves its mark on the eye; a brighter one replaces a fainter one still fading.
         if (effect.flash >= BURN_MIN_FLASH && (burn == null || effect.flash >= burn.flash || burnRemaining(ClientClock.ticks(level)) <= 0)) {
@@ -141,7 +141,7 @@ public final class BlastEffectsClient {
             return sound;
         }
         float remaining = Math.min(1.0F, (deafUntil - ClientClock.ticks(level)) / (float) DEAFEN_TICKS);
-        float muffle = Mth.clamp(deafStrength * Math.min(1.0F, remaining * 1.5F), 0.0F, 1.0F);
+        float muffle = Math.clamp(deafStrength * Math.min(1.0F, remaining * 1.5F), 0.0F, 1.0F);
         if (muffle <= 0.02F) {
             return sound;
         }
@@ -178,8 +178,8 @@ public final class BlastEffectsClient {
                 roll += (Math.sin(elapsed * 1.4) * 1.3 + Math.sin(elapsed * 4.4) * 0.4) * amplitude;
             }
         }
-        return new CameraShake((float) Mth.clamp(yaw, -MAX_SHAKE, MAX_SHAKE), (float) Mth.clamp(pitch, -MAX_SHAKE, MAX_SHAKE),
-            (float) Mth.clamp(roll, -MAX_ROLL, MAX_ROLL));
+        return new CameraShake((float) Math.clamp(yaw, -MAX_SHAKE, MAX_SHAKE), (float) Math.clamp(pitch, -MAX_SHAKE, MAX_SHAKE),
+            (float) Math.clamp(roll, -MAX_ROLL, MAX_ROLL));
     }
 
     /**
@@ -274,7 +274,7 @@ public final class BlastEffectsClient {
      */
     public static float flashLight() {
         ClientLevel level = ClientLevels.current();
-        return level == null ? 0.0F : Mth.clamp(whiteness(ClientLevels.frameTime(level)) / FLASH_MAX_ALPHA, 0.0F, 1.0F);
+        return level == null ? 0.0F : Math.clamp(whiteness(ClientLevels.frameTime(level)) / FLASH_MAX_ALPHA, 0.0F, 1.0F);
     }
 
     /** Ticks left of the after-image at a time; 0 or less once it is gone. */
@@ -314,7 +314,7 @@ public final class BlastEffectsClient {
      * shorter screen edge divided by bandDivisor: 3 reaches well into the view, 5 hugs the edges.
      */
     private static void vignette(GuiGraphics graphics, int width, int height, int rgb, float edgeAlpha, float fillAlpha, int bandDivisor) {
-        float alpha = Mth.clamp(edgeAlpha, 0.0F, 1.0F);
+        float alpha = Math.clamp(edgeAlpha, 0.0F, 1.0F);
         int edge = (int) (alpha * 255) << 24 | rgb;
         int clear = rgb;
         int band = Math.max(24, Math.min(width, height) / bandDivisor);

@@ -326,7 +326,7 @@ public final class SootSkyClient {
             return 0.0F;
         }
         float ticks = age + partialTick;
-        return Math.min(1.0F, ticks / FLARE_RISE_TICKS) * Mth.clamp(2.0F - ticks / FLARE_TICKS, 0.0F, 1.0F);
+        return Math.min(1.0F, ticks / FLARE_RISE_TICKS) * Math.clamp(2.0F - ticks / FLARE_TICKS, 0.0F, 1.0F);
     }
 
     /** GLOW_FLOOR..1, wavering a little: how brightly the glow burns toward a segment of the horizon now. */

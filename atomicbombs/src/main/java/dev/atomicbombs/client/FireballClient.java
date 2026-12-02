@@ -125,7 +125,7 @@ public final class FireballClient {
             return;
         }
         // Full strength in the inner half of the fireball, thinning to nothing at its edge.
-        float strength = (float) Mth.clamp(2.0 * (1.0 - distance / reach), 0.0, 1.0);
+        float strength = (float) Math.clamp(2.0 * (1.0 - distance / reach), 0.0, 1.0);
         long now = ClientClock.ticks(level);
         float showing = fire == null ? 0.0F : fire.presence(now);
         if (strength >= showing) {

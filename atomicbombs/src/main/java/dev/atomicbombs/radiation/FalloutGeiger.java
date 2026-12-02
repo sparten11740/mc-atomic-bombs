@@ -248,7 +248,7 @@ public final class FalloutGeiger {
                 return;
             }
             int remaining = START_DELAY_TICKS + durationTicks - age;
-            float fade = Mth.clamp(remaining / (float) decayTicks, 0.0F, 1.0F);
+            float fade = Math.clamp(remaining / (float) decayTicks, 0.0F, 1.0F);
             RandomSource random = level.getRandom();
             int embers = (int) Math.ceil(EMBERS_PER_TICK * Math.sqrt(glowRadius / GLOW_RADIUS) * (0.3 + 0.7 * fade));
             for (int i = 0; i < embers; i++) {
@@ -288,7 +288,7 @@ public final class FalloutGeiger {
             }
             double proximity = 1.0 - distance / radius;
             int remaining = START_DELAY_TICKS + durationTicks - age;
-            float decay = Mth.clamp(remaining / (float) decayTicks, 0.0F, 1.0F);
+            float decay = Math.clamp(remaining / (float) decayTicks, 0.0F, 1.0F);
             return (float) (proximity * proximity) * decay;
         }
 

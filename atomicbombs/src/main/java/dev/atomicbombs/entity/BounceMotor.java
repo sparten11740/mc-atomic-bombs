@@ -111,7 +111,7 @@ public final class BounceMotor implements SeekerMotor {
         }
         double climb = aim.y - bomb.getY();
         double vy = (climb + SeekerBomb.GRAVITY * FLIGHT_TICKS * (FLIGHT_TICKS + 1) / 2.0) / FLIGHT_TICKS;
-        return new Vec3(hx, Mth.clamp(vy, MIN_LAUNCH, MAX_LAUNCH), hz);
+        return new Vec3(hx, Math.clamp(vy, MIN_LAUNCH, MAX_LAUNCH), hz);
     }
 
     /** Nose first along the arc; a hop straight up keeps it level. */

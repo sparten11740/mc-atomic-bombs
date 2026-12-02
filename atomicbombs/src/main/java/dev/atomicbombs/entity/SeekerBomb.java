@@ -20,7 +20,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
-import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -357,7 +356,7 @@ public class SeekerBomb extends Entity {
             return;
         }
         double closeness = 1.0 - Math.min(1.0, distanceTo(target) / SEARCH_RADIUS);
-        beepCountdown = Mth.clamp((int) Math.round(20 * (1.0 - closeness)), 3, 20);
+        beepCountdown = Math.clamp((int) Math.round(20 * (1.0 - closeness)), 3, 20);
         level.playSound(null, this, SoundEvents.NOTE_BLOCK_BIT.value(), SoundSource.BLOCKS, 0.9F, 1.0F + (float) closeness);
     }
 

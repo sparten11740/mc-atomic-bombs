@@ -434,7 +434,7 @@ public final class PanelArt {
     public abstract static class Slider extends AbstractSliderButton {
         /** A slider 20 pixels high at x and y, set to value from 0 to 1. */
         protected Slider(int x, int y, int width, double value) {
-            super(x, y, width, 20, Component.empty(), Mth.clamp(value, 0.0, 1.0));
+            super(x, y, width, 20, Component.empty(), Math.clamp(value, 0.0, 1.0));
             updateMessage();
         }
 

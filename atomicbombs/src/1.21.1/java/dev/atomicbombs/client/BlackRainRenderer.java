@@ -97,7 +97,7 @@ public final class BlackRainRenderer {
                     double ox = x + 0.5 + shift - camX;
                     double oz = z + 0.5 + shift - camZ;
                     float distance = (float) Math.sqrt(ox * ox + oz * oz) / radius;
-                    float alpha = Mth.clamp(((1.0F - distance * distance) * 0.5F + 0.5F) * rain * 1.1F, 0.0F, 1.0F);
+                    float alpha = Math.clamp(((1.0F - distance * distance) * 0.5F + 0.5F) * rain * 1.1F, 0.0F, 1.0F);
                     if (alpha <= 0) {
                         continue;
                     }

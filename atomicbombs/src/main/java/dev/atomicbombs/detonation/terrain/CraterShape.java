@@ -2,7 +2,6 @@ package dev.atomicbombs.detonation.terrain;
 
 import dev.atomicbombs.detonation.BlastScale;
 import dev.atomicbombs.detonation.NukeSettings;
-import net.minecraft.util.Mth;
 
 /**
  * What a crater cuts, in blocks over and under ground zero for a column some distance (squared) from it: a bowl under
@@ -20,7 +19,7 @@ record CraterShape(int radius, int depth, int domeHeight, double chimneyRadius, 
         double cloudScale = BlastScale.cloudScale(settings.yield());
         return new CraterShape(
             settings.scale(BlastScale.CRATER_RADIUS),
-            Mth.clamp(settings.scale(BlastScale.CRATER_DEPTH), MIN_DEPTH, MAX_DEPTH),
+            Math.clamp(settings.scale(BlastScale.CRATER_DEPTH), MIN_DEPTH, MAX_DEPTH),
             settings.scale(DOME_HEIGHT),
             BlastScale.STEM_RADIUS * cloudScale,
             BlastScale.STEM_HEIGHT * cloudScale);

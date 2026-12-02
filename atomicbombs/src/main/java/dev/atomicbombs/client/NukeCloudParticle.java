@@ -246,8 +246,8 @@ public final class NukeCloudParticle extends TextureSheetParticle {
     private void updateAppearance(float life) {
         quadSize = look.baseSize() * size * (1.0F + look.growth() * life);
         renderBox = boxAround();
-        float fadeIn = Mth.clamp(life / look.fadeInEnd(), 0.0F, 1.0F);
-        float fadeOut = Mth.clamp((1.0F - life) / (1.0F - look.fadeOutStart()), 0.0F, 1.0F);
+        float fadeIn = Math.clamp(life / look.fadeInEnd(), 0.0F, 1.0F);
+        float fadeOut = Math.clamp((1.0F - life) / (1.0F - look.fadeOutStart()), 0.0F, 1.0F);
         // Out toward the edge of the render distance the puff fades away as the sky cloud takes over.
         alpha = look.peakAlpha() * fadeIn * fadeOut * (1.0F - SkyPlumeClient.handover(distanceToCamera(), SkyPlumeClient.reachAt(x, z)));
 

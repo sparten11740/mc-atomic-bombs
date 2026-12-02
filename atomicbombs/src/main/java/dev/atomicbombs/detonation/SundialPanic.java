@@ -110,7 +110,7 @@ public final class SundialPanic {
             if (distance <= SundialDetonation.LOCAL_REACH) {
                 return 1.0F;
             }
-            double fade = Mth.clamp(1.0 - distance / SundialDetonation.QUAKE_REACH, 0.0, 1.0);
+            double fade = Math.clamp(1.0 - distance / SundialDetonation.QUAKE_REACH, 0.0, 1.0);
             return SundialDetonation.QUAKE_MAX_INTENSITY * (float) fade;
         }
 

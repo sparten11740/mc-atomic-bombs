@@ -75,7 +75,7 @@ public final class ShrapnelParticle extends TextureSheetParticle {
 
     /** 0..1 how hot the shard still is: white-hot off the hull, cold steel once GLOW_SHARE of its life is past. */
     private float heat() {
-        return 1.0F - Mth.clamp(age / (lifetime * GLOW_SHARE), 0.0F, 1.0F);
+        return 1.0F - Math.clamp(age / (lifetime * GLOW_SHARE), 0.0F, 1.0F);
     }
 
     /** Tints the shard for its heat: steel to orange over the cooler half, orange to white-hot over the hotter. */
