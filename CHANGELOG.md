@@ -3,6 +3,14 @@
 What changed for players in each release, in a few lines a player reads. A release's notes on CurseForge and GitHub
 are its section here ([docs/release/releasing.md](docs/release/releasing.md)).
 
+## 1.1.0 (2026-12-17)
+
+Atomic Bombs now runs on Minecraft 26.4 and 26.4.1.
+
+- **Minecraft 26.4:** on NeoForge and Fabric. NeoForge has only beta builds for 26.4 so far; the mod needs
+  26.4.0.34-beta or newer.
+- **Minecraft 26.4.1:** on Fabric, with the same jar as 26.4. NeoForge has no build for 26.4.1 yet.
+
 ## 1.0.0 (2026-11-29)
 
 The first release, for NeoForge and Fabric on Minecraft 1.21.1, 1.21.11, 26.1.2, 26.2 and 26.3.
