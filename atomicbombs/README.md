@@ -166,7 +166,7 @@ Big cannon instead? See the [Create Big Cannons add-on](../atomicbombs-cbc/READM
 - Minecraft 26.1.2 with NeoForge 26.1.2.124+, or with Fabric Loader 0.18.4+ and Fabric API.
 - Minecraft 26.2 with NeoForge 26.2.0.93+, or with Fabric Loader 0.18.4+ and Fabric API.
 - Minecraft 26.3 with NeoForge 26.3.0.101+, or with Fabric Loader 0.19.3+ and Fabric API.
-- Minecraft 26.4 and 26.4.1 with Fabric Loader 0.20.0+ and Fabric API 0.169.4+.
+- Minecraft 26.4 with NeoForge 26.4.0.34-beta+, or 26.4 and 26.4.1 with Fabric Loader 0.20.0+ and Fabric API 0.169.4+.
 
 Supplementaries has no release for 1.21.11 or 26.x yet, so the cannon support is left out of those builds.
 

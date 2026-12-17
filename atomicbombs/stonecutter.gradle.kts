@@ -97,6 +97,8 @@ stonecutter parameters {
     rename("26.4", "transforms, celestialsAtlas, quad", "transforms, celestialsAtlas.getTexture(), quad")
     // 26.4 puts the frame's partial tick on the graphics the HUD is drawn with, and entity renderers in a registry of
     // the game's, in place of Fabric API's.
+    rename("26.4", "RenderGuiEvent", "RenderHudEvent")
+    rename("26.4", "event.getGuiGraphics(), event.getPartialTick()", "event.getGuiGraphics(), event.getGuiGraphics().deltaTracker()")
     rename("26.4", "addLast(layer, AtomicBombsClient::onRenderGui)", "addLast(layer, graphics -> AtomicBombsClient.onRenderGui(graphics, graphics.deltaTracker()))")
     rename("26.4", "EntityRendererRegistry::register", "AtomicBombsClient::registerEntityRenderer")
     // 26.4 makes block sounds data: a block names its sound set by key.

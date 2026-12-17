@@ -12,15 +12,22 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.joml.Vector3f;
+//? if >=26.4 {
+/*import net.minecraft.client.core.registries.ClientRegistries;
+import net.minecraft.client.particle.ParticleResources;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.neoforged.neoforge.registries.RegisterEvent;
+*///?} else {
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
+//?}
 //? if >=1.21.5 {
 /*import java.util.HashMap;
 import java.util.Map;
@@ -69,12 +76,25 @@ public final class NeoForgeClientEntrypoint {
         });
         AtomicBombsClient.init();
 
+        //? if >=26.4 {
+        /*// 26.4 keeps these in registries of the client's own, filled once the types they are for exist.
+        modEventBus.addListener(RegisterEvent.class, event -> {
+            event.register(ClientRegistries.PARTICLE_PROVIDER, registry -> AtomicBombsClient.registerParticleProviders(
+                (type, provider) -> registry.register(BuiltInRegistries.PARTICLE_TYPE.getKey(type),
+                    ParticleResources.instantiateSpriteParticleRegistration(type, provider::apply))));
+            event.register(ClientRegistries.ENTITY_RENDERER,
+                registry -> AtomicBombsClient.registerEntityRenderers(AtomicBombsClient::registerEntityRenderer));
+            event.register(ClientRegistries.BLOCK_ENTITY_RENDERER,
+                registry -> AtomicBombsClient.registerBlockEntityRenderers());
+        });
+        *///?} else {
         modEventBus.addListener(RegisterParticleProvidersEvent.class,
             event -> AtomicBombsClient.registerParticleProviders((type, provider) -> event.registerSpriteSet(type, provider::apply)));
         modEventBus.addListener(EntityRenderersEvent.RegisterRenderers.class, event -> {
             AtomicBombsClient.registerEntityRenderers(event::registerEntityRenderer);
             AtomicBombsClient.registerBlockEntityRenderers();
         });
+        //?}
         //? if >=1.21.5 {
         /*modEventBus.addListener(ModelEvent.RegisterStandalone.class, event -> {
             for (ResourceLocation id : AtomicBombsClient.standaloneModels()) {

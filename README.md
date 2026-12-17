@@ -1,9 +1,9 @@
 # <img src="docs/icon.png" alt="" width="48" height="48" align="absmiddle"> Atomic Bombs
 
-Minecraft mods for NeoForge and Fabric, on 1.21.1, 1.21.11, 26.1.2, 26.2 and 26.3, for spectacular explosions: a Fat
-Man nuke with a mushroom cloud, a crater over 150 blocks across, burning forests, black rain and fallout, a small
-seeker version that hunts players or mobs, and Sundial, a 10-gigaton bomb that ruins the land for 10,000 blocks and
-plunges the world into a permanent nuclear winter.
+Minecraft mods for NeoForge and Fabric, on 1.21.1, 1.21.11, 26.1.2, 26.2, 26.3 and 26.4 (26.4.1 on Fabric), for
+spectacular explosions: a Fat Man nuke with a mushroom cloud, a crater over 150 blocks across, burning forests, black
+rain and fallout, a small seeker version that hunts players or mobs, and Sundial, a 10-gigaton bomb that ruins the land
+for 10,000 blocks and plunges the world into a permanent nuclear winter.
 
 ![A mushroom cloud rising over burning woods](docs/screenshots/mushroom-cloud.jpg)
 
