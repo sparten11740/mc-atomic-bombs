@@ -70,7 +70,7 @@ import org.slf4j.Logger;
  * the loader's client entry point calls {@link #init()} and forwards the client events below.
  */
 public final class AtomicBombsClient {
-    /** Where entity renderers go; the loader's own registration method fits it. */
+    /** Where entity renderers go: the loader's own registration or, from 26.4, {@code registerEntityRenderer}. */
     public interface EntityRenderers {
         <E extends Entity> void register(EntityType<? extends E> type, EntityRendererProvider<E> provider);
     }
@@ -126,6 +126,15 @@ public final class AtomicBombsClient {
         renderers.register(ModEntities.SEEKER.get(), SeekerBombRenderer::new);
     }
 
+    //? if >=26.4 {
+    /*/^* Puts an entity's renderer in the game's registry of them, under the entity type's id. *^/
+    public static <E extends Entity> void registerEntityRenderer(EntityType<? extends E> type,
+        EntityRendererProvider<E> provider) {
+        Registry.register(BuiltInClientRegistries.ENTITY_RENDERER, BuiltInRegistries.ENTITY_TYPE.getKey(type),
+            provider);
+    }
+
+    *///?}
     /**
      * Hands the block entity renderers to the game; the loader calls this once the block entity types exist. Both
      * loaders' own registration only passes them on to the vanilla registry.

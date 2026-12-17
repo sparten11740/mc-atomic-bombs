@@ -21,14 +21,7 @@ import java.util.Map;
 import net.fabricmc.fabric.api.client.model.loading.v1.ExtraModelKey;
 import net.fabricmc.fabric.api.client.model.loading.v1.SimpleUnbakedExtraModel;
 *///?}
-//? if >=26.4 {
-/*import net.minecraft.client.core.registries.BuiltInClientRegistries;
-import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.core.Registry;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
-*///?} else {
+//? if <26.4 {
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 //?}
@@ -79,11 +72,7 @@ public final class FabricClientEntrypoint implements ClientModInitializer {
 
         AtomicBombsClient.registerParticleProviders(
             (type, provider) -> ParticleFactoryRegistry.getInstance().register(type, provider::apply));
-        //? if >=26.4 {
-        /*AtomicBombsClient.registerEntityRenderers(FabricClientEntrypoint::registerEntityRenderer);
-        *///?} else {
         AtomicBombsClient.registerEntityRenderers(EntityRendererRegistry::register);
-        //?}
         AtomicBombsClient.registerBlockEntityRenderers();
         //? if >=1.21.5 && <26.4 {
         /*ModelLoadingPlugin.register(context -> {
@@ -98,10 +87,7 @@ public final class FabricClientEntrypoint implements ClientModInitializer {
         //?}
 
         ClientTickEvents.END_CLIENT_TICK.register(minecraft -> AtomicBombsClient.onClientTick());
-        //? if >=26.4 {
-        /*ResourceLocation layer = AtomicBombs.id("blast_effects");
-        HudElementRegistry.addLast(layer, graphics -> AtomicBombsClient.onRenderGui(graphics, graphics.deltaTracker()));
-        *///?} else if >=1.21.6 {
+        //? if >=1.21.6 {
         /*ResourceLocation layer = AtomicBombs.id("blast_effects");
         HudElementRegistry.addLast(layer, AtomicBombsClient::onRenderGui);
         *///?} else {
@@ -110,15 +96,6 @@ public final class FabricClientEntrypoint implements ClientModInitializer {
         ScreenEvents.BEFORE_INIT.register((minecraft, screen, width, height) -> AtomicBombsClient.onScreenOpening(screen));
     }
 
-    //? if >=26.4 {
-    /*/^* Puts an entity's renderer in the game's registry of them, under the entity type's id. *^/
-    private static <E extends Entity> void registerEntityRenderer(EntityType<? extends E> type,
-        EntityRendererProvider<E> provider) {
-        Registry.register(BuiltInClientRegistries.ENTITY_RENDERER, BuiltInRegistries.ENTITY_TYPE.getKey(type),
-            provider);
-    }
-
-    *///?}
     private static <T extends CustomPacketPayload> void registerReceiver(FabricEntrypoint.ClientReceiver<T> receiver) {
         ClientPlayNetworking.registerGlobalReceiver(receiver.type(), (payload, context) -> receiver.handler().accept(payload));
     }
