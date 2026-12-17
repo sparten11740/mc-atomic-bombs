@@ -3,9 +3,11 @@
 // starts and stops with it: faults of remapping, mixin configs and metadata show only in a jar as it ships
 // (docs/release/releasing.md). Atomic Bombs runs on both sides, so a server must load its jar, blocks, entities and
 // all. Each node's jar in build/libs boots on the loader version its node is built with and, for Fabric, on the oldest
-// loader its metadata accepts (fabric_loader_min_version), beside the Fabric API it is built against; a NeoForge jar
-// accepts no NeoForge older than the one it is built with. A boot holds when the server lists Atomic Bombs among its
-// mods, logs no error naming it, finishes starting and stops cleanly when told to.
+// loader its metadata accepts (fabric_loader_min_version), beside the Fabric API it is built against, and where one jar
+// serves several releases, on another one its range accepts (boot_minecraft_version) beside that one's Fabric API
+// (boot_fabric_api_version); a NeoForge jar accepts no NeoForge older than the one it is built with. A boot holds when
+// the server lists Atomic Bombs among its mods, logs no error naming it, finishes starting and stops cleanly when told
+// to.
 //
 //   node tools/boot.mjs [node...]
 //   node tools/boot.mjs --matrix
@@ -66,12 +68,19 @@ function fabricServer(minecraft, loader, fabricApi) {
 }
 
 // Each loader's servers a node's jar boots on, by the version each is named for: the loader version it is built with
-// and, for Fabric, the oldest it accepts.
+// and, for Fabric, the oldest it accepts, and the other Minecraft version its jar is booted on, if it has one.
 const SERVERS = {
   neoforge: (node) => [{ version: node.neo_version,
     server: installedServer(NEOFORGED_MAVEN, "net/neoforged/neoforge", node.neo_version) }],
-  fabric: (node) => [node.fabric_loader_version, node.fabric_loader_min_version]
-    .map((version) => ({ version, server: fabricServer(node.minecraft_version, version, node.fabric_api_version) })),
+  fabric: (node) => {
+    const servers = [node.fabric_loader_version, node.fabric_loader_min_version]
+      .map((version) => ({ version, server: fabricServer(node.minecraft_version, version, node.fabric_api_version) }));
+    if (node.boot_minecraft_version) {
+      servers.push({ version: `minecraft-${node.boot_minecraft_version}`,
+        server: fabricServer(node.boot_minecraft_version, node.fabric_loader_version, node.boot_fabric_api_version) });
+    }
+    return servers;
+  },
 };
 
 /** The boots of one node, one a server, each server once where the oldest version accepted is the one built with. */

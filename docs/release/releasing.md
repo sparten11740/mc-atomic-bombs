@@ -20,6 +20,11 @@ went through stay done, and the GitHub release follows.
 Only nodes built against a released Minecraft go out (`node tools/nodes.mjs --released-jars` lists their jars). A node
 built against a snapshot, pre-release or release candidate, whose `minecraft_version` has a dash (`26.4-pre-3`), is
 built, tested and booted like the others but left out, until its `minecraft_version` names the release. Then it needs a
-row in the workflow's `curseforge` matrix: the Minecraft version its jar is named for, its loader and Java version, and
-Fabric API as a dependency on Fabric. `node tools/boot.mjs [node...]` boots the jars in
-`build/libs` locally, as CI does; build them first with `./gradlew build`.
+row in the workflow's `curseforge` matrix: the Minecraft version its jar is named for, its loader and Java version,
+Fabric API as a dependency on Fabric, and as `game-versions` every version it runs on when that is more than the one.
+`node tools/boot.mjs [node...]` boots the jars in `build/libs` locally, as CI does; build them first with
+`./gradlew build`.
+
+A Fabric jar that runs on a newer Minecraft patch too needs no node of its own: widen its node's
+`minecraft_version_range`, and name the patch and its Fabric API in `boot_minecraft_version` and
+`boot_fabric_api_version`, so it is booted there as well.

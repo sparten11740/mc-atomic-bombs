@@ -74,8 +74,8 @@ jobs:
           path: dist/
           if-no-files-found: error
 
-  # Each jar, named for the Minecraft version it is built against. The Create Big Cannons add-on goes out with the
-  # GitHub release only.
+  # Each jar, named for the Minecraft version it is built against; game-versions lists them all where a jar serves more
+  # than that one. The Create Big Cannons add-on goes out with the GitHub release only.
   curseforge:
     needs: collect
     runs-on: ubuntu-latest
@@ -106,7 +106,7 @@ jobs:
           file: dist/atomic-bombs-${{ needs.collect.outputs.version }}+${{ matrix.minecraft }}-${{ matrix.loader }}.jar
           display-name: >-
             Atomic Bombs ${{ needs.collect.outputs.version }} for ${{ matrix.loader-name }} ${{ matrix.minecraft }}
-          game-versions: ${{ matrix.minecraft }}
+          game-versions: ${{ matrix.game-versions || matrix.minecraft }}
           loaders: ${{ matrix.loader }}
           java-versions: ${{ matrix.java }}
           environment: both

@@ -3,7 +3,8 @@ name: build
 # Run by hand, and for every release tag through release.yml (tests.yml runs the tests alone on every push to master):
 # the generated models, textures and icon are what their scripts write, every node and the Create Big Cannons add-on
 # build and pass their tests, and every Atomic Bombs jar boots a real dedicated server of its loader, on the loader
-# version it is built with and, for Fabric, on the oldest it accepts (docs/release/releasing.md).
+# version it is built with and, for Fabric, on the oldest it accepts and on the other Minecraft version the jar serves,
+# where it has one (docs/release/releasing.md).
 on:
   workflow_dispatch:
   workflow_call:
